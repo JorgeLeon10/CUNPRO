@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './users/users.module';
+import { SchoolsModule } from './schools/schools.module';
+import { ProgramsModule } from './programs/programs.module';
+import { SubjectsModule } from './subjects/subjects.module';
+import { ModulesModule } from './modules/modules.module';
+import { QuestionsModule } from './questions/questions.module';
+import { ResultsModule } from './results/results.module';
+
+@Module({
+  imports: [
+    AuthModule,
+    UsersModule,
+    SchoolsModule,
+    ProgramsModule,
+    SubjectsModule,
+    ModulesModule,
+    QuestionsModule,
+    ResultsModule
+  ],
+})
+export class AppModule {}
