@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
-// import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
 import Image from '../../assets/images/Feliz.svg';
 import Logo from '../../assets/images/LogoCun.svg';
 
 const Login: React.FC = () => {
   const [currentState, setCurrentState] = useState<'login' | 'signup'>('login');
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // Navegación comentada temporalmente
-    // navigate('/register');
+    navigate('/register');
     console.log('Formulario enviado');
   };
 

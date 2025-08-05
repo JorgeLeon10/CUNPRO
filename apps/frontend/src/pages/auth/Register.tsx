@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-// import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { FaChevronDown } from 'react-icons/fa';
 import { motion } from 'framer-motion';
 import Image from '../../assets/images/Feliz.svg';
@@ -8,12 +8,12 @@ import Logo from '../../assets/images/LogoCun.svg';
 const Register: React.FC = () => {
   const [escuelaOpen, setEscuelaOpen] = useState<boolean>(false);
   const [carreraOpen, setCarreraOpen] = useState<boolean>(false);
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     // Navegación desactivada temporalmente
-    // navigate('/terms');
+    navigate('/terms');
     console.log('Formulario enviado');
   };
 

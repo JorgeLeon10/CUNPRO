@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import { ProgramProvider } from './context/ProgramContext';
-import SplashScreen from './components/Ui/SplashScreen';
+import SplashScreen from './components/ui/SplashScreen';
 import AppRouter from './router/AppRouter';
 
 

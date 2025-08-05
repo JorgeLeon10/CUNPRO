@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+
 import { getSchools } from "../../services/schoolService";
 import type { School } from "../../services/schoolService";
 

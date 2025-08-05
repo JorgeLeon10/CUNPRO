@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-// import { useNavigate } from 'react-router-dom';
 import { FaTruck, FaShoppingCart } from 'react-icons/fa';
 import { MdPrecisionManufacturing } from 'react-icons/md';
 import clsx from 'clsx';
 import KUN from '../../assets/images/Feliz.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { JSX } from 'react';
+
 
 type IconItem = {
   id: string;
@@ -17,10 +17,10 @@ type TutorialStep = {
   id: number;
   text: string;
   highlightId: string | null;
-  position: {
-    top: number;
-    left: number;
-  };
+  offset?: {
+  desktop?: { top?: number; left?: number };
+  mobile?: { top?: number; left?: number };
+};
 };
 
 const icons: IconItem[] = [
@@ -34,45 +34,63 @@ const icons: IconItem[] = [
 ];
 
 const TutorialIntro: React.FC = () => {
-  const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth < 768);
   const [droppedItems, setDroppedItems] = useState<(IconItem | null)[]>([null, null, null]);
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [tutorialStep, setTutorialStep] = useState<number>(0);
   const [timeLeft, setTimeLeft] = useState<number>(100);
   const DURATION = 30;
 
-  // const navigate = useNavigate();
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
+  
   const tutorialSteps: TutorialStep[] = [
-    {
-      id: 0,
-      text: '¡Hola! Soy tu guía. Vamos a entender cómo funciona esta pregunta interactiva.',
-      highlightId: null,
-      position: isMobile ? { top: 180, left: 55 } : { top: 280, left: 800 },
-    },
+     {
+        id: 0,
+        text: '¡Hola! Soy tu guía. Vamos a entender cómo funciona esta pregunta interactiva.',
+        highlightId: null,
+        offset: {
+          desktop: { top: 200, left: 800 },
+          mobile: { top: 200, left: 50 },
+        },
+      },
     {
       id: 1,
       text: 'Aquí está la barra de tiempo. Trata de responder antes de que se acabe.',
       highlightId: 'barra-tiempo',
-      position: isMobile ? { top: 420, left: 55 } : { top: 280, left: 800 },
+      offset: {
+          desktop: { top: 100, left: 200 },
+          mobile: { top: 50, left: 50 },
+        },
     },
     {
       id: 2,
       text: 'Aquí debes colocar las etapas en el orden correcto.',
       highlightId: 'cuadros-destino',
-      position: isMobile ? { top: 110, left: 55 } : { top: 350, left: 730 },
+      offset: {
+          desktop: { top: 100, left: 200 },
+          mobile: { top: 50, left: 50 },
+        },
     },
     {
       id: 3,
       text: 'Y aquí puedes arrastrar las etapas del circuito económico.',
       highlightId: 'zona-arrastrables',
-      position: isMobile ? { top: 490, left: 55 } : { top: 350, left: 480 },
+      offset: {
+          desktop: { top: 100, left: 200 },
+          mobile: { top: 50, left: 50 },
+        },
     },
   ];
 
@@ -111,13 +129,33 @@ const TutorialIntro: React.FC = () => {
 
   const isInDropzone = (id: string) => droppedItems.some((item) => item?.id === id);
 
+  const getStepPosition = () => {
+  const step = tutorialSteps[tutorialStep];
+  const highlightEl = document.getElementById(step.highlightId ?? '');
+
+  // Detectar si es móvil
+
+  const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
+
+  if (!highlightEl) {
+    return {
+      top: offset?.top ?? 100,
+      left: offset?.left ?? 100,
+    };
+  }
+
+  const rect = highlightEl.getBoundingClientRect();
+
+  return {
+    top: rect.top + window.scrollY + (offset?.top ?? -180),
+    left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
+  };
+};
+
   return (
     <div className="relative">
-      {/* BLOQUE INTERACTIVO PRINCIPAL */}
       <div className={tutorialStep < tutorialSteps.length ? 'pointer-events-none' : ''}>
         <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex flex-col items-center justify-start py-10 px-4 text-white relative">
-
-          {/* Barra de tiempo */}
           <div className="max-w-6xl w-full mb-8 relative" id="barra-tiempo">
             <div className="flex items-center justify-between mb-20">
               <div className="w-full mx-4 bg-gray-300 h-2 rounded-full overflow-hidden">
@@ -138,9 +176,7 @@ const TutorialIntro: React.FC = () => {
             </div>
           </div>
 
-          {/* ÁREA DE INTERACCIÓN */}
           <div className="flex flex-col lg:flex-row gap-10 w-full max-w-6xl items-start justify-center">
-            {/* Cuadros de destino */}
             <div className="flex flex-col items-center gap-8 mx-auto w-fit" id="cuadros-destino">
               {droppedItems.map((item, index) => (
                 <div
@@ -169,7 +205,6 @@ const TutorialIntro: React.FC = () => {
               ))}
             </div>
 
-            {/* Zona de arrastrables */}
             <div
               className="flex flex-col bg-indigo-900 rounded-3xl w-full max-w-[700px] h-[450px] shadow-lg overflow-hidden"
               id="zona-arrastrables"
@@ -197,11 +232,9 @@ const TutorialIntro: React.FC = () => {
             </div>
           </div>
 
-          {/* Botón final */}
           <div className="w-full flex justify-center mt-10 md:mt-20">
             <button
               onClick={() => {
-                // navigate('/tutorial/step-1');
                 console.log('Continuar clickeado');
               }}
               className="bg-green-600 hover:bg-green-700 text-white text-lg font-medium px-10 py-3 rounded-lg shadow-md transition"
@@ -212,12 +245,9 @@ const TutorialIntro: React.FC = () => {
         </div>
       </div>
 
-      {/* Overlay oscuro */}
       {tutorialStep < tutorialSteps.length && (
         <>
           <div className="fixed inset-0 bg-[#00000021] z-40" />
-
-          {/* Recuadro resaltado */}
           <AnimatePresence>
             {highlightId && (
               <motion.div
@@ -239,7 +269,6 @@ const TutorialIntro: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Recuadro de personaje y texto */}
           <AnimatePresence mode="wait">
             <motion.div
               key={tutorialStep}
@@ -249,8 +278,7 @@ const TutorialIntro: React.FC = () => {
               transition={{ duration: 0.4 }}
               style={{
                 position: 'absolute',
-                top: currentStep.position.top,
-                left: currentStep.position.left,
+                ...getStepPosition(),
                 maxWidth: '320px',
                 zIndex: 50,
               }}
