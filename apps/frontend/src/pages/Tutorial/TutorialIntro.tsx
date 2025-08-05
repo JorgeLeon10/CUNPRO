@@ -1,0 +1,291 @@
+import React, { useState, useEffect } from 'react';
+// import { useNavigate } from 'react-router-dom';
+import { FaTruck, FaShoppingCart } from 'react-icons/fa';
+import { MdPrecisionManufacturing } from 'react-icons/md';
+import clsx from 'clsx';
+import KUN from '../../assets/images/Feliz.svg';
+import { motion, AnimatePresence } from 'framer-motion';
+import type { JSX } from 'react';
+
+type IconItem = {
+  id: string;
+  label: string;
+  icon: JSX.Element;
+};
+
+type TutorialStep = {
+  id: number;
+  text: string;
+  highlightId: string | null;
+  position: {
+    top: number;
+    left: number;
+  };
+};
+
+const icons: IconItem[] = [
+  {
+    id: 'produccion',
+    label: 'Producción',
+    icon: <MdPrecisionManufacturing className="text-5xl" />,
+  },
+  { id: 'distribucion', label: 'Distribución', icon: <FaTruck className="text-5xl" /> },
+  { id: 'consumo', label: 'Consumo', icon: <FaShoppingCart className="text-5xl" /> },
+];
+
+const TutorialIntro: React.FC = () => {
+  const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth < 768);
+  const [droppedItems, setDroppedItems] = useState<(IconItem | null)[]>([null, null, null]);
+  const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
+  const [tutorialStep, setTutorialStep] = useState<number>(0);
+  const [timeLeft, setTimeLeft] = useState<number>(100);
+  const DURATION = 30;
+
+  // const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const tutorialSteps: TutorialStep[] = [
+    {
+      id: 0,
+      text: '¡Hola! Soy tu guía. Vamos a entender cómo funciona esta pregunta interactiva.',
+      highlightId: null,
+      position: isMobile ? { top: 180, left: 55 } : { top: 280, left: 800 },
+    },
+    {
+      id: 1,
+      text: 'Aquí está la barra de tiempo. Trata de responder antes de que se acabe.',
+      highlightId: 'barra-tiempo',
+      position: isMobile ? { top: 420, left: 55 } : { top: 280, left: 800 },
+    },
+    {
+      id: 2,
+      text: 'Aquí debes colocar las etapas en el orden correcto.',
+      highlightId: 'cuadros-destino',
+      position: isMobile ? { top: 110, left: 55 } : { top: 350, left: 730 },
+    },
+    {
+      id: 3,
+      text: 'Y aquí puedes arrastrar las etapas del circuito económico.',
+      highlightId: 'zona-arrastrables',
+      position: isMobile ? { top: 490, left: 55 } : { top: 350, left: 480 },
+    },
+  ];
+
+  const currentStep = tutorialSteps[tutorialStep];
+  const highlightId = currentStep?.highlightId;
+
+  useEffect(() => {
+    if (timeLeft <= 0) return;
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => Math.max(prev - 100 / DURATION, 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [timeLeft]);
+
+  const handleDrop = (index: number, e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const itemId = e.dataTransfer.getData('item');
+    const item = icons.find((i) => i.id === itemId) || droppedItems.find((i) => i?.id === itemId);
+    if (!item) return;
+
+    const newItems = droppedItems.map((dropped) => (dropped?.id === itemId ? null : dropped));
+    newItems[index] = item;
+    setDroppedItems(newItems);
+  };
+
+  const handleDragStart = (e: React.DragEvent, itemId: string) => {
+    e.dataTransfer.setData('item', itemId);
+    setDraggedItemId(itemId);
+  };
+
+  const handleRemove = (index: number) => {
+    const newItems = [...droppedItems];
+    newItems[index] = null;
+    setDroppedItems(newItems);
+  };
+
+  const isInDropzone = (id: string) => droppedItems.some((item) => item?.id === id);
+
+  return (
+    <div className="relative">
+      {/* BLOQUE INTERACTIVO PRINCIPAL */}
+      <div className={tutorialStep < tutorialSteps.length ? 'pointer-events-none' : ''}>
+        <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex flex-col items-center justify-start py-10 px-4 text-white relative">
+
+          {/* Barra de tiempo */}
+          <div className="max-w-6xl w-full mb-8 relative" id="barra-tiempo">
+            <div className="flex items-center justify-between mb-20">
+              <div className="w-full mx-4 bg-gray-300 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-green-500 h-full rounded-full transition-all duration-300"
+                  style={{ width: `${timeLeft}%` }}
+                />
+              </div>
+            </div>
+            <p className="text-center text-sm sm:text-base md:text-lg font-medium leading-snug">
+              Durante una feria agrícola, los pasos del circuito económico fueron discutidos entre productores y comerciantes.
+            </p>
+            <p className="text-center text-4xl sm:text-xl md:text-2xl font-bold mt-2 leading-tight">
+              ¿Cuál es la secuencia correcta del circuito económico?
+            </p>
+            <div className="bg-white text-black text-center text-sm sm:text-base font-medium rounded-xl py-3 px-4 shadow mt-4">
+              ¿Qué tipo de mercado se evidencia y qué problema enfrentan?
+            </div>
+          </div>
+
+          {/* ÁREA DE INTERACCIÓN */}
+          <div className="flex flex-col lg:flex-row gap-10 w-full max-w-6xl items-start justify-center">
+            {/* Cuadros de destino */}
+            <div className="flex flex-col items-center gap-8 mx-auto w-fit" id="cuadros-destino">
+              {droppedItems.map((item, index) => (
+                <div
+                  key={index}
+                  onDrop={(e) => handleDrop(index, e)}
+                  onDragOver={(e) => e.preventDefault()}
+                  className={clsx(
+                    'w-40 h-24 sm:w-44 sm:h-28 md:w-52 md:h-32 bg-white rounded-2xl shadow-lg flex items-center justify-center transition-all duration-300',
+                    draggedItemId && 'outline-2 outline-blue-600'
+                  )}
+                >
+                  {item ? (
+                    <div
+                      className="flex flex-col items-center text-indigo-900 cursor-pointer"
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, item.id)}
+                      onDoubleClick={() => handleRemove(index)}
+                    >
+                      {item.icon}
+                      <span className="text-sm font-medium mt-1">{item.label}</span>
+                    </div>
+                  ) : (
+                    <span className="text-4xl text-gray-400">{index + 1}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Zona de arrastrables */}
+            <div
+              className="flex flex-col bg-indigo-900 rounded-3xl w-full max-w-[700px] h-[450px] shadow-lg overflow-hidden"
+              id="zona-arrastrables"
+            >
+              <div className="bg-indigo-950 text-white text-center p-6 text-sm font-medium rounded-t-3xl">
+                Arrastra cada etapa del circuito económico al orden correcto según su secuencia:
+                producción, distribución y consumo.
+              </div>
+              <div className="flex flex-wrap justify-center items-center gap-16 p-10">
+                {icons.map(
+                  (item) =>
+                    !isInDropzone(item.id) && (
+                      <div
+                        key={item.id}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, item.id)}
+                        className="flex flex-col items-center text-white cursor-grab hover:scale-105 transition-transform"
+                      >
+                        {item.icon}
+                        <span className="text-base font-medium mt-1">{item.label}</span>
+                      </div>
+                    )
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Botón final */}
+          <div className="w-full flex justify-center mt-10 md:mt-20">
+            <button
+              onClick={() => {
+                // navigate('/tutorial/step-1');
+                console.log('Continuar clickeado');
+              }}
+              className="bg-green-600 hover:bg-green-700 text-white text-lg font-medium px-10 py-3 rounded-lg shadow-md transition"
+            >
+              Continuar
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Overlay oscuro */}
+      {tutorialStep < tutorialSteps.length && (
+        <>
+          <div className="fixed inset-0 bg-[#00000021] z-40" />
+
+          {/* Recuadro resaltado */}
+          <AnimatePresence>
+            {highlightId && (
+              <motion.div
+                key={highlightId + tutorialStep}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.3 }}
+                className="absolute z-50 pointer-events-none"
+                style={{
+                  top: (document.getElementById(highlightId)?.offsetTop ?? 0) - 12,
+                  left: (document.getElementById(highlightId)?.offsetLeft ?? 0) - 12,
+                  width: (document.getElementById(highlightId)?.offsetWidth ?? 0) + 24,
+                  height: (document.getElementById(highlightId)?.offsetHeight ?? 0) + 24,
+                }}
+              >
+                <div className="w-full h-full rounded-xl border-[3px] border-[#00ff15] shadow-[0_0_25px_rgba(34,197,94,0.4)] animate-pulse bg-[#ffffff2a]" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Recuadro de personaje y texto */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tutorialStep}
+              initial={{ opacity: 0, scale: 0.9, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              transition={{ duration: 0.4 }}
+              style={{
+                position: 'absolute',
+                top: currentStep.position.top,
+                left: currentStep.position.left,
+                maxWidth: '320px',
+                zIndex: 50,
+              }}
+              className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
+            >
+              <motion.img
+                src={KUN}
+                alt="Guía"
+                className="w-20 mx-auto mb-4"
+                initial={{ rotate: -10 }}
+                animate={{ rotate: [0, 10, -10, 0] }}
+                transition={{ repeat: Infinity, duration: 2 }}
+              />
+              <motion.p
+                className="text-lg font-medium mb-4"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+              >
+                {currentStep.text}
+              </motion.p>
+              <motion.button
+                onClick={() => setTutorialStep(tutorialStep + 1)}
+                className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition shadow"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                Continuar
+              </motion.button>
+            </motion.div>
+          </AnimatePresence>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default TutorialIntro;
