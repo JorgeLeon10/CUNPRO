@@ -2,22 +2,24 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class QuestionsService {
+  private questions = [
+    // ✅ Preguntas para el módulo (Racha) 1 de Fundamentos de Mercadeo
+    { id: 1, questionText: '¿Qué es el mercadeo?', type: 'multiple', moduleId: 1 },
+    { id: 2, questionText: 'Arrastra las 4 P del marketing en orden', type: 'interactive', moduleId: 1 },
+    { id: 3, questionText: 'Caso de estudio: una empresa necesita...', type: 'caseStudy', moduleId: 1 },
+    { id: 4, questionText: '¿Cuál de estas opciones NO es una estrategia de mercadeo?', type: 'multiple', moduleId: 1 },
+    { id: 5, questionText: 'Analiza este caso y responde...', type: 'caseStudy', moduleId: 1 },
 
-  generateQuestions(credits: number) {
-    if (credits === 2) {
-      return {
-        interactive: Array.from({ length: 1 }, (_, i) => ({ id: `i-${i+1}`, type: 'interactive', text: `Pregunta interactiva ${i+1}` })),
-        multiple_choice: Array.from({ length: 4 }, (_, i) => ({ id: `m-${i+1}`, type: 'multiple_choice', text: `Pregunta opción múltiple ${i+1}` })),
-        case_study: Array.from({ length: 5 }, (_, i) => ({ id: `c-${i+1}`, type: 'case_study', text: `Caso de estudio ${i+1}` }))
-      };
-    } else if (credits === 3) {
-      return {
-        interactive: Array.from({ length: 2 }, (_, i) => ({ id: `i-${i+1}`, type: 'interactive', text: `Pregunta interactiva ${i+1}` })),
-        multiple_choice: Array.from({ length: 6 }, (_, i) => ({ id: `m-${i+1}`, type: 'multiple_choice', text: `Pregunta opción múltiple ${i+1}` })),
-        case_study: Array.from({ length: 7 }, (_, i) => ({ id: `c-${i+1}`, type: 'case_study', text: `Caso de estudio ${i+1}` }))
-      };
-    }
-    return {};
+    // ✅ Preguntas para el módulo (Racha) 2 de Fundamentos de Mercadeo
+    { id: 6, questionText: '¿Qué es un segmento de mercado?', type: 'multiple', moduleId: 2 },
+    { id: 7, questionText: 'Arrastra los tipos de segmentación en el cuadro correcto', type: 'interactive', moduleId: 2 },
+    { id: 8, questionText: 'Caso de estudio: empresa XYZ busca...', type: 'caseStudy', moduleId: 2 },
+    { id: 9, questionText: '¿Qué significa el concepto de “target”?', type: 'multiple', moduleId: 2 },
+    { id: 10, questionText: 'Analiza este caso de cliente...', type: 'caseStudy', moduleId: 2 },
+  ];
+
+  // ✅ Devuelve todas las preguntas de un módulo (Racha)
+  findByModule(moduleId: number) {
+    return this.questions.filter(q => q.moduleId === moduleId);
   }
 }
-

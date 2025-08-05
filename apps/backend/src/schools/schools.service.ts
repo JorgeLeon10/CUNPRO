@@ -12,4 +12,8 @@ export class SchoolsService {
   findAll() {
     return this.schools;
   }
+
+  findOne(id: number){
+    return this.schools.find(school => school.id === id);
+  }
 }

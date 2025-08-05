@@ -14,8 +14,14 @@ export class ProgramsController {
     return this.programsService.findAll();
   }
 
+  @Get('school/:schoolId')
+  findBySchool(@Param('schoolId') schoolId: string) {
+    return this.programsService.findBySchool(+schoolId);
+  }
+
   @Get(':id/subjects')
   findSubjects(@Param('id') id: string) {
     return this.subjectsService.findByProgram(+id);
   }
 }
+

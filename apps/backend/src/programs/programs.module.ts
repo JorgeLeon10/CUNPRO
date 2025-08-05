@@ -6,6 +6,7 @@ import { SubjectsModule } from'../subjects/subjects.module';
 @Module({
   imports : [SubjectsModule],
   controllers: [ProgramsController],
-  providers: [ProgramsService]
+  providers: [ProgramsService],
+  exports: [ProgramsService],
 })
 export class ProgramsModule {}
