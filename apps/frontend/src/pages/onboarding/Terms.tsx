@@ -2,15 +2,15 @@ import React, { useState } from 'react';
 import Logo from '../../assets/images/LogoBlanco.svg';
 import Image from '../../assets/images/KUN2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
-// import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 const Terms: React.FC = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
 
   const handleNext = () => {
-    // Navegación desactivada temporalmente
-    // navigate('/tutorial');
+    
+    navigate('/welcome'); // ruta donde comienza la actividad
     console.log('Aceptar clickeado');
   };
 
