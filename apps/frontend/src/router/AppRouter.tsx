@@ -5,6 +5,7 @@ import Terms from "../pages/onboarding/Terms";
 import TutorialIntro from '../pages/Tutorial/TutorialIntro';
 import Welcome from '../pages/onboarding/Welcome';
 import Homologacion from '../pages/onboarding/Homologacion';
+import Saludo from '../pages/Tutorial/Saludo';
 
 export default function AppRouter() {
   return (
@@ -16,6 +17,7 @@ export default function AppRouter() {
         <Route path="/terms" element={<Terms />} />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/homologacion" element={<Homologacion />} />
+        <Route path="/saludo" element={<Saludo />} />
         <Route path= '/tutorial' element= {<TutorialIntro />} />
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
       </Routes>
