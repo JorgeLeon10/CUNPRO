@@ -33,7 +33,7 @@ const Tutorialpreg2 = () => {
       id: 0,
       text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
       highlightId: null,
-      offset: { desktop: { top: 200, left: 800 }, mobile: { top: 150, left: 50 } },
+      offset: { desktop: { top: 200, left: 0 }, mobile: { top: 150, left: 50 } },
     },
     {
       id: 1,
@@ -64,24 +64,31 @@ const Tutorialpreg2 = () => {
   const currentStep = tutorialSteps[tutorialStep];
   const highlightId = currentStep?.highlightId;
 
-  const getStepPosition = () => {
-    const step = tutorialSteps[tutorialStep];
-    const highlightEl = document.getElementById(step.highlightId ?? '');
-    const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
+ const getStepPosition = () => {
+  const step = tutorialSteps[tutorialStep];
+  const highlightEl = document.getElementById(step.highlightId ?? '');
+  const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
 
-    if (!highlightEl) {
-      return {
-        top: offset?.top ?? 100,
-        left: offset?.left ?? 100,
-      };
-    }
+  // 👇 Paso sin highlight → lo centramos horizontalmente
+  if (!highlightEl && step.highlightId === null) {
+    return {
+      top: offset?.top ?? 100,
+      left: window.innerWidth / 2 - 160, // Centrado, asumiendo ancho del cuadro de 320px
+    };
+  }
 
+  // 👇 Para los pasos normales con highlight
+  if (highlightEl) {
     const rect = highlightEl.getBoundingClientRect();
     return {
       top: rect.top + window.scrollY + (offset?.top ?? -180),
       left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
     };
-  };
+  }
+
+  // 👇 Fallback si no hay highlight ni offset
+  return { top: 100, left: 100 };
+};
        const handleStart = () => {
     navigate('/tutorialpreg3');
   };

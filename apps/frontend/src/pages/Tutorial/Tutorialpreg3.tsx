@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import Personaje from '../../assets/images/Personaje2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
-import KUN from '../../assets/images/Feliz.svg';
+import KUN from '../../assets/images/KUN2.svg';
+import { useNavigate } from 'react-router-dom';
 
 const Tutorialpreg2 = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<number | null>(null);
@@ -29,11 +30,14 @@ const Tutorialpreg2 = () => {
   // 👇 Pasos del tutorial
   const tutorialSteps = [
     {
-      id: 0,
-      text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
-      highlightId: null,
-      offset: { desktop: { top: 200, left: 800 }, mobile: { top: 150, left: 50 } },
-    },
+        id: 0,
+        text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
+        highlightId: null,
+        offset: {
+            desktop: { top: 200 }, // sin left
+            mobile: { top: 150 },  // sin left
+        },
+        },
     {
       id: 1,
       text: 'Esta es la barra de tiempo. Intenta responder antes de que se acabe.',
@@ -62,27 +66,47 @@ const Tutorialpreg2 = () => {
 
   const currentStep = tutorialSteps[tutorialStep];
   const highlightId = currentStep?.highlightId;
+  const navigate = useNavigate();
 
   const getStepPosition = () => {
-    const step = tutorialSteps[tutorialStep];
-    const highlightEl = document.getElementById(step.highlightId ?? '');
-    const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
-    if (!highlightEl) {
-      return { top: offset?.top ?? 100, left: offset?.left ?? 100 };
-    }
+  const step = tutorialSteps[tutorialStep];
+  const highlightEl = document.getElementById(step.highlightId ?? '');
+  const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
+
+   
+
+   
+
+  // 👇 Paso sin highlight → lo centramos horizontalmente
+  if (!highlightEl && step.highlightId === null) {
+    return {
+      top: offset?.top ?? 100,
+      left: window.innerWidth / 2 - 160, // Centrado, asumiendo ancho del cuadro de 320px
+    };
+  }
+
+  // 👇 Para los pasos normales con highlight
+  if (highlightEl) {
     const rect = highlightEl.getBoundingClientRect();
     return {
       top: rect.top + window.scrollY + (offset?.top ?? -180),
       left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
     };
-  };
+  }
 
+  // 👇 Fallback si no hay highlight ni offset
+  return { top: 100, left: 100 };
+};
   const opciones = [
-    'La interpretación crítica de los datos, considerando qué variables se incluyen y cuáles se omiten.',
-    'Confiar en cifras oficiales puede ser válido si se reconoce su origen y el método utilizado para su cálculo.',
-    'Los datos deben ser analizados como parte de una construcción técnica que puede estar integrada a discursos políticos.',
-    'El desempleo puede ser percibido como menos prioritario cuando hay crecimiento sostenido del producto interno bruto.',
+    'Verificar si el informe considera tanto cobertura como calidad educativa.',
+    'Aceptar los datos del concejo como válidos, ya que provienen de una fuente oficial.',
+    'Considerar que más estudiantes matriculados siempre significa mejor educación.',
+    'Confiar en la prensa como única fuente de información objetiva sobre educación.',
   ];
+
+   const handleStart = () => {
+    navigate('/perfilusuario');
+  };
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] font-inter overflow-hidden relative">
@@ -106,11 +130,12 @@ const Tutorialpreg2 = () => {
         <img src={Personaje} alt="Personaje" className="w-32 md:w-36" />
         <div className="flex flex-col items-center md:items-start max-w-xl bg-white text-slate-950 text-sm font-medium p-4 rounded-xl shadow relative">
             <p className="text-center md:text-left">
-            Durante una campaña electoral en una ciudad intermedia, un candidato afirma: “En mi
-            gobierno, el desempleo ha bajado al 6%”. Días después, una organización independiente
-            publica un informe que muestra un aumento significativo en el empleo informal y el
-            subempleo. La población queda confundida frente a las distintas interpretaciones. Un grupo
-            de estudiantes analiza cómo deben abordarse estas cifras en economía.
+            Durante una sesión del concejo municipal, se presenta un informe que afirma que gracias a 
+            nuevas políticas públicas, el nivel educativo de la ciudad ha mejorado considerablemente.
+             Sin embargo, un análisis independiente revela que aunque ha aumentado la cobertura, 
+             la calidad de la educación en muchas instituciones sigue siendo baja. 
+            Ante estos datos contradictorios, un grupo de estudiantes 
+            se propone investigar el verdadero impacto de las políticas educativas.
             </p>
 
             {/* 👇 Botón leer más pegado */}
@@ -130,7 +155,7 @@ const Tutorialpreg2 = () => {
         {mostrarMas && (
             <>
             <motion.div
-                className="fixed inset-0 bg-black bg-opacity-50 z-50"
+                className="fixed inset-0 bg-[#000000c5]  z-50"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -167,7 +192,7 @@ const Tutorialpreg2 = () => {
         {/* Pregunta */}
         <div id="pregunta" className="w-full bg-gray-400 py-4 px-4 shadow-md mb-0">
           <h2 className="text-white text-center text-xl md:text-xl font-bold leading-snug tracking-wide">
-            ¿Qué debe tener en cuenta un estudiante de economía ante esta situación?
+            ¿Qué debe analizar un estudiante para evaluar correctamente el impacto de estas políticas educativas?
           </h2>
         </div>
 
@@ -194,7 +219,9 @@ const Tutorialpreg2 = () => {
 
         {/* Botón continuar */}
         <div className="flex justify-center py-10 bg-transparent">
-          <button className="bg-green-600 text-white text-xl font-bold px-12 py-3 rounded-lg hover:bg-green-700 transition">
+          <button 
+          onClick={handleStart}
+          className="bg-green-600 text-white text-xl font-bold px-12 py-3 rounded-lg hover:bg-green-700 transition">
             Continuar
           </button>
         </div>
