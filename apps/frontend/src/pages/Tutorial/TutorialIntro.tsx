@@ -4,6 +4,7 @@ import { MdPrecisionManufacturing } from 'react-icons/md';
 import clsx from 'clsx';
 import KUN from '../../assets/images/Feliz.svg';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import type { JSX } from 'react';
 
 
@@ -39,6 +40,7 @@ const TutorialIntro: React.FC = () => {
   const [tutorialStep, setTutorialStep] = useState<number>(0);
   const [timeLeft, setTimeLeft] = useState<number>(100);
   const DURATION = 30;
+  const navigate = useNavigate();
 
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
@@ -152,18 +154,24 @@ const TutorialIntro: React.FC = () => {
   };
 };
 
+     const handleStart = () => {
+    navigate('/tutorialpreg2');
+  };
+
   return (
     <div className="relative">
       <div className={tutorialStep < tutorialSteps.length ? 'pointer-events-none' : ''}>
         <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex flex-col items-center justify-start py-10 px-4 text-white relative">
           <div className="max-w-6xl w-full mb-8 relative" id="barra-tiempo">
             <div className="flex items-center justify-between mb-20">
+              {/* Barra de progreso */}
               <div className="w-full mx-4 bg-gray-300 h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-green-500 h-full rounded-full transition-all duration-300"
                   style={{ width: `${timeLeft}%` }}
                 />
               </div>
+              {/* Sección descripciones */}
             </div>
             <p className="text-center text-sm sm:text-base md:text-lg font-medium leading-snug">
               Durante una feria agrícola, los pasos del circuito económico fueron discutidos entre productores y comerciantes.
@@ -176,6 +184,7 @@ const TutorialIntro: React.FC = () => {
             </div>
           </div>
 
+           {/* Cuadros de posición (elemento arrastrable) */} 
           <div className="flex flex-col lg:flex-row gap-10 w-full max-w-6xl items-start justify-center">
             <div className="flex flex-col items-center gap-8 mx-auto w-fit" id="cuadros-destino">
               {droppedItems.map((item, index) => (
@@ -204,7 +213,7 @@ const TutorialIntro: React.FC = () => {
                 </div>
               ))}
             </div>
-
+            {/* Zona de elementos arrastrables */}
             <div
               className="flex flex-col bg-indigo-900 rounded-3xl w-full max-w-[700px] h-[450px] shadow-lg overflow-hidden"
               id="zona-arrastrables"
@@ -231,12 +240,10 @@ const TutorialIntro: React.FC = () => {
               </div>
             </div>
           </div>
-
+          {/* Botón continuar */}
           <div className="w-full flex justify-center mt-10 md:mt-20">
             <button
-              onClick={() => {
-                console.log('Continuar clickeado');
-              }}
+              onClick={handleStart}
               className="bg-green-600 hover:bg-green-700 text-white text-lg font-medium px-10 py-3 rounded-lg shadow-md transition"
             >
               Continuar
@@ -244,7 +251,7 @@ const TutorialIntro: React.FC = () => {
           </div>
         </div>
       </div>
-
+              {/* Logica pasos tutorial */}
       {tutorialStep < tutorialSteps.length && (
         <>
           <div className="fixed inset-0 bg-[#00000021] z-40" />
