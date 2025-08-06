@@ -8,7 +8,8 @@ import Homologacion from '../pages/onboarding/Homologacion';
 import Saludo from '../pages/Tutorial/Saludo';
 import Tutorialpreg2 from '../pages/Tutorial/Tutorialpreg2';
 import Tutorialpreg3 from '../pages/Tutorial/Tutorialpreg3';
-import PerfilUsuario from '../pages/Dashboard/PerfilUsuario';
+import PerfilUsuario from '../pages/Tutorial/PerfilUsuario';
+import Dashboard1 from '../pages/Dashboard/Dashboard1';
 
 export default function AppRouter() {
   return (
@@ -25,6 +26,7 @@ export default function AppRouter() {
         <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
         <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
         <Route path="/perfilusuario" element={<PerfilUsuario />} />
+        <Route path="/dashboard1" element={<Dashboard1 />} />
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
       </Routes>
     </BrowserRouter>
