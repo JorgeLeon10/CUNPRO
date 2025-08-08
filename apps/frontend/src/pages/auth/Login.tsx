@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
+import Lottie from 'lottie-react';
 import { useNavigate } from 'react-router-dom';
 import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
-import Image from '../../assets/images/Feliz.svg';
+import LoginAnimation from '../../assets/Animations/LoadingAnimation.json';
 import Logo from '../../assets/images/LogoCun.svg';
+
+
 
 const Login: React.FC = () => {
   const [currentState, setCurrentState] = useState<'login' | 'signup'>('login');
@@ -20,13 +23,18 @@ const Login: React.FC = () => {
       <div className="relative flex w-[90%] max-w-6xl h-[700px] bg-white rounded-3xl overflow-hidden shadow-xl">
 
         {/* Personaje en móvil */}
-        <img
-          src={Image}
-          alt="Personaje móvil"
+        <Lottie 
+            animationData={LoginAnimation}
+            loop
+            autoplay
+            style={{ width: '135px', height: '135px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
+            
+            alt="Personaje móvil"
           className={`absolute ${
-            currentState === 'login' ? 'top-25 left-55' : 'top-18 left-55'
+            currentState === 'login' ? ' left-50 top-5' : 'top-18 left-47'
           } w-50 h-28 object-contain md:hidden z-10 transition-all duration-300`}
-        />
+  />
+        
 
         {/* Lado izquierdo: Formulario */}
         <div className="flex flex-col justify-center items-start w-full md:w-1/2 px-8 md:px-12">
@@ -129,13 +137,14 @@ const Login: React.FC = () => {
         </div>
 
         {/* Lado derecho en PC */}
-        <div className="hidden md:flex w-1/2 bg-indigo-900 rounded-r-3xl items-center justify-center">
-          <img
-            src={Image}
-            alt="Personaje Bienvenida"
-            className="w-3/4 max-h-[500px] object-contain"
-          />
-        </div>
+        <div className="hidden md:flex top-200 w-1/2 bg-indigo-900 rounded-r-3xl items-center justify-center">
+         <Lottie 
+            animationData={LoginAnimation}
+            loop
+            autoplay
+            style={{ width: '1200px', height: '1200px' }}
+  />
+</div>
       </div>
     </div>
   );

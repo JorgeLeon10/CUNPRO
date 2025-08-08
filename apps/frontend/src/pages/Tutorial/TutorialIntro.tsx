@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import Lottie from 'lottie-react';
 import { FaTruck, FaShoppingCart } from 'react-icons/fa';
 import { MdPrecisionManufacturing } from 'react-icons/md';
 import clsx from 'clsx';
 import KUN from '../../assets/images/Feliz.svg';
+import TutorialCursor from '../../assets/Animations/TutorialCursor.json';
+import TutorialLista from '../../assets/Animations/TutorialLista.json';
+import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import type { JSX } from 'react';
@@ -18,6 +22,7 @@ type TutorialStep = {
   id: number;
   text: string;
   highlightId: string | null;
+  animation: any;
   offset?: {
   desktop?: { top?: number; left?: number };
   mobile?: { top?: number; left?: number };
@@ -62,6 +67,7 @@ const TutorialIntro: React.FC = () => {
         id: 0,
         text: '¡Hola! Soy tu guía. Vamos a entender cómo funciona esta pregunta interactiva.',
         highlightId: null,
+        animation: TutorialCursor,
         offset: {
           desktop: { top: 200, left: 800 },
           mobile: { top: 200, left: 50 },
@@ -71,6 +77,7 @@ const TutorialIntro: React.FC = () => {
       id: 1,
       text: 'Aquí está la barra de tiempo. Trata de responder antes de que se acabe.',
       highlightId: 'barra-tiempo',
+      animation: TutorialReloj,
       offset: {
           desktop: { top: 100, left: 200 },
           mobile: { top: 50, left: 50 },
@@ -80,6 +87,7 @@ const TutorialIntro: React.FC = () => {
       id: 2,
       text: 'Aquí debes colocar las etapas en el orden correcto.',
       highlightId: 'cuadros-destino',
+      animation: TutorialLista,
       offset: {
           desktop: { top: 100, left: 200 },
           mobile: { top: 50, left: 50 },
@@ -89,6 +97,7 @@ const TutorialIntro: React.FC = () => {
       id: 3,
       text: 'Y aquí puedes arrastrar las etapas del circuito económico.',
       highlightId: 'zona-arrastrables',
+      animation: TutorialCursor,
       offset: {
           desktop: { top: 100, left: 200 },
           mobile: { top: 50, left: 50 },
@@ -291,14 +300,18 @@ const TutorialIntro: React.FC = () => {
               }}
               className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
             >
-              <motion.img
-                src={KUN}
-                alt="Guía"
-                className="w-20 mx-auto mb-4"
-                initial={{ rotate: -10 }}
-                animate={{ rotate: [0, 10, -10, 0] }}
-                transition={{ repeat: Infinity, duration: 2 }}
-              />
+              <div className="flex items-center justify-center ">
+                  <Lottie 
+                      animationData={currentStep.animation}
+                      loop
+                      autoplay
+                      style={{ 
+                        width: '200px', 
+                        height: '200px', 
+                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
+                      }}
+                   />
+                </div>
               <motion.p
                 className="text-lg font-medium mb-4"
                 initial={{ opacity: 0, y: 10 }}

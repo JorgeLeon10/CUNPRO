@@ -1,7 +1,9 @@
 import React from 'react';
+import Lottie from 'lottie-react';
 import KUN from '../../assets/images/Feliz.svg';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import { useNavigate } from 'react-router-dom';
+import WelcomeAnimation from '../../assets/Animations/WelcomeAnimation.json';
 import { motion } from 'framer-motion';
 
 
@@ -27,21 +29,19 @@ const WelcomeScreen = () => {
 
 
         {/* PERSONAJE */}
-        <motion.img
-        src={KUN}
-        alt="Personaje Bienvenida"
-        className="w-48 sm:w-60 drop-shadow-lg"
-        animate={{
-            y: [0, -10, 0],
-            rotate: [0, 2, -2, 0],
-            scale: [1, 1.02, 1],
-        }}
-        transition={{
-            duration: 3,
-            repeat: Infinity,
-            ease: 'easeInOut',
-        }}
-        />
+        
+        <Lottie 
+            animationData={WelcomeAnimation}
+            
+            className="w-48 sm:w-60 drop-shadow-lg"
+            loop
+            autoplay
+            style={{ width: '400px', height: '400px' }}
+            
+          />
+          
+         
+        
        
         {/* TEXTO Y BOTÓN */}
         <div className="text-center lg:text-left space-y-12  max-w-md ">

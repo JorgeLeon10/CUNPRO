@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaChevronDown } from 'react-icons/fa';
 import { motion } from 'framer-motion';
+import Lottie from 'lottie-react';
+import RegisterAnimation from '../../assets/Animations/RegisterAnimation.json';
 import Image from '../../assets/images/Feliz.svg';
 import Logo from '../../assets/images/LogoCun.svg';
 
@@ -118,11 +120,12 @@ const Register: React.FC = () => {
 
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
-          <img
-            src={Image}
-            alt="Personaje"
-            className="w-[400px] h-auto max-h-[600px] object-contain"
-          />
+          <Lottie 
+            animationData={RegisterAnimation}
+            loop
+            autoplay
+            style={{ width: '550px', height: '550px' }}
+  />
         </div>
       </div>
     </div>
