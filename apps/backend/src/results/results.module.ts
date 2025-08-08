@@ -4,6 +4,7 @@ import { ResultsService } from './results.service';
 
 @Module({
   controllers: [ResultsController],
-  providers: [ResultsService]
+  providers: [ResultsService], // 👈 registrar el servicio
+  exports: [ResultsService],   // opcional: si lo usas en otros módulos
 })
 export class ResultsModule {}

@@ -1,9 +1,31 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // CORS para desarrollo
+  app.enableCors({
+    origin: true, // o ['http://localhost:5173'] si quieres limitarlo
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  });
+
+  // Prefijo global
+  app.setGlobalPrefix('/api');
+
+  // Validación global
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
   await app.listen(3000);
-console.log(`🚀 Servidor corriendo en http://localhost:3000`);
+  console.log(`Backend listo en http://localhost:3000/api`);
 }
 bootstrap();
