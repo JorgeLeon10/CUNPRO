@@ -6,9 +6,13 @@ import { RiFlashlightLine } from 'react-icons/ri';
 import { MdOutlineAnalytics } from 'react-icons/md';
 import { motion } from 'framer-motion';
 import Logo from '../../assets/images/LogoBlanco.svg';
+import { useNavigate } from 'react-router-dom';
+import Preview from '../../assets/images/Preview.png';
 
+ 
 
 type Semester = {
+  id: number;
   title: string;
   subtitle: string;
   total: number;
@@ -17,14 +21,14 @@ type Semester = {
 };
 
 const semesters: Semester[] = [
-  { title: 'primer semestre', subtitle: 'Ciclo Básico', total: 8, completed: 0, color: 'red-500' },
-  { title: 'segundo semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
-  { title: 'tercer semestre', subtitle: 'Sistemas, redes y hardware', total: 8, completed: 0, color: 'green-500' },
-  { title: 'cuarto semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
-  { title: 'quinto semestre', subtitle: 'Sistemas, redes y hardware', total: 6, completed: 0, color: 'red-500' },
-  { title: 'sexto semestre', subtitle: 'Gestión y proyectos', total: 6, completed: 0, color: 'red-500' },
-  { title: 'séptimo semestre', subtitle: 'Especialización técnica y tendencias', total: 8, completed: 0, color: 'gray-500' },
-  { title: 'octavo semestre', subtitle: 'Formación complementaria y humanística', total: 5, completed: 0, color: 'red-500' },
+  { id: 1,title: 'primer semestre', subtitle: 'Ciclo Básico', total: 8, completed: 0, color: 'red-500' },
+  { id: 2,title: 'segundo semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
+  { id: 3,title: 'tercer semestre', subtitle: 'Sistemas, redes y hardware', total: 8, completed: 0, color: 'green-500' },
+  { id: 4,title: 'cuarto semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
+  { id: 5,title: 'quinto semestre', subtitle: 'Sistemas, redes y hardware', total: 6, completed: 0, color: 'red-500' },
+  { id: 6,title: 'sexto semestre', subtitle: 'Gestión y proyectos', total: 6, completed: 0, color: 'red-500' },
+  { id: 7,title: 'séptimo semestre', subtitle: 'Especialización técnica y tendencias', total: 8, completed: 0, color: 'gray-500' },
+  { id: 8,title: 'octavo semestre', subtitle: 'Formación complementaria y humanística', total: 5, completed: 0, color: 'red-500' },
 ];
 
 const ProgressBar = ({ completed, total, color }: { completed: number; total: number; color: Semester['color'] }) => {
@@ -41,18 +45,33 @@ const ProgressBar = ({ completed, total, color }: { completed: number; total: nu
   );
 };
 
-const SemesterCard = ({ semester }: { semester: Semester }) => (
-  <div className="bg-white rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition-all">
-    <div>
-      <p className="text-xs font-semibold text-slate-950 leading-snug">{semester.subtitle}</p>
-      <h3 className="text-lg font-semibold text-slate-950">{semester.title}</h3>
+
+
+const SemesterCard = ({ semester }: { semester: Semester }) => {
+  const navigate = useNavigate();
+
+  const handleClick = () => {
+    navigate(`/dashboard/semestre/${semester.id}`);
+  };
+
+  return (
+    <div
+      onClick={handleClick}
+      className="bg-white rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition-all"
+    >
+      <div>
+        <p className="text-xs font-semibold text-slate-950 leading-snug">{semester.subtitle}</p>
+        <h3 className="text-lg font-semibold text-slate-950">{semester.title}</h3>
+      </div>
+      <div className="mt-2">
+        <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />
+        <p className="text-right text-sm font-bold text-gray-400 mt-1">
+          {semester.completed}/{semester.total}
+        </p>
+      </div>
     </div>
-    <div className="mt-2">
-      <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />
-      <p className="text-right text-sm font-bold text-gray-400 mt-1">{semester.completed}/{semester.total}</p>
-    </div>
-  </div>
-);
+  );
+};
 
 const Dashboard = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -145,34 +164,52 @@ const Dashboard = () => {
       {/* Título */}
       <h2 className="text-4xl font-semibold mb-22">Escuela Administración de empresas</h2>
 
-      {/* Panel superior */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="relative col-span-1 md:col-span-2">
-          <img
-            src={TROFEO}
-            alt="Trofeo"
-            className="absolute -top-18 -right-2 w-30 sm:-top-20 sm:right-12 sm:w-28 lg:-top-34 lg:right-6 lg:w-60 z-10"
-          />
-          <div className="bg-white text-slate-950 p-10 rounded-xl shadow flex flex-col justify-between relative z-0">
-            <div>
-              <p className="text-xl sm:text-2xl md:text-3xl font-semibold">Administración</p>
-              <h3 className="text-3xl sm:text-4xl md:text-5xl font-bold">de empresas</h3>
-            </div>
-            <div className="mt-8">
-              <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
-              <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-                <div className="h-full bg-yellow-400" style={{ width: '50%' }} />
-              </div>
+  {/* Panel superior */}
+    <div className="w-full mb-6">
+    <div className="w-full grid grid-cols-1 md:grid-cols-[4.5fr_1fr] gap-6 items-start">
+      
+      {/* Bloque izquierdo: título, progreso, trofeo */}
+      <div className="relative bg-white text-slate-950 p-6 rounded-xl shadow-md flex flex-col justify-between min-h-[250px]">
+        {/* Trofeo sobresaliente */}
+        <img
+          src={TROFEO}
+          alt="Trofeo"
+          className="absolute -top-25  right-0 w-40 sm:w-30 md:w-35 lg:w-52 z-10"
+        />
+        <div>
+          <p className="text-xl font-semibold">Ingeniería</p>
+          <h3 className="text-3xl font-bold">de sistemas</h3>
+        </div>
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
+          <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-yellow-400 transition-all duration-500"
+              style={{ width: '50%' }}
+            />
+          </div>
+        </div>
+      </div>
+
+    {/* Bloque derecho: video preview */}
+        <div className="flex items-start justify-center w-full">
+          <div className="relative w-full min-w-[280px] md:min-w-[445px] aspect-video bg-black/20 border border-white/50 rounded-xl overflow-hidden shadow-lg">
+
+            <img src={Preview} alt="Preview" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 flex items-center justify-center bg-[#11223334]">
+              <button className="bg-white text-black px-4 py-2 rounded-lg font-semibold text-sm shadow-md hover:scale-105 transition">
+                ▶ Ver video
+              </button>
             </div>
           </div>
         </div>
-        <div className="bg-white rounded-xl shadow h-full p-26" />
       </div>
+    </div>
 
       {/* Tarjetas de semestre */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-8">
-        {semesters.map((semester, index) => (
-          <SemesterCard key={index} semester={semester} />
+        {semesters.map((semester) => (
+          <SemesterCard key={semester.id} semester={semester} />
         ))}
       </div>
     </div>
