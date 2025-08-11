@@ -6,18 +6,39 @@ import Lottie from "lottie-react";
 import Image from "../../assets/images/Feliz.svg";
 import Logo from "../../assets/images/LogoCun.svg";
 import RegisterAnimation from "../../assets/Animations/RegisterAnimation.json";
-
 const SCHOOLS = [
-  "Escuela de Ingeniería",
-  "Escuela de Artes",
-  "Escuela de Negocios",
+  "Escuela de transformación empresarial",
+  "Escuela de diseño y comunicación",
+  "Escuela de ingeniería",
+  "Escuela de ciencias sociales, jurídicas y gobierno",
 ] as const;
 type SchoolKey = typeof SCHOOLS[number];
 
 const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
-  "Escuela de Ingeniería": ["Ingeniería de Sistemas", "Ingeniería Multimedia"],
-  "Escuela de Artes": ["Diseño Gráfico", "Animación"],
-  "Escuela de Negocios": ["Administración", "Mercadeo"],
+  "Escuela de transformación empresarial": [
+    "Administración de Empresas",
+    "Administración de Empresas Agroindustriales",
+    "Administración de servicios de la salud",
+    "Administración de la seguridad social",
+    "Administración Deportiva",
+    "Contaduría Pública",
+    "Publicidad y Mercadeo",
+  ],
+  "Escuela de diseño y comunicación": [
+    "Comunicación Social",
+    "Diseño Gráfico",
+    "Diseño de Modas",
+    "Dirección y Producción de Medios Audiovisuales",
+  ],
+  "Escuela de ingeniería": [
+    "Ingeniería Electrónica",
+    "Ingeniería de Sistemas",
+    "Ingeniería Industrial",
+  ],
+  "Escuela de ciencias sociales, jurídicas y gobierno": [
+    "Derecho",
+    "Administración Pública",
+  ],
 };
 // ----------------------------------------------------------------
 
