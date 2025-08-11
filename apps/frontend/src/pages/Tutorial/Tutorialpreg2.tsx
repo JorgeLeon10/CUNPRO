@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import Lottie from 'lottie-react';
+import TutorialKiss from '../../assets/Animations/TutorialKiss.json';
+import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
+import TutorialHablando from '../../assets/Animations/TutorialHablando.json';
+import TutorialLista from '../../assets/Animations/TutorialLista.json';
+import TutorialJun from '../../assets/Animations/TutorialJun.json';
 import Personaje from '../../assets/images/Personaje2.svg';
 import KUN from '../../assets/images/PersonajePose2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
-import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
 import { useNavigate } from 'react-router-dom';
 
 const Tutorialpreg2 = () => {
@@ -35,8 +39,8 @@ const Tutorialpreg2 = () => {
       id: 0,
       text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
       highlightId: null,
-      animation: TutorialReloj,
-      offset: { desktop: { top: 200, left: 0 }, mobile: { top: 150, left: 50 } },
+      animation: TutorialKiss,
+      offset: { desktop: { top: 200, left: 50 }, mobile: { top: 150, left: 50 } },
     },
     {
       id: 1,
@@ -49,21 +53,21 @@ const Tutorialpreg2 = () => {
       id: 2,
       text: 'Aquí tienes el contexto de la situación económica.',
       highlightId: 'contexto',
-      animation: TutorialReloj,
+      animation: TutorialHablando,
       offset: { desktop: { top: 300, left: 0 }, mobile: { top: 550, left: 0 } },
     },
     {
       id: 3,
       text: 'Esta es la pregunta que debes analizar.',
       highlightId: 'pregunta',
-      animation: TutorialReloj,
+      animation: TutorialJun,
       offset: { desktop: { top: -340, left: 0 }, mobile: { top: 150, left: 0 } },
     },
     {
       id: 4,
       text: 'Selecciona la opción que consideres correcta.',
       highlightId: 'opciones',
-      animation: TutorialReloj,
+      animation: TutorialLista,
       offset: { desktop: { top: -350, left: 0 }, mobile: { top: 150, left: 0 } },
     },
   ];
@@ -220,6 +224,8 @@ const Tutorialpreg2 = () => {
                       loop
                       autoplay
                       style={{ 
+                        objectFit: 'contain',
+                        objectPosition: 'center',
                         width: '200px', 
                         height: '200px', 
                         filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
