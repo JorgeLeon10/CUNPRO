@@ -1,4 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import Lottie from 'lottie-react';
+import TutorialKiss from '../../assets/Animations/TutorialKiss.json';
+import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
+import TutorialHablando from '../../assets/Animations/TutorialHablando.json';
+import TutorialLista from '../../assets/Animations/TutorialLista.json';
+import TutorialJun from '../../assets/Animations/TutorialJun.json';
 import Personaje from '../../assets/images/Personaje2.svg';
 import KUN from '../../assets/images/PersonajePose2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -33,30 +39,35 @@ const Tutorialpreg2 = () => {
       id: 0,
       text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
       highlightId: null,
-      offset: { desktop: { top: 200, left: 0 }, mobile: { top: 150, left: 50 } },
+      animation: TutorialKiss,
+      offset: { desktop: { top: 200, left: 50 }, mobile: { top: 150, left: 50 } },
     },
     {
       id: 1,
       text: 'Esta es la barra de tiempo. Intenta responder antes de que se acabe.',
       highlightId: 'barra-tiempo',
+      animation: TutorialReloj,
       offset: { desktop: { top: 80, left: 0 }, mobile: { top: 50, left: 0 } },
     },
     {
       id: 2,
       text: 'Aquí tienes el contexto de la situación económica.',
       highlightId: 'contexto',
+      animation: TutorialHablando,
       offset: { desktop: { top: 300, left: 0 }, mobile: { top: 550, left: 0 } },
     },
     {
       id: 3,
       text: 'Esta es la pregunta que debes analizar.',
       highlightId: 'pregunta',
+      animation: TutorialJun,
       offset: { desktop: { top: -340, left: 0 }, mobile: { top: 150, left: 0 } },
     },
     {
       id: 4,
       text: 'Selecciona la opción que consideres correcta.',
       highlightId: 'opciones',
+      animation: TutorialLista,
       offset: { desktop: { top: -350, left: 0 }, mobile: { top: 150, left: 0 } },
     },
   ];
@@ -208,11 +219,18 @@ const Tutorialpreg2 = () => {
               }}
               className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
             >
-              <motion.img
-                src={KUN}
-                alt="Guía"
-                className="w-20 mx-auto mb-4"
-              />
+              <Lottie 
+                      animationData={currentStep.animation}
+                      loop
+                      autoplay
+                      style={{ 
+                        objectFit: 'contain',
+                        objectPosition: 'center',
+                        width: '200px', 
+                        height: '200px', 
+                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
+                      }}
+                   />
               <motion.p
                 className="text-lg font-medium mb-4"
                 initial={{ opacity: 0, y: 10 }}

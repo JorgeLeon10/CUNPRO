@@ -1,50 +1,9 @@
-// src/pages/auth/Register.tsx
-import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FaChevronDown } from "react-icons/fa";
-import { motion } from "framer-motion";
-import Image from "../../assets/images/Feliz.svg";
-import Logo from "../../assets/images/LogoCun.svg";
-
-type SchoolKey =
-  | "Escuela de transformación empresarial"
-  | "Escuela de diseño y comunicación"
-  | "Escuela de ingeniería"
-  | "Escuela de ciencias sociales, jurídicas y gobierno";
-
-const SCHOOLS: SchoolKey[] = [
-  "Escuela de transformación empresarial",
-  "Escuela de diseño y comunicación",
-  "Escuela de ingeniería",
-  "Escuela de ciencias sociales, jurídicas y gobierno",
-];
-
-const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
-  "Escuela de transformación empresarial": [
-    "Administración de Empresas",
-    "Administración de Empresas Agroindustriales",
-    "Administración de servicios de la salud",
-    "Administración de la seguridad social",
-    "Administración Deportiva",
-    "Contaduría Pública",
-    "Publicidad y Mercadeo",
-  ],
-  "Escuela de diseño y comunicación": [
-    "Comunicación Social",
-    "Diseño Gráfico",
-    "Diseño de Modas",
-    "Dirección y Producción de Medios Audiovisuales",
-  ],
-  "Escuela de ingeniería": [
-    "Ingeniería Electrónica",
-    "Ingeniería de Sistemas",
-    "Ingeniería Industrial",
-  ],
-  "Escuela de ciencias sociales, jurídicas y gobierno": [
-    "Derecho",
-    "Administración Pública",
-  ],
-};
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { FaChevronDown } from 'react-icons/fa';
+import { motion } from 'framer-motion';
+import Image from '../../assets/images/Feliz.svg';
+import Logo from '../../assets/images/LogoCun.svg';
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -231,11 +190,12 @@ const Register: React.FC = () => {
 
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
-          <img
-            src={Image}
-            alt="Personaje"
-            className="w-[400px] h-auto max-h-[600px] object-contain"
-          />
+          <Lottie 
+            animationData={RegisterAnimation}
+            loop
+            autoplay
+            style={{ width: '550px', height: '550px' }}
+  />
         </div>
       </div>
     </div>

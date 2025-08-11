@@ -1,5 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import Lottie from 'lottie-react';
+import SaludoAnimation from '../../assets/Animations/Saludo.json';
 import KUN from '../../assets/images/PersonajePose2.svg';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import Cuadro from '../../assets/images/Cuadrotexto.svg';
@@ -27,15 +29,20 @@ const WelcomeScreen = () => {
 
         <div className="flex flex-col sm:flex-row items-center gap-10 relative">
 
-          {/* Personaje animado */}
-          <motion.img
-            src={KUN}
-            alt="Personaje Bienvenida"
-            className="w-40 sm:w-60 drop-shadow-lg"
+          {/* PERSONAJE */}
+        
+        <Lottie 
+            animationData={SaludoAnimation}
+            
+            className="w-48 sm:w-60 drop-shadow-lg scale-x-[-1]"
+            loop
+            autoplay
+            style={{ width: '500px', height: '500px' }}
+            
           />
 
           {/* Cuadro de texto solo para PC */}
-            <div className="relative w-64 sm:w-90 mb-60 hidden sm:block">
+            <div className="relative w-64 sm:w-90 mb-60 hidden sm:block ">
             <img
                 src={Cuadro}
                 alt="cuadro de texto"
