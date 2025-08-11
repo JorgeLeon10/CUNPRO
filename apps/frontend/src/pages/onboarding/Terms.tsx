@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import Lottie from 'lottie-react';
 import Logo from '../../assets/images/LogoBlanco.svg';
 import Image from '../../assets/images/KUN2.svg';
+import Animation_FelizUno from '../../assets/Animations/19_KUN_Animation_FelizUno.json';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
@@ -20,7 +22,12 @@ const Terms: React.FC = () => {
       <img src={Logo} alt="Logo CUN" className="absolute top-10 left-10 w-30" />
 
       {/* Personaje */}
-      <img src={Image} alt="Mascota" className="w-32 md:w-40 mb-8" />
+      <Lottie 
+          animationData={Animation_FelizUno}
+          loop
+          autoplay
+          style={{ width: '300px', height: '300px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
+        />
 
       {/* Título */}
       <h2 className="text-3xl md:text-4xl font-bold mb-6">Términos y Condiciones</h2>

@@ -1,9 +1,15 @@
 // 👇 Importaciones
 import React, { useState, useEffect } from 'react';
+import Lottie from 'lottie-react';
 import Personaje from '../../assets/images/Personaje2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import KUN from '../../assets/images/KUN2.svg';
 import { useNavigate } from 'react-router-dom';
+import Animation_Loco from '../../assets/Animations/13_KUN_Animation_Loco.json';
+import Animation_RelojUno from '../../assets/Animations/02_KUN_Animacion_RelojUno.json';
+import Animation_Gafas from '../../assets/Animations/10_KUN_Animation_Gafas.json';
+import Animation_Meh from '../../assets/Animations/18_KUN_Animation_Meh.json';
+import Animation_Guino from '../../assets/Animations/08_KUN_Animation_Guino.json';
 
 const Tutorialpreg2 = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<number | null>(null);
@@ -33,8 +39,9 @@ const Tutorialpreg2 = () => {
         id: 0,
         text: '¡Hola! Vamos a revisar esta pregunta paso a paso.',
         highlightId: null,
+        animation: Animation_Loco,
         offset: {
-            desktop: { top: 200 }, // sin left
+            desktop: { top: 200, left: 800  }, // sin left
             mobile: { top: 150 },  // sin left
         },
         },
@@ -42,24 +49,28 @@ const Tutorialpreg2 = () => {
       id: 1,
       text: 'Esta es la barra de tiempo. Intenta responder antes de que se acabe.',
       highlightId: 'barra-tiempo',
+      animation: Animation_RelojUno,
       offset: { desktop: { top: 70, left: 0 }, mobile: { top: 50, left: 0 } },
     },
     {
       id: 2,
       text: 'Aquí tienes el contexto de la situación económica. Oprime el botón Leer más si quieres ampliar la información.',
       highlightId: 'contexto',
+      animation: Animation_Gafas,
       offset: { desktop: { top: 300, left: 0}, mobile: { top: -100, left: 0 } },
     },
     {
       id: 3,
       text: 'Esta es la pregunta que debes analizar.',
       highlightId: 'pregunta',
+      animation: Animation_Meh,
       offset: { desktop: { top: -310, left: 0 }, mobile: { top: -380, left: 0 } },
     },
     {
       id: 4,
       text: 'Selecciona la opción que consideres correcta.',
       highlightId: 'opciones',
+      animation: Animation_Guino,
       offset: { desktop: { top: -310, left:0}, mobile: { top: 100, left: 0 } },
     },
   ];
@@ -267,11 +278,18 @@ const Tutorialpreg2 = () => {
               }}
               className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
             >
-              <motion.img
-                src={KUN}
-                alt="Guía"
-                className="w-20 mx-auto mb-4"
-              />
+              <div className="flex items-center justify-center ">
+                  <Lottie 
+                      animationData={currentStep.animation}
+                      loop
+                      autoplay
+                      style={{ 
+                        width: '200px', 
+                        height: '200px', 
+                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
+                      }}
+                   />
+                </div>
               <motion.p
                 className="text-lg font-medium mb-4"
                 initial={{ opacity: 0, y: 10 }}
