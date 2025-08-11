@@ -3,6 +3,6 @@ import { PreRegisteredService } from './pre-registered.service';
 
 @Module({
   providers: [PreRegisteredService],
-  exports: [PreRegisteredService], // Necesario para usarlo en otros módulos
+  exports: [PreRegisteredService], // <- para que AuthModule pueda usarlo
 })
 export class PreRegisteredModule {}
