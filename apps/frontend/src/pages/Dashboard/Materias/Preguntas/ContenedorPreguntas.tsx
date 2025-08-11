@@ -1,112 +1,102 @@
-// src/pages/Dashboard/Preguntas/ContenedorPreguntas.tsx
-import React, { useState } from 'react';
-import Interactiva from './interactiva';           
+// src/pages/Dashboard/Materias/Preguntas/ContenedorPreguntas.tsx
+import { useState } from 'react';
+import Interactiva from './interactiva';
 import Opcionmultiple from './Opcionmultiple';
 import CasoEstudio from './CasoEstudio';
+import type { Pregunta, PreguntaMultiple, PreguntaCaso } from '../../../../types/preguntas';
 
-type PreguntaInteractiva = {
-  id: string;
-  tipo: 'interactiva';
-  enunciado: string;
-  opciones: { id: string; label: string; icon: string }[];
-  respuestaCorrecta: string[];
-};
+type Props = { preguntas: Pregunta[] };
+type Respuesta = string[] | string | null;
 
-type PreguntaMultiple = {
-  id: string;
-  tipo: 'multiple';
-  enunciado: string;
-  opciones: string[];
-  respuestaCorrecta: string;
-};
-
-type PreguntaCaso = {
-  id: string;
-  tipo: 'caso';
-  enunciado: string;
-  texto: string;
-  opciones: string[];
-  respuestaCorrecta: string;
-};
-
-type Pregunta = PreguntaInteractiva | PreguntaMultiple | PreguntaCaso;
-
-const ContenedorPreguntas = ({ preguntas }: { preguntas: Pregunta[] }) => {
+export default function ContenedorPreguntas({ preguntas }: Props) {
   const [indexActual, setIndexActual] = useState(0);
+  const [puedeContinuar, setPuedeContinuar] = useState(false);
+  const [respuestaActual, setRespuestaActual] = useState<Respuesta>(null);
+  const [respuestas, setRespuestas] = useState<Record<string, Respuesta>>({});
 
-  // 🔒 Guardas por si preguntas viene vacío
   if (!preguntas || preguntas.length === 0) {
     return <div className="text-center text-white">No hay preguntas para esta materia.</div>;
   }
 
-  const total = preguntas.length;
-  const preguntaActual = preguntas[indexActual];
+  const pregunta = preguntas[indexActual];
 
   const handleSiguiente = () => {
-    if (indexActual < total - 1) {
+    const nextRespuestas = { ...respuestas, [pregunta.id]: respuestaActual };
+    setRespuestas(nextRespuestas);
+    setRespuestaActual(null);
+    setPuedeContinuar(false);
+
+    if (indexActual < preguntas.length - 1) {
       setIndexActual((i) => i + 1);
     } else {
+      console.log('Respuestas del usuario:', nextRespuestas);
       alert('¡Has completado todas las preguntas!');
-      // TODO: aquí puedes navegar o mostrar resumen
     }
   };
 
-  const renderPregunta = () => {
-    switch (preguntaActual.tipo) {
+  const contenido = (() => {
+    switch (pregunta.tipo) {
       case 'interactiva':
         return (
           <Interactiva
-            enunciado={preguntaActual.enunciado}
-            opciones={preguntaActual.opciones}
-            respuestaCorrecta={preguntaActual.respuestaCorrecta}
+            key={pregunta.id}
+            enunciado={pregunta.enunciado}
+            opciones={pregunta.opciones}
+            onChange={setRespuestaActual}
+            onValidityChange={setPuedeContinuar}
           />
         );
-      case 'multiple':
+      case 'multiple': {
+        const pm = pregunta as PreguntaMultiple;
         return (
           <Opcionmultiple
-            enunciado={preguntaActual.enunciado}
-            opciones={preguntaActual.opciones}
-            respuestaCorrecta={preguntaActual.respuestaCorrecta}
+            key={pm.id}
+            enunciado={pm.enunciado}
+            contexto={pm.contexto}
+            opciones={pm.opciones}
+            onChange={setRespuestaActual}
+            onValidityChange={setPuedeContinuar}
           />
         );
-      case 'caso':
+      }
+      case 'caso': {
+        const pc = pregunta as PreguntaCaso;
         return (
           <CasoEstudio
-            enunciado={preguntaActual.enunciado}
-            texto={preguntaActual.texto}
-            opciones={preguntaActual.opciones}
-            respuestaCorrecta={preguntaActual.respuestaCorrecta}
+            key={pc.id}
+            enunciado={pc.enunciado}
+            texto={pc.texto}
+            contextoAmpliado={pc.contextoAmpliado}
+            opciones={pc.opciones}
+            onChange={setRespuestaActual}
+            onValidityChange={setPuedeContinuar}
           />
         );
+      }
       default:
-        return <p>Tipo de pregunta no soportado</p>;
+        return <p>Tipo de pregunta no soportado.</p>;
     }
-  };
+  })();
 
   return (
-    <div className="w-full max-w-5xl mx-auto">
-      {/* Barra de progreso */}
-      <div className="w-full h-2 bg-gray-500 rounded-full overflow-hidden mb-8">
-        <div
-          className="h-full bg-green-400 transition-all duration-300"
-          style={{ width: `${((indexActual + 1) / total) * 100}%` }}
-        />
-      </div>
+    <div>
+      <div className="mb-5">{contenido}</div>
 
-      {/* Pregunta actual */}
-      <div className="mb-10">{renderPregunta()}</div>
-
-      {/* Botón continuar */}
-      <div className="flex justify-center mt-6">
+      {/* Botón continuar centralizado */}
+      <div className="flex justify-center mt-15 mb-8">
         <button
           onClick={handleSiguiente}
-          className="bg-green-500 hover:bg-green-600 text-white font-bold px-6 py-3 rounded-md shadow-md hover:scale-105 transition"
+          disabled={!puedeContinuar}
+          className={`mx-auto block px-6 py-3 rounded-md shadow-md transition font-bold
+            ${puedeContinuar
+              ? 'bg-green-500 hover:bg-green-600 text-white hover:scale-105'
+              : 'bg-gray-400 text-gray-200 cursor-not-allowed'}
+          `}
         >
           Continuar
         </button>
       </div>
     </div>
   );
-};
+}
 
-export default ContenedorPreguntas;

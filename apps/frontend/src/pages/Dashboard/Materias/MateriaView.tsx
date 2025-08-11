@@ -23,26 +23,36 @@ const MateriaView = () => {
     {
       id: '2',
       tipo: 'multiple' as const,
-      enunciado: '¿Cuál es el resultado de 2 + 2?',
-      opciones: ['3', '4', '5'],
-      respuestaCorrecta: '4',
+      enunciado: '¿Qué debe tener en cuenta un estudiante de economía ante esta situación?',
+      contexto:
+        'Durante una campaña electoral, un informe oficial dice que bajó el desempleo, pero otra fuente muestra aumento del empleo informal. ¿Cómo abordar las cifras?',
+      opciones: [
+        'La interpretación crítica de los datos…',
+        'Confiar en cifras oficiales si se reconoce su origen…',
+        'Los datos deben analizarse como construcción técnica…',
+        'El desempleo puede verse menos prioritario con crecimiento del PIB…',
+      ],
+      respuestaCorrecta: 'La interpretación crítica de los datos…',
     },
     {
       id: '3',
       tipo: 'caso' as const,
       enunciado: '¿Qué debe hacer el estudiante ante esta situación?',
-      texto: 'Durante una reunión se presentan datos contradictorios sobre economía...',
+      texto: 'Durante una sesión del concejo municipal, se presenta un informe que afirma que gracias a nuevas políticas públicas, el nivel educativo de la ciudad ha mejorado considerablemente. Sin embargo, un análisis independiente revela que aunque ha aumentado la cobertura,  la calidad de la educación en muchas instituciones sigue siendo baja. Ante estos datos contradictorios, un grupo de estudiantes se propone investigar el verdadero impacto de las políticas educativas.',
+      contextoAmpliado:
+        'En economía, las cifras pueden ser interpretadas de distintas formas dependiendo de su contexto político, técnico y social. Es importante no solo confiar en los números, sino también analizar qué variables se están considerando, cómo se han recolectado los datos, y qué intereses pueden estar influyendo en la forma en que se comunican. Esta situación invita a reflexionar sobre la necesidad de un pensamiento crítico y la capacidad de análisis de fuentes diversas.',
       opciones: [
-        'Aceptar todo sin cuestionar',
-        'Interpretar críticamente los datos',
-        'Ignorar la situación',
+        'Verificar si el informe considera tanto cobertura como calidad educativa.',
+        'Aceptar los datos del concejo como válidos, ya que provienen de una fuente oficial.',
+        'Considerar que más estudiantes matriculados siempre significa mejor educación.',
+        'Confiar en la prensa como única fuente de información objetiva sobre educación.',
       ],
       respuestaCorrecta: 'Interpretar críticamente los datos',
-    },
+    }
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#0b0046] to-[#0a1a2f] text-white p-6">
+    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
       {fase === 'bienvenida' && (
         <Bienvenida
           materiaId={idMateria}

@@ -5,10 +5,6 @@ import { AiFillStar } from "react-icons/ai";
 import Robot from "../../../assets/images/PersonajePose2.svg";
 import Logo from "../../../assets/images/LogoBlanco.svg";
 
-
-
-
-
 const Bienvenida = ({
   materiaId = "la materia",
   onContinue,
@@ -18,8 +14,6 @@ const Bienvenida = ({
   onContinue: () => void;
   onBack?: () => void;
 }) => {
-
-
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex items-center justify-center text-white font-sans px-4">

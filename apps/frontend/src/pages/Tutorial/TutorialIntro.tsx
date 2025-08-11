@@ -3,7 +3,6 @@ import Lottie from 'lottie-react';
 import { FaTruck, FaShoppingCart } from 'react-icons/fa';
 import { MdPrecisionManufacturing } from 'react-icons/md';
 import clsx from 'clsx';
-import KUN from '../../assets/images/Feliz.svg';
 import TutorialCursor from '../../assets/Animations/TutorialCursor.json';
 import TutorialLista from '../../assets/Animations/TutorialLista.json';
 import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
@@ -22,7 +21,7 @@ type TutorialStep = {
   id: number;
   text: string;
   highlightId: string | null;
-  animation: any;
+  animation: object;
   offset?: {
   desktop?: { top?: number; left?: number };
   mobile?: { top?: number; left?: number };

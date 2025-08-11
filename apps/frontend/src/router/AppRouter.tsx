@@ -12,11 +12,15 @@ import PerfilUsuario from '../pages/Tutorial/PerfilUsuario';
 import Dashboard1 from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
+import { AudioProvider } from '../pages/audio/AudioProvider';
+import AudioDebugPanel from '../components/Ui/AudioDebugPanel'; 
 
 
 
 export default function AppRouter() {
   return (
+    <AudioProvider>
+      <AudioDebugPanel />
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
@@ -37,5 +41,6 @@ export default function AppRouter() {
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
       </Routes>
     </BrowserRouter>
+    </AudioProvider>
   );
 }

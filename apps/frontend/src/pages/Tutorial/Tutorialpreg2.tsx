@@ -6,7 +6,6 @@ import TutorialHablando from '../../assets/Animations/TutorialHablando.json';
 import TutorialLista from '../../assets/Animations/TutorialLista.json';
 import TutorialJun from '../../assets/Animations/TutorialJun.json';
 import Personaje from '../../assets/images/Personaje2.svg';
-import KUN from '../../assets/images/PersonajePose2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 
