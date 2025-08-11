@@ -1,8 +1,11 @@
 import React from 'react';
+import Lottie from 'lottie-react';
 import { motion } from 'framer-motion';
 import KUN from '../../assets/images/Feliz.svg';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import { useNavigate } from 'react-router-dom';
+import Animation_Guino from '../../assets/Animations/08_KUN_Animation_Guino.json';
+
 
 const WelcomeScreen = () => {
   const navigate = useNavigate();
@@ -25,20 +28,11 @@ const WelcomeScreen = () => {
       <div className="flex flex-col lg:flex-row items-center justify-center gap-5 lg:gap-40 max-w-5xl w-full mt-10 lg:mt-0">
 
         {/* PERSONAJE CON ANIMACIÓN */}
-        <motion.img
-        src={KUN}
-        alt="Personaje Bienvenida"
-        className="w-48 sm:w-60 drop-shadow-lg"
-        animate={{
-            y: [0, -10, 0],
-            rotate: [0, 2, -2, 0],
-            scale: [1, 1.02, 1],
-        }}
-        transition={{
-            duration: 3,
-            repeat: Infinity,
-            ease: 'easeInOut',
-        }}
+        <Lottie 
+          animationData={Animation_Guino}
+          loop
+          autoplay
+          style={{ width: '800px', height: '800px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
         />
 
 

@@ -218,18 +218,19 @@ const Tutorialpreg2 = () => {
               }}
               className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
             >
-              <Lottie 
+              <div className="flex items-center justify-center ">
+                  <Lottie 
                       animationData={currentStep.animation}
                       loop
                       autoplay
                       style={{ 
-                        objectFit: 'contain',
-                        objectPosition: 'center',
                         width: '200px', 
                         height: '200px', 
                         filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
                       }}
                    />
+              </div>
+              
               <motion.p
                 className="text-lg font-medium mb-4"
                 initial={{ opacity: 0, y: 10 }}

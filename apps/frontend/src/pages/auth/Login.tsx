@@ -31,7 +31,7 @@ const Login: React.FC = () => {
             
             alt="Personaje móvil"
           className={`absolute ${
-            currentState === 'login' ? ' left-50 top-5' : 'top-18 left-47'
+            currentState === 'login' ? ' left-50 top-5' : 'top-10 left-60'
           } w-50 h-28 object-contain md:hidden z-10 transition-all duration-300`}
   />
         

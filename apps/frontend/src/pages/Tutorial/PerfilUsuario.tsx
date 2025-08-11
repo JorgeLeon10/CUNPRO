@@ -1,9 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { FiMenu } from 'react-icons/fi';
+import Lottie from 'lottie-react';
 import TROFEO from '../../assets/images/Trofeo.svg';
 import KUN from '../../assets/images/PersonajePose2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import Animation_FelizUno from '../../assets/Animations/19_KUN_Animation_FelizUno.json';
+import Animation_Beso from '../../assets/Animations/12_KUN_Animation_Beso.json';
+import Animation_Fallo from '../../assets/Animations/11_KUN_Animation_Fallo.json';
+import Animation_FelizDos from '../../assets/Animations/20_KUN_Animation_FelizDos.json';
+import Animation_Gafas from '../../assets/Animations/10_KUN_Animation_Gafas.json';
+import Animation_Guino from '../../assets/Animations/08_KUN_Animation_Guino.json';
+
 
 type Semester = {
   title: string;
@@ -68,30 +76,35 @@ const Dashboard = () => {
       id: 0,
       text: '¡Hola! Este es tu panel principal. Vamos a hacer un recorrido.',
       highlightId: null,
+      animation: Animation_FelizUno,
       offset: { desktop: { top: 100, left: 0 }, mobile: { top: 200, left: 0 } },
     },
     {
       id: 1,
       text: 'Aquí ves tu perfil y tu escuela actual.',
       highlightId: 'header-perfil',
+      animation: Animation_Beso,
       offset: { desktop: { top: 100, left: 0 }, mobile: { top: 100, left: 0 } },
     },
     {
       id: 2,
       text: 'Esta es la sección donde se muestra tu escuela.',
       highlightId: 'titulo-escuela',
+      animation: Animation_Fallo,
       offset: { desktop: { top: 60, left: 0 }, mobile: { top: 60, left: 0 } },
     },
     {
     id: 3,
     text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.',
     highlightId: 'panel-superior',
+    animation: Animation_FelizDos,
     offset: { desktop: { top: 250, left: 0 }, mobile: { top: 230, left: 0 } },
     },
     {
       id: 4,
       text: 'Y aquí están los semestres que conforman tu carrera.',
       highlightId: 'tarjetas-semestres',
+      animation: Animation_Gafas,
       offset: { desktop: { top: -330, left: 0 }, mobile: { top: 100, left: 0 } },
     },
   ];
@@ -198,7 +211,15 @@ const Dashboard = () => {
         transition={{ duration: 0.4 }}
         className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm w-full"
         >
-        <img src={KUN} alt="Personaje" className="w-24 mx-auto mb-4" />
+
+        <Lottie 
+          animationData={Animation_FelizUno}
+          loop
+          autoplay
+          style={{ width: '300px', height: '300px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
+        />
+
+
         <h2 className="text-2xl font-bold text-slate-800 mb-2">¡Ya estás listo!</h2>
         <p className="text-slate-600 mb-6">Has completado el tutorial exitosamente.</p>
         <button
@@ -246,7 +267,20 @@ const Dashboard = () => {
             style={{ position: 'absolute', ...getStepPosition(), maxWidth: '320px', zIndex: 50 }}
             className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
           >
-            <motion.img src={KUN} alt="Guía" className="w-20 mx-auto mb-4" />
+          <div className="flex items-center justify-center ">
+                  <Lottie 
+                      animationData={currentStep.animation}
+                      loop
+                      autoplay
+                      style={{ 
+                        width: '200px', 
+                        height: '200px', 
+                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
+                      }}
+                   />
+                </div>
+
+
             <motion.p className="text-lg font-medium mb-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
               {currentStep.text}
             </motion.p>
