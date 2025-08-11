@@ -1,6 +1,6 @@
 // src/pages/Dashboard/Preguntas/ContenedorPreguntas.tsx
 import React, { useState } from 'react';
-import Interactiva from './interactiva';
+import Interactiva from './interactiva';           
 import Opcionmultiple from './Opcionmultiple';
 import CasoEstudio from './CasoEstudio';
 
@@ -34,15 +34,20 @@ type Pregunta = PreguntaInteractiva | PreguntaMultiple | PreguntaCaso;
 const ContenedorPreguntas = ({ preguntas }: { preguntas: Pregunta[] }) => {
   const [indexActual, setIndexActual] = useState(0);
 
-  const preguntaActual = preguntas[indexActual];
+  // 🔒 Guardas por si preguntas viene vacío
+  if (!preguntas || preguntas.length === 0) {
+    return <div className="text-center text-white">No hay preguntas para esta materia.</div>;
+  }
+
   const total = preguntas.length;
+  const preguntaActual = preguntas[indexActual];
 
   const handleSiguiente = () => {
     if (indexActual < total - 1) {
-      setIndexActual(indexActual + 1);
+      setIndexActual((i) => i + 1);
     } else {
       alert('¡Has completado todas las preguntas!');
-      // Aquí puedes navegar, guardar resultados, etc.
+      // TODO: aquí puedes navegar o mostrar resumen
     }
   };
 
@@ -82,6 +87,11 @@ const ContenedorPreguntas = ({ preguntas }: { preguntas: Pregunta[] }) => {
     <div className="w-full max-w-5xl mx-auto">
       {/* Barra de progreso */}
       <div className="w-full h-2 bg-gray-500 rounded-full overflow-hidden mb-8">
+        <div
+          className="h-full bg-green-400 transition-all duration-300"
+          style={{ width: `${((indexActual + 1) / total) * 100}%` }}
+        />
+      </div>
 
       {/* Pregunta actual */}
       <div className="mb-10">{renderPregunta()}</div>
@@ -95,7 +105,6 @@ const ContenedorPreguntas = ({ preguntas }: { preguntas: Pregunta[] }) => {
           Continuar
         </button>
       </div>
-    </div>
     </div>
   );
 };

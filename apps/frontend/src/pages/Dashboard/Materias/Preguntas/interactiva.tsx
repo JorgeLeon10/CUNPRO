@@ -4,12 +4,13 @@ import { FaTruck, FaShoppingCart } from 'react-icons/fa';
 import { MdPrecisionManufacturing } from 'react-icons/md';
 import type { JSX } from 'react';
 
+
 type InteractivaProps = {
   enunciado: string;
   opciones: {
     id: string;
     label: string;
-    icon: string; // Usamos nombre para mapear el icono luego
+    icon: string; 
   }[];
   respuestaCorrecta: string[];
 };
@@ -20,7 +21,7 @@ const iconMap: Record<string, JSX.Element> = {
   consumo: <FaShoppingCart className="text-5xl" />,
 };
 
-const Interactiva: React.FC<InteractivaProps> = ({ enunciado, opciones, respuestaCorrecta }) => {
+const Interactiva: React.FC<InteractivaProps> = ({ enunciado, opciones}) => {
   const [droppedItems, setDroppedItems] = useState<(typeof opciones[0] | null)[]>([null, null, null]);
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState<number>(100);
@@ -59,8 +60,10 @@ const Interactiva: React.FC<InteractivaProps> = ({ enunciado, opciones, respuest
   const isInDropzone = (id: string) => droppedItems.some((item) => item?.id === id);
 
   return (
+    
     <div className="flex flex-col items-center justify-start py-10 px-4 text-white">
       <div className="max-w-6xl w-full mb-8 text-center">
+        {/* Barra de tiempo */}
         <p className="text-lg font-semibold">{enunciado}</p>
         <div className="w-full mx-auto mt-4 bg-gray-300 h-2 rounded-full overflow-hidden max-w-xl">
           <div
@@ -72,7 +75,9 @@ const Interactiva: React.FC<InteractivaProps> = ({ enunciado, opciones, respuest
 
       <div className="flex flex-col lg:flex-row gap-10 w-full max-w-6xl items-start justify-center">
         <div className="flex flex-col items-center gap-8 mx-auto">
+           {/* Contendedor principal */}
           {droppedItems.map((item, index) => (
+            
             <div
               key={index}
               onDrop={(e) => handleDrop(index, e)}
@@ -103,6 +108,7 @@ const Interactiva: React.FC<InteractivaProps> = ({ enunciado, opciones, respuest
           <div className="bg-indigo-950 text-white text-center p-6 text-sm font-medium rounded-t-3xl">
             Arrastra cada etapa del circuito económico al orden correcto según su secuencia.
           </div>
+           {/* Zona de arrastre */}
           <div className="flex flex-wrap justify-center items-center gap-16 p-10">
             {opciones
               .filter((item) => !isInDropzone(item.id))

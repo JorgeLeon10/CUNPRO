@@ -11,13 +11,26 @@ import Personaje from '../../assets/images/PersonajeING.svg';
 import VideoPreview from '../../assets/images/Preview.png';
 import PersonajeSem2 from '../../assets/images/Personaje2.svg';
 
+
+// ---------- helpers ----------
+const generateSlug = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, '')
+    .replace(/\s+/g, '-');
+
+// ---------- tipos ----------
+type Subject = { title: string; score: number; duration: string; slug?: string };
 type Semester = {
   title: string;
   subtitle: string;
-  subjects: { title: string; score: number; duration: string }[];
+  subjects: Subject[];
   character: string;
 };
 
+// ---------- data ----------
 const allSemesters: { [key: string]: Semester } = {
   "1": {
     title: 'primer semestre',
@@ -36,7 +49,7 @@ const allSemesters: { [key: string]: Semester } = {
       { title: 'Aritmetica', score: 2, duration: '6min' },
     ],
   },
-   "2": {
+     "2": {
     title: 'segundo semestre',
     subtitle: 'Núcleo de programación y software',
     subjects: [
@@ -48,24 +61,27 @@ const allSemesters: { [key: string]: Semester } = {
       { title: 'Taller de algoritmos', score: 7, duration: '8min' },
     ],
     character: PersonajeSem2, 
-  }
+  },
 };
 
+// ---------- componente ----------
 const DashboardSemestre = () => {
   const { id } = useParams();
-  const semestreId = id ?? ""; 
-  const semesterData = allSemesters[semestreId] ?? null;
+  const semestreKey = String(id ?? "");
+  const semesterData = allSemesters[semestreKey] ?? null;
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
 
   if (!semesterData) {
-  return <div className="text-white p-10">Semestre no encontrado</div>;
-}
+    return <div className="text-white p-10">Semestre no encontrado</div>;
+  }
 
   const handleStart = () => navigate('/dashboard1');
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-6 md:p-10">
+      {/* Sidebar */}
       {isMenuOpen && (
         <div className="fixed inset-0 z-50 flex">
           <motion.div
@@ -98,10 +114,11 @@ const DashboardSemestre = () => {
               </div>
             </div>
           </motion.div>
-          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)}></div>
+          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)} />
         </div>
       )}
 
+      {/* Header */}
       <header className="flex justify-between items-center mb-15">
         <div className="flex items-center gap-4">
           <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Florencia" alt="Perfil" className="w-20 h-20 rounded-full bg-white" />
@@ -120,6 +137,7 @@ const DashboardSemestre = () => {
         </button>
       </header>
 
+      {/* Panel superior */}
       <div className="grid grid-cols-1 md:grid-cols-[4.5fr_1fr] gap-6 mb-5 items-stretch">
         <div className="relative bg-white text-slate-900 rounded-xl p-6 flex flex-col justify-between min-h-[250px]">
           <div>
@@ -131,10 +149,13 @@ const DashboardSemestre = () => {
               <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: '50%' }} />
             </div>
           </div>
-          {semesterData.character && (
-            <img src={semesterData.character} alt="Guía" className="absolute bottom-40 sm:bottom-20 md:bottom-0 lg:bottom-6 xl:bottom-0 right-2 w-24 sm:w-20 md:w-24 lg:w-40 xl:w-48 xl:right-10 z-10" />
-            )}
+          <img
+            src={semesterData.character}
+            alt="Guía"
+            className="absolute bottom-0 right-2 w-36 sm:w-20 md:w-24 lg:w-48 xl:right-10 z-10"
+          />
         </div>
+
         <div className="flex justify-center items-center w-full">
           <div className="relative w-full min-w-[280px] md:min-w-[445px] aspect-video rounded-xl overflow-hidden shadow-lg border border-white/50 bg-black/20">
             <img src={VideoPreview} alt="Video" className="w-full h-full object-cover" />
@@ -145,22 +166,33 @@ const DashboardSemestre = () => {
         </div>
       </div>
 
+      {/* Tarjetas de materias */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
-        {semesterData.subjects.map((subject, idx) => (
-          <div key={idx} className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start hover:scale-[1.01] transition-all shadow-sm">
-            <div>
-              <p className="text-sm font-semibold mb-2">{subject.title}</p>
-              <div className="flex items-center gap-3 text-sm text-gray-500">
-                <span className="text-pink-600 font-bold">{subject.score.toString().padStart(2, '0')}</span>
-                <div className="flex items-center gap-1">
-                  <FaClock />
-                  <span>{subject.duration}</span>
+        {semesterData.subjects.map((subject, idx) => {
+          const slug = generateSlug(subject.title); // 👈 idMateria para la ruta
+          return (
+            <div
+              key={idx}
+              role="button"
+              tabIndex={0}
+              onClick={() => navigate(`/materia/${slug}`)}                // 👈 abre Bienvenida de esa materia
+              onKeyDown={(e) => e.key === 'Enter' && navigate(`/materia/${slug}`)}
+              className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start hover:scale-[1.01] transition-all shadow-sm cursor-pointer"
+            >
+              <div>
+                <p className="text-sm font-semibold mb-2">{subject.title}</p>
+                <div className="flex items-center gap-3 text-sm text-gray-500">
+                  <span className="text-pink-600 font-bold">{subject.score.toString().padStart(2, '0')}</span>
+                  <div className="flex items-center gap-1">
+                    <FaClock />
+                    <span>{subject.duration}</span>
+                  </div>
                 </div>
               </div>
+              <div className="text-2xl">🧠</div>
             </div>
-            <div className="text-2xl">🧠</div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

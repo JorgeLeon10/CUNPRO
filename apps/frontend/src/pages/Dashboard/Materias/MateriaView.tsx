@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Bienvenida from './Bienvenida';
-import ContenedorPreguntas from './Preguntas/ContenedorPreguntas';
+import ContenedorPreguntas from './Preguntas/ContenedorPreguntas'; 
 
 const MateriaView = () => {
   const { idMateria } = useParams();
@@ -14,11 +14,11 @@ const MateriaView = () => {
       tipo: 'interactiva' as const,
       enunciado: 'Ordena el circuito económico correctamente',
       opciones: [
-        { id: 'prod', label: 'Producción', icon: '/icons/prod.svg' },
-        { id: 'dist', label: 'Distribución', icon: '/icons/dist.svg' },
-        { id: 'cons', label: 'Consumo', icon: '/icons/cons.svg' },
+        { id: 'produccion', label: 'Producción', icon: '/icons/prod.svg' },
+        { id: 'distribucion', label: 'Distribución', icon: '/icons/dist.svg' },
+        { id: 'consumo', label: 'Consumo', icon: '/icons/cons.svg' },
       ],
-      respuestaCorrecta: ['prod', 'dist', 'cons'],
+      respuestaCorrecta: ['produccion', 'distribucion', 'consumo'],
     },
     {
       id: '2',
@@ -51,9 +51,7 @@ const MateriaView = () => {
         />
       )}
 
-      {fase === 'preguntas' && (
-        <ContenedorPreguntas preguntas={preguntas} />
-      )}
+      {fase === 'preguntas' && <ContenedorPreguntas preguntas={preguntas} />}
     </div>
   );
 };
