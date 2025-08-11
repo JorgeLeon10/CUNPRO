@@ -1,5 +1,8 @@
 {
 	"devDependencies": {
 		"@nestjs/cli": "^11.0.8"
+	},
+	"dependencies": {
+		"lottie-react": "^2.4.1"
 	}
 }

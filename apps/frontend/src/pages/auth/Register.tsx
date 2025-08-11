@@ -1,9 +1,25 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { FaChevronDown } from 'react-icons/fa';
-import { motion } from 'framer-motion';
-import Image from '../../assets/images/Feliz.svg';
-import Logo from '../../assets/images/LogoCun.svg';
+import React, { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
+import { FaChevronDown } from "react-icons/fa";
+import { motion } from "framer-motion";
+import Lottie from "lottie-react";
+import Image from "../../assets/images/Feliz.svg";
+import Logo from "../../assets/images/LogoCun.svg";
+import RegisterAnimation from "../../assets/Animations/RegisterAnimation.json";
+
+const SCHOOLS = [
+  "Escuela de Ingeniería",
+  "Escuela de Artes",
+  "Escuela de Negocios",
+] as const;
+type SchoolKey = typeof SCHOOLS[number];
+
+const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
+  "Escuela de Ingeniería": ["Ingeniería de Sistemas", "Ingeniería Multimedia"],
+  "Escuela de Artes": ["Diseño Gráfico", "Animación"],
+  "Escuela de Negocios": ["Administración", "Mercadeo"],
+};
+// ----------------------------------------------------------------
 
 const Register: React.FC = () => {
   const navigate = useNavigate();
@@ -18,15 +34,11 @@ const Register: React.FC = () => {
   const [program, setProgram] = useState<string>("");
   const [idNumber, setIdNumber] = useState("");
 
-  const programs = useMemo(
-    () => (school ? PROGRAMS_BY_SCHOOL[school] : []),
-    [school]
-  );
+  const programs = useMemo(() => (school ? PROGRAMS_BY_SCHOOL[school] : []), [school]);
 
   const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    // Guardado MOCK local (simula persistencia)
     const registration = {
       name,
       school,
@@ -36,7 +48,6 @@ const Register: React.FC = () => {
     };
     localStorage.setItem("cun_registration", JSON.stringify(registration));
 
-    // Si ya existe un user (del login), actualizamos su info visible:
     const raw = localStorage.getItem("cun_user");
     if (raw) {
       try {
@@ -50,18 +61,16 @@ const Register: React.FC = () => {
         };
         localStorage.setItem("cun_user", JSON.stringify(updated));
       } catch {
-        // no-op
+        // noop
       }
     }
 
-    // Continúa flujo (mock): términos → tutorial → dashboard…
     navigate("/terms");
   };
 
-  // Reset program when school changes
   const handleSchoolChange = (value: string) => {
     setSchool(value as SchoolKey);
-    setProgram(""); // limpiar programa al cambiar escuela
+    setProgram("");
   };
 
   return (
@@ -105,7 +114,8 @@ const Register: React.FC = () => {
                 <select
                   value={school}
                   onChange={(e) => handleSchoolChange(e.target.value)}
-                  onClick={() => setEscuelaOpen((v) => !v)}
+                  onFocus={() => setEscuelaOpen(true)}
+                  onBlur={() => setEscuelaOpen(false)}
                   required
                   className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
                 >
@@ -118,7 +128,7 @@ const Register: React.FC = () => {
                 </select>
                 <motion.div
                   animate={{ rotate: escuelaOpen ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ duration: 0.2 }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 >
                   <FaChevronDown className="text-indigo-800" />
@@ -126,7 +136,7 @@ const Register: React.FC = () => {
               </div>
             </div>
 
-            {/* Programa (dependiente de escuela) */}
+            {/* Programa */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Seleccione su programa
@@ -135,7 +145,8 @@ const Register: React.FC = () => {
                 <select
                   value={program}
                   onChange={(e) => setProgram(e.target.value)}
-                  onClick={() => setCarreraOpen((v) => !v)}
+                  onFocus={() => setCarreraOpen(true)}
+                  onBlur={() => setCarreraOpen(false)}
                   required
                   disabled={!school}
                   className={`w-full appearance-none px-4 py-3 rounded-lg border text-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition
@@ -153,7 +164,7 @@ const Register: React.FC = () => {
                 </select>
                 <motion.div
                   animate={{ rotate: carreraOpen ? 180 : 0 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ duration: 0.2 }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 >
                   <FaChevronDown className="text-indigo-800" />
@@ -191,11 +202,7 @@ const Register: React.FC = () => {
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
           <Lottie 
-            animationData={RegisterAnimation}
-            loop
-            autoplay
-            style={{ width: '550px', height: '550px' }}
-  />
+          animationData={RegisterAnimation} loop autoplay style={{ width: 550, height: 550 }} />
         </div>
       </div>
     </div>
