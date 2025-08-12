@@ -26,7 +26,8 @@ src/
 ✅ 2. Instalación de librerías esenciales
 Ejecutamos:
 
-pnpm install react-router-dom tailwindcss postcss autoprefixer react-icons framer-motion clsx
+npm install react-router-dom tailwindcss postcss autoprefixer react-icons framer-motion clsx 
+npm install howler
 
 ## Librerías utilizadas:
 

@@ -13,14 +13,13 @@ import Dashboard1 from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
-import AudioDebugPanel from '../components/Ui/AudioDebugPanel'; 
+
 
 
 
 export default function AppRouter() {
   return (
     <AudioProvider>
-      <AudioDebugPanel />
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />

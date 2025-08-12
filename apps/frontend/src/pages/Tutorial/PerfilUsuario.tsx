@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { FiMenu } from 'react-icons/fi';
 import Lottie from 'lottie-react';
 import TROFEO from '../../assets/images/Trofeo.svg';
-import KUN from '../../assets/images/PersonajePose2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import Animation_FelizUno from '../../assets/Animations/19_KUN_Animation_FelizUno.json';
@@ -10,7 +9,7 @@ import Animation_Beso from '../../assets/Animations/12_KUN_Animation_Beso.json';
 import Animation_Fallo from '../../assets/Animations/11_KUN_Animation_Fallo.json';
 import Animation_FelizDos from '../../assets/Animations/20_KUN_Animation_FelizDos.json';
 import Animation_Gafas from '../../assets/Animations/10_KUN_Animation_Gafas.json';
-import Animation_Guino from '../../assets/Animations/08_KUN_Animation_Guino.json';
+
 
 
 type Semester = {

@@ -1,9 +1,8 @@
-// src/audio/useAudio.ts
 import { useContext } from 'react';
-import { AudioContext } from './AudioProvider';
+import { AppAudioContext } from './AudioProvider';
 
 export function useAudio() {
-  const ctx = useContext(AudioContext);
+  const ctx = useContext(AppAudioContext);
   if (!ctx) throw new Error('useAudio must be used within <AudioProvider>');
   return ctx;
 }
