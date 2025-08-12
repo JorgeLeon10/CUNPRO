@@ -97,7 +97,7 @@ const Dashboard = () => {
     text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.',
     highlightId: 'panel-superior',
     animation: Animation_FelizDos,
-    offset: { desktop: { top: 250, left: 0 }, mobile: { top: 230, left: 0 } },
+    offset: { desktop: { top: 50, left: 100 }, mobile: { top: 230, left: 0 } },
     },
     {
       id: 4,

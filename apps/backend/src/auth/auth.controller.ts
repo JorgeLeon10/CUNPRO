@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UnauthorizedException } from '@nestjs/common';
 import { UsersService } from '../users/users.service';
 import { PreRegisteredService } from '../pre-registered/pre-registered.service';
+import { LoginDto } from './dto/login.dto'; // 👈 usa el DTO del paso 1
 
 @Controller('auth')
 export class AuthController {
@@ -9,36 +10,24 @@ export class AuthController {
     private readonly preRegisteredService: PreRegisteredService,
   ) {}
 
- @Post('login')
-login(@Body('email') email: string, @Body('password') password: string) {
-  const normalizedEmail = (email ?? '').trim().toLowerCase();
+  @Post('login')
+  login(@Body() dto: LoginDto) {
+    const email = (dto.email ?? '').trim().toLowerCase();
+    const password = dto.password;
 
-  // ¿ya existe usuario creado?
-  //const existingUser = this.usersService.findByEmail(normalizedEmail);
-  //if (existingUser) {
-    ///return { message: 'Login exitoso', user: existingUser };
-  //}
+    // 1) validar credenciales contra pre-registered
+    const allowed = this.preRegisteredService.isAllowed(email, password);
+    if (!allowed) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
 
-  // Buscar en pre-registered
-  //const preUser = this.preRegisteredService.findByEmail(normalizedEmail);
-  //if (!preUser) {
-    //throw new UnauthorizedException('Correo no autorizado');
-  //}
+    // 2) traer perfil mock desde UsersService
+    const user = this.usersService.findByEmail(email);
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado en UsersService (mock)');
+    }
 
-  // (Opcional) validar status
-  //if (preUser.status !== 'active') {
-    //throw new UnauthorizedException('Usuario no activo o ya usado');
-  //}
-
-  // Validar contraseña
-  //if (preUser.password !== password) {
-    //throw new UnauthorizedException('Contraseña incorrecta');
-  //}
-
-  //const newUser = this.usersService.createFromPreRegistered(preUser, normalizedEmail);
-  //this.preRegisteredService.markAsUsed(normalizedEmail);
-
-  //Sreturn { message: 'Usuario creado y login exitoso', user: newUser };
-}
-
+    // 3) responder
+    return { message: 'Login exitoso', user };
+  }
 }
