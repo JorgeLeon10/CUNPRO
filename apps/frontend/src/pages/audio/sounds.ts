@@ -1,4 +1,4 @@
-
+// src/pages/audio/sounds.ts
 import ambiente1 from '@/assets/Audios/AmbienteSonido.mp3';
 import ambiente2 from '@/assets/Audios/AmbienteSonido2.mp3';
 import ambiente3 from '@/assets/Audios/SonidoAmbiente3.mp3';
@@ -21,7 +21,7 @@ import tutorial3 from '@/assets/Audios/Tutorialop3.mp3';
 import uiPop from '@/assets/Audios/ui-pop-sound-316482.mp3';
 import wrongAnswer from '@/assets/Audios/wrong-answer-129254.mp3';
 
-// === claves de sonido quese usara desde useAudio().play('clave') ===
+// Claves de sonido que se usan con useAudio().play('clave')
 export type SoundKey =
   | 'ui.click'
   | 'ui.hover'
@@ -34,7 +34,6 @@ export type SoundKey =
   | 'feedback.drop'
   | 'timer.tick'
   | 'timer.warning'
-  // opcionales / libres por si quieres usarlos
   | 'misc.transition1'
   | 'misc.transition2'
   | 'misc.transition3'
@@ -60,7 +59,7 @@ export const SOUND_MANIFEST: Record<SoundKey, string> = {
   'feedback.drop': popupClic,
 
   'timer.tick': notif,
-  'timer.warning': transition2, // se puede cambiar por otro sonido si se desea
+  'timer.warning': transition2,
 
   'misc.transition1': transition1,
   'misc.transition2': transition2,
@@ -76,7 +75,7 @@ export const SOUND_MANIFEST: Record<SoundKey, string> = {
   'tutorial.3': tutorial3,
 };
 
-// Grupos/Canales para controlar volumen por tipo (coincide con lo que ya te monté)
+// Grupos/canales (para controle de volumen por tipo)
 export type SoundGroup = 'master' | 'ui' | 'feedback' | 'timer' | 'ambient';
 
 export const SOUND_GROUP: Record<SoundKey, SoundGroup> = {
@@ -107,3 +106,27 @@ export const SOUND_GROUP: Record<SoundKey, SoundGroup> = {
   'tutorial.2': 'ui',
   'tutorial.3': 'ui',
 };
+
+// ========= Helpers extra para ambiente =========
+
+// Lista de claves de ambiente (útil para elegir/cambiar track)
+export const AMBIENT_KEYS = [
+  'ambient.1',
+  'ambient.2',
+  'ambient.3',
+  'ambient.4',
+] as const satisfies ReadonlyArray<SoundKey>;
+
+// Ambiente por defecto para autostart
+export const DEFAULT_AMBIENT_KEY: SoundKey = 'ambient.2';
+
+// Saber si una clave es de ambiente
+export const isAmbientKey = (k: SoundKey) => SOUND_GROUP[k] === 'ambient';
+
+// Rotación simple de ambientes (si algún día quieres variar automáticamente)
+let _ambientIndex = 0;
+export function nextAmbientKey(): SoundKey {
+  const k = AMBIENT_KEYS[_ambientIndex % AMBIENT_KEYS.length];
+  _ambientIndex += 1;
+  return k;
+}

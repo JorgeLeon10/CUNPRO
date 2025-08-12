@@ -1,5 +1,5 @@
 // src/pages/auth/Login.tsx
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import Lottie from 'lottie-react';
 import { useNavigate } from 'react-router-dom';
 import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
@@ -9,68 +9,22 @@ import { useAudio } from '../audio/useAudio';
 
 const Login: React.FC = () => {
   const [currentState, setCurrentState] = useState<'login' | 'signup'>('login');
-  const [ambientOn, setAmbientOn] = useState(true);
   const navigate = useNavigate();
-  const { enabled, toggleEnabled, play, stop, volumes, setVolume } = useAudio();
-
-  const initVolDone = useRef(false);
-
-  // 1) Normaliza volúmenes una sola vez cuando el audio está ON
-  useEffect(() => {
-    if (!enabled || initVolDone.current) return;
-    if (volumes.master === 0) setVolume('master', 1);
-    if (volumes.ambient === 0) setVolume('ambient', 0.6);
-    initVolDone.current = true;
-  }, [enabled, volumes.master, volumes.ambient, setVolume]);
-
-  // 2) Controla el ambiente SOLO con el toggle (sin dependencias de volumes)
-  useEffect(() => {
-    if (!enabled) return;
-    if (ambientOn) {
-      play('ambient.2', { loop: true, fadeInMs: 600, volume: 1 });
-    } else {
-      stop('ambient.2', { fadeOutMs: 400 });
-    }
-  }, [enabled, ambientOn, play, stop]);
-
-  // 3) Apaga el ambiente al desmontar la pantalla (no en cada toggle)
-  useEffect(() => {
-    return () => {
-      stop('ambient.2', { fadeOutMs: 300 });
-    };
-  }, [stop]);
+  const { play } = useAudio(); // Sonidos UI
 
   const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    play('ui.continue');
+    play('ui.continue');            // Sfx “continuar”
     navigate('/register');
   };
 
   const handleToggleMode = (mode: 'login' | 'signup') => {
-    play('misc.transition1');
+    play('misc.transition1');       // Sfx de transición
     setCurrentState(mode);
   };
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f]">
-      {/* Controles de audio */}
-      <div className="absolute top-4 right-4 flex gap-2">
-        <button
-          onClick={() => toggleEnabled()}
-          className={`px-3 py-1 rounded text-xs ${enabled ? 'bg-green-600' : 'bg-gray-600'} text-white`}
-          title="Audio global ON/OFF"
-        >
-          {enabled ? 'Audio ON' : 'Audio OFF'}
-        </button>
-        <button
-          onClick={() => setAmbientOn((v) => !v)}
-          className={`px-3 py-1 rounded text-xs ${ambientOn ? 'bg-emerald-600' : 'bg-slate-600'} text-white`}
-          title="Ambiente de esta pantalla ON/OFF"
-        >
-          {ambientOn ? 'Ambiente ON' : 'Ambiente OFF'}
-        </button>
-      </div>
-
       <div className="relative flex w-[90%] max-w-6xl h-[700px] bg-white rounded-3xl overflow-hidden shadow-xl">
         {/* Personaje en móvil */}
         <Lottie
@@ -142,7 +96,7 @@ const Login: React.FC = () => {
 
               <button
                 type="submit"
-                onMouseEnter={() => play('ui.hover')}
+                onMouseEnter={() => play('ui.hover')} // Sfx hover del botón
                 className="w-full max-w-xs bg-gradient-to-r from-indigo-600 to-indigo-800 text-white text-base sm:text-lg py-3 rounded-xl shadow-lg hover:opacity-90 transition"
               >
                 {currentState === 'login' ? 'Ingresar' : 'Registrarse'}

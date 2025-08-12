@@ -13,6 +13,9 @@ import Dashboard1 from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
+import GlobalAudioBar from '../pages/audio/GlobalAudioBar'; // Componente de barra de audio global
+
+
 
 
 
@@ -20,6 +23,7 @@ import { AudioProvider } from '../pages/audio/AudioProvider';
 export default function AppRouter() {
   return (
     <AudioProvider>
+      <GlobalAudioBar />
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Login />} />
