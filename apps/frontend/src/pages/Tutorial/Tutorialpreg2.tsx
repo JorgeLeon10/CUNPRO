@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+// src/pages/tu-ruta/Tutorialpreg2.tsx
+import React, { useState, useEffect, useRef } from 'react';
 import Lottie from 'lottie-react';
 import TutorialKiss from '../../assets/Animations/TutorialKiss.json';
 import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
@@ -8,8 +9,9 @@ import TutorialJun from '../../assets/Animations/TutorialJun.json';
 import Personaje from '../../assets/images/Personaje2.svg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useAudio } from '../audio/useAudio';
 
-const Tutorialpreg2 = () => {
+const Tutorialpreg2: React.FC = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(100);
   const [tutorialStep, setTutorialStep] = useState(0);
@@ -17,21 +19,34 @@ const Tutorialpreg2 = () => {
   const DURATION = 30;
   const navigate = useNavigate();
 
+  // 🔊 solo efectos
+  const { play } = useAudio();
+
+  // Evitar doble sonido en StrictMode
+  const openedOnceRef = useRef(false);
+
   useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // ⏳ barra de tiempo (sin sonidos para no saturar)
   useEffect(() => {
     if (timeLeft <= 0) return;
     const interval = setInterval(() => {
-      setTimeLeft((prev) => Math.max(prev - 100 / DURATION, 0));
+      setTimeLeft(prev => Math.max(prev - 100 / DURATION, 0));
     }, 1000);
     return () => clearInterval(interval);
   }, [timeLeft]);
+
+  // 🔊 sonido al abrir el tutorial (solo una vez)
+  useEffect(() => {
+    if (!openedOnceRef.current) {
+      openedOnceRef.current = true;
+      play('ui.modalOpen', { volume: 0.9 });
+    }
+  }, [play]);
 
   const tutorialSteps = [
     {
@@ -69,37 +84,35 @@ const Tutorialpreg2 = () => {
       animation: TutorialLista,
       offset: { desktop: { top: -350, left: 0 }, mobile: { top: 150, left: 0 } },
     },
-  ];
+  ] as const;
 
   const currentStep = tutorialSteps[tutorialStep];
-  const highlightId = currentStep?.highlightId;
+  const highlightId = currentStep?.highlightId ?? null;
 
- const getStepPosition = () => {
-  const step = tutorialSteps[tutorialStep];
-  const highlightEl = document.getElementById(step.highlightId ?? '');
-  const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
+  const getStepPosition = () => {
+    const step = tutorialSteps[tutorialStep];
+    const highlightEl = document.getElementById(step.highlightId ?? '');
+    const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
 
-  // 👇 Paso sin highlight → lo centramos horizontalmente
-  if (!highlightEl && step.highlightId === null) {
-    return {
-      top: offset?.top ?? 100,
-      left: window.innerWidth / 2 - 160, // Centrado, asumiendo ancho del cuadro de 320px
-    };
-  }
+    // Paso sin highlight → centrado
+    if (!highlightEl && step.highlightId === null) {
+      return { top: offset?.top ?? 100, left: window.innerWidth / 2 - 160 };
+    }
 
-  // 👇 Para los pasos normales con highlight
-  if (highlightEl) {
-    const rect = highlightEl.getBoundingClientRect();
-    return {
-      top: rect.top + window.scrollY + (offset?.top ?? -180),
-      left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
-    };
-  }
+    if (highlightEl) {
+      const rect = highlightEl.getBoundingClientRect();
+      return {
+        top: rect.top + window.scrollY + (offset?.top ?? -180),
+        left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
+      };
+    }
 
-  // 👇 Fallback si no hay highlight ni offset
-  return { top: 100, left: 100 };
-};
-       const handleStart = () => {
+    return { top: 100, left: 100 };
+  };
+
+  const handleStart = () => {
+    // 🔊 continuar a la siguiente pantalla
+    play('ui.continue', { volume: 1 });
     navigate('/tutorialpreg3');
   };
 
@@ -112,7 +125,7 @@ const Tutorialpreg2 = () => {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] font-inter overflow-hidden relative">
-      {/* Zona bloqueada si el tutorial no ha terminado */}
+      {/* Bloqueo del contenido hasta terminar tutorial */}
       <div className={tutorialStep < tutorialSteps.length ? 'pointer-events-none' : ''}>
         {/* Barra de progreso */}
         <div id="barra-tiempo" className="flex items-center justify-between mt-10 mb-16 px-4">
@@ -146,8 +159,8 @@ const Tutorialpreg2 = () => {
           </h2>
         </div>
 
-        {/* Separador oscuro */}
-        <div className="w-full h-6 bg-[#0b0046]"></div>
+        {/* Separador */}
+        <div className="w-full h-6 bg-[#0b0046]" />
 
         {/* Opciones */}
         <div id="opciones" className="bg-white py-10">
@@ -155,7 +168,11 @@ const Tutorialpreg2 = () => {
             {opciones.map((opcion, index) => (
               <button
                 key={index}
-                onClick={() => setOpcionSeleccionada(index)}
+                onMouseDown={() => play('ui.click', { volume: 1 })}         // click táctil/inmediato
+                onClick={() => {
+                  play('feedback.select', { volume: 0.9 });                 // selección
+                  setOpcionSeleccionada(index);
+                }}
                 className={`rounded-xl p-6 text-center font-semibold border border-blue-850 transition-all duration-300 ${
                   opcionSeleccionada === index
                     ? 'bg-[#FFA500] text-white'
@@ -170,18 +187,21 @@ const Tutorialpreg2 = () => {
 
         {/* Botón continuar */}
         <div className="flex justify-center py-10 bg-transparent">
-          <button 
-          onClick={handleStart}
-          className="bg-green-600 text-white text-xl font-bold px-12 py-3 rounded-lg hover:bg-green-700 transition">
+          <button
+            onMouseDown={() => play('ui.click', { volume: 1 })}            // sonido inmediato
+            onClick={handleStart}                                          // 'ui.continue' dentro
+            className="bg-green-600 text-white text-xl font-bold px-12 py-3 rounded-lg hover:bg-green-700 transition"
+          >
             Continuar
           </button>
         </div>
       </div>
 
-      {/* Fondo oscuro y cuadro del personaje */}
+      {/* Overlay del tutorial */}
       {tutorialStep < tutorialSteps.length && (
         <>
           <div className="fixed inset-0 bg-[#00000021] z-40" />
+
           <AnimatePresence>
             {highlightId && (
               <motion.div
@@ -219,18 +239,18 @@ const Tutorialpreg2 = () => {
               className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
             >
               <div className="flex items-center justify-center ">
-                  <Lottie 
-                      animationData={currentStep.animation}
-                      loop
-                      autoplay
-                      style={{ 
-                        width: '200px', 
-                        height: '200px', 
-                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
-                      }}
-                   />
+                <Lottie
+                  animationData={currentStep.animation}
+                  loop
+                  autoplay
+                  style={{
+                    width: '200px',
+                    height: '200px',
+                    filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))',
+                  }}
+                />
               </div>
-              
+
               <motion.p
                 className="text-lg font-medium mb-4"
                 initial={{ opacity: 0, y: 10 }}
@@ -239,8 +259,13 @@ const Tutorialpreg2 = () => {
               >
                 {currentStep.text}
               </motion.p>
+
               <motion.button
-                onClick={() => setTutorialStep(tutorialStep + 1)}
+                onMouseDown={() => play('ui.click', { volume: 1 })}         // click inmediato
+                onClick={() => {
+                  play('misc.transition1', { volume: 0.9 });                // pasar al siguiente paso
+                  setTutorialStep(tutorialStep + 1);
+                }}
                 className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition shadow"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}

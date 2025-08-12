@@ -11,6 +11,9 @@ import Personaje from '../../assets/images/PersonajeING.svg';
 import VideoPreview from '../../assets/images/Preview.png';
 import PersonajeSem2 from '../../assets/images/Personaje2.svg';
 
+// 🎵 Importa audio
+import { useAudio } from '../audio/useAudio';
+
 
 // ---------- helpers ----------
 const generateSlug = (text: string) =>
@@ -49,7 +52,7 @@ const allSemesters: { [key: string]: Semester } = {
       { title: 'Aritmetica', score: 2, duration: '6min' },
     ],
   },
-     "2": {
+  "2": {
     title: 'segundo semestre',
     subtitle: 'Núcleo de programación y software',
     subjects: [
@@ -60,7 +63,7 @@ const allSemesters: { [key: string]: Semester } = {
       { title: 'Programación orientada a objetos', score: 9, duration: '6min' },
       { title: 'Taller de algoritmos', score: 7, duration: '8min' },
     ],
-    character: PersonajeSem2, 
+    character: PersonajeSem2,
   },
 };
 
@@ -73,11 +76,33 @@ const DashboardSemestre = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
 
+  // 🎵 Hook de audio
+  const { play} = useAudio();
+
+  
+
   if (!semesterData) {
     return <div className="text-white p-10">Semestre no encontrado</div>;
   }
 
-  const handleStart = () => navigate('/dashboard1');
+  const handleStart = () => {
+    play('ui.continue');
+    navigate('/dashboard1');
+  };
+
+  const handleMenuOpen = () => {
+    play('ui.modalOpen');
+    setIsMenuOpen(true);
+  };
+
+  const handleMenuClose = () => {
+    play('ui.click');
+    setIsMenuOpen(false);
+  };
+
+  const handleVideoClick = () => {
+    play('ui.popup');
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-6 md:p-10">
@@ -94,27 +119,44 @@ const DashboardSemestre = () => {
             <div>
               <div className="flex justify-between items-center mb-6">
                 <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
-                <button onClick={() => setIsMenuOpen(false)}>
+                <button onClick={handleMenuClose}>
                   <FiX className="text-white" size={24} />
                 </button>
               </div>
               <ul className="space-y-5">
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"><FiUser size={18} />Perfil del estudiante</li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"><RiFlashlightLine size={18} />Progreso académico</li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"><MdOutlineAnalytics size={18} />Estadísticas de cursos</li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"><BiMessageRoundedDetail size={18} />Centro de mensajes</li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"><FiSettings size={18} />Configuración</li>
+                {[
+                  { icon: <FiUser size={18} />, label: 'Perfil del estudiante' },
+                  { icon: <RiFlashlightLine size={18} />, label: 'Progreso académico' },
+                  { icon: <MdOutlineAnalytics size={18} />, label: 'Estadísticas de cursos' },
+                  { icon: <BiMessageRoundedDetail size={18} />, label: 'Centro de mensajes' },
+                  { icon: <FiSettings size={18} />, label: 'Configuración' },
+                ].map((item, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
+                    onMouseEnter={() => play('ui.hover')}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </li>
+                ))}
               </ul>
             </div>
             <div className="space-y-4">
-              <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500"><FiLogOut size={18} />Cerrar sesión</button>
+              <button
+                className="flex items-center gap-3 text-sm font-medium hover:text-red-500"
+                onClick={() => play('ui.continue')}
+              >
+                <FiLogOut size={18} />
+                Cerrar sesión
+              </button>
               <div className="flex items-center gap-3 mt-4">
                 <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">A</div>
                 <p className="text-sm">Paula Camila</p>
               </div>
             </div>
           </motion.div>
-          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)} />
+          <div className="flex-1 bg-[#00000070]" onClick={handleMenuClose} />
         </div>
       )}
 
@@ -127,12 +169,13 @@ const DashboardSemestre = () => {
               <h2 className="text-xl font-bold">Paula Camila</h2>
               <p className="text-md font-medium">Romero Lopez</p>
             </div>
-            <button onClick={handleStart} className="mt-1 flex items-center gap-1 text-white hover:text-purple-300 transition text-sm font-medium">
+            <button 
+            onClick={handleStart} className="mt-1 flex items-center gap-1 text-white hover:text-purple-300 transition text-sm font-medium">
               <FaArrowLeft className="mr-2" />Volver
             </button>
           </div>
         </div>
-        <button className="text-white hover:text-violet-300" onClick={() => setIsMenuOpen(true)}>
+        <button className="text-white hover:text-violet-300" onClick={handleMenuOpen}>
           <FiMenu size={30} />
         </button>
       </header>
@@ -160,7 +203,12 @@ const DashboardSemestre = () => {
           <div className="relative w-full min-w-[280px] md:min-w-[445px] aspect-video rounded-xl overflow-hidden shadow-lg border border-white/50 bg-black/20">
             <img src={VideoPreview} alt="Video" className="w-full h-full object-cover" />
             <div className="absolute inset-0 flex items-center justify-center bg-[#1122337c]">
-              <button className="bg-white text-black px-4 py-2 rounded-lg font-semibold text-sm shadow-md hover:scale-105 transition">▶ Ver video</button>
+              <button
+                className="bg-white text-black px-4 py-2 rounded-lg font-semibold text-sm shadow-md hover:scale-105 transition"
+                onClick={handleVideoClick}
+              >
+                ▶ Ver video
+              </button>
             </div>
           </div>
         </div>
@@ -169,13 +217,16 @@ const DashboardSemestre = () => {
       {/* Tarjetas de materias */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
         {semesterData.subjects.map((subject, idx) => {
-          const slug = generateSlug(subject.title); // 👈 idMateria para la ruta
+          const slug = generateSlug(subject.title);
           return (
             <div
               key={idx}
               role="button"
               tabIndex={0}
-              onClick={() => navigate(`/materia/${slug}`)}                // 👈 abre Bienvenida de esa materia
+              onClick={() => {
+                play('feedback.correct');
+                navigate(`/materia/${slug}`);
+              }}
               onKeyDown={(e) => e.key === 'Enter' && navigate(`/materia/${slug}`)}
               className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start hover:scale-[1.01] transition-all shadow-sm cursor-pointer"
             >

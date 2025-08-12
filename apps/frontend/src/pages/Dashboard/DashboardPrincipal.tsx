@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState} from 'react';
 import TROFEO from '../../assets/images/Trofeo.svg';
-import { FiMenu,FiUser,FiSettings,FiLogOut,FiX,} from 'react-icons/fi';
+import { FiMenu, FiUser, FiSettings, FiLogOut, FiX } from 'react-icons/fi';
 import { BiMessageRoundedDetail } from 'react-icons/bi';
 import { RiFlashlightLine } from 'react-icons/ri';
 import { MdOutlineAnalytics } from 'react-icons/md';
@@ -8,8 +8,7 @@ import { motion } from 'framer-motion';
 import Logo from '../../assets/images/LogoBlanco.svg';
 import { useNavigate } from 'react-router-dom';
 import Preview from '../../assets/images/Preview.png';
-
- 
+import { useAudio } from '../audio/useAudio';
 
 type Semester = {
   id: number;
@@ -21,14 +20,14 @@ type Semester = {
 };
 
 const semesters: Semester[] = [
-  { id: 1,title: 'primer semestre', subtitle: 'Ciclo Básico', total: 8, completed: 0, color: 'red-500' },
-  { id: 2,title: 'segundo semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
-  { id: 3,title: 'tercer semestre', subtitle: 'Sistemas, redes y hardware', total: 8, completed: 0, color: 'green-500' },
-  { id: 4,title: 'cuarto semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
-  { id: 5,title: 'quinto semestre', subtitle: 'Sistemas, redes y hardware', total: 6, completed: 0, color: 'red-500' },
-  { id: 6,title: 'sexto semestre', subtitle: 'Gestión y proyectos', total: 6, completed: 0, color: 'red-500' },
-  { id: 7,title: 'séptimo semestre', subtitle: 'Especialización técnica y tendencias', total: 8, completed: 0, color: 'gray-500' },
-  { id: 8,title: 'octavo semestre', subtitle: 'Formación complementaria y humanística', total: 5, completed: 0, color: 'red-500' },
+  { id: 1, title: 'primer semestre', subtitle: 'Ciclo Básico', total: 8, completed: 0, color: 'red-500' },
+  { id: 2, title: 'segundo semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
+  { id: 3, title: 'tercer semestre', subtitle: 'Sistemas, redes y hardware', total: 8, completed: 0, color: 'green-500' },
+  { id: 4, title: 'cuarto semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
+  { id: 5, title: 'quinto semestre', subtitle: 'Sistemas, redes y hardware', total: 6, completed: 0, color: 'red-500' },
+  { id: 6, title: 'sexto semestre', subtitle: 'Gestión y proyectos', total: 6, completed: 0, color: 'red-500' },
+  { id: 7, title: 'séptimo semestre', subtitle: 'Especialización técnica y tendencias', total: 8, completed: 0, color: 'gray-500' },
+  { id: 8, title: 'octavo semestre', subtitle: 'Formación complementaria y humanística', total: 5, completed: 0, color: 'red-500' },
 ];
 
 const ProgressBar = ({ completed, total, color }: { completed: number; total: number; color: Semester['color'] }) => {
@@ -45,12 +44,12 @@ const ProgressBar = ({ completed, total, color }: { completed: number; total: nu
   );
 };
 
-
-
 const SemesterCard = ({ semester }: { semester: Semester }) => {
   const navigate = useNavigate();
+  const { play } = useAudio();
 
   const handleClick = () => {
+    play('feedback.select');
     navigate(`/dashboard/semestre/${semester.id}`);
   };
 
@@ -75,13 +74,24 @@ const SemesterCard = ({ semester }: { semester: Semester }) => {
 
 const Dashboard = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { play } = useAudio();
+  
+
+
+  const handleMenuOpen = () => {
+    play('ui.continue');
+    setIsMenuOpen(true);
+  };
+
+  const handleMenuClose = () => {
+    play('ui.continue');
+    setIsMenuOpen(false);
+  };
 
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10">
-      {/* Menú hamburguesa lateral */}
       {isMenuOpen && (
         <div className="fixed inset-0 z-50 flex">
-          {/* Sidebar */}
           <motion.div
             initial={{ x: -200 }}
             animate={{ x: 0 }}
@@ -90,42 +100,36 @@ const Dashboard = () => {
             className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
           >
             <div>
-             <div className="flex justify-between items-center mb-6">
-                <img
-                    src={Logo}
-                    alt="Logo"
-                    className="w-24 h-auto object-contain" 
-                />
-                <button onClick={() => setIsMenuOpen(false)}>
-                    <FiX className="text-white" size={24} />
+              <div className="flex justify-between items-center mb-6">
+                <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
+                <button onClick={handleMenuClose}>
+                  <FiX className="text-white" size={24} />
                 </button>
-                </div>
-                <ul className="space-y-5">
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <FiUser size={18} />
-                    Perfil del estudiante
-                </li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <RiFlashlightLine size={18} />
-                    Progreso académico
-                </li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <MdOutlineAnalytics size={18} />
-                    Estadísticas de cursos
-                </li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <BiMessageRoundedDetail size={18} />
-                    Centro de mensajes
-                </li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <FiSettings size={18} />
-                    Configuración
-                </li>
-                </ul>
-
+              </div>
+              <ul className="space-y-5">
+                {[
+                  { icon: <FiUser size={18} />, label: 'Perfil del estudiante' },
+                  { icon: <RiFlashlightLine size={18} />, label: 'Progreso académico' },
+                  { icon: <MdOutlineAnalytics size={18} />, label: 'Estadísticas de cursos' },
+                  { icon: <BiMessageRoundedDetail size={18} />, label: 'Centro de mensajes' },
+                  { icon: <FiSettings size={18} />, label: 'Configuración' },
+                ].map((item, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
+                    onMouseEnter={() => play('ui.hover')}
+                  >
+                    {item.icon}
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
             </div>
             <div className="space-y-4">
-              <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500">
+              <button
+                className="flex items-center gap-3 text-sm font-medium hover:text-red-500"
+                onClick={() => play('ui.click')}
+              >
                 <FiLogOut size={18} />
                 Cerrar sesión
               </button>
@@ -135,12 +139,10 @@ const Dashboard = () => {
               </div>
             </div>
           </motion.div>
-          {/* Overlay */}
-          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)}></div>
+          <div className="flex-1 bg-[#00000070]" onClick={handleMenuClose}></div>
         </div>
       )}
 
-      {/* Header de perfil */}
       <header className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <img
@@ -155,58 +157,46 @@ const Dashboard = () => {
         </div>
         <button
           className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition"
-          onClick={() => setIsMenuOpen(true)}
+          onClick={handleMenuOpen}
         >
           <FiMenu size={34} />
         </button>
       </header>
 
-      {/* Título */}
       <h2 className="text-4xl font-semibold mb-22">Escuela Administración de empresas</h2>
 
-  {/* Panel superior */}
-    <div className="w-full mb-6">
-    <div className="w-full grid grid-cols-1 md:grid-cols-[4.5fr_1fr] gap-6 items-start">
-      
-      {/* Bloque izquierdo: título, progreso, trofeo */}
-      <div className="relative bg-white text-slate-950 p-6 rounded-xl shadow-md flex flex-col justify-between min-h-[250px]">
-        {/* Trofeo sobresaliente */}
-        <img
-          src={TROFEO}
-          alt="Trofeo"
-          className="absolute -top-25  right-0 w-40 sm:w-30 md:w-35 lg:w-52 z-10"
-        />
-        <div>
-          <p className="text-xl font-semibold">Ingeniería</p>
-          <h3 className="text-3xl font-bold">de sistemas</h3>
-        </div>
-        <div className="mt-4">
-          <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
-          <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-yellow-400 transition-all duration-500"
-              style={{ width: '50%' }}
-            />
+      <div className="w-full mb-6">
+        <div className="w-full grid grid-cols-1 md:grid-cols-[4.5fr_1fr] gap-6 items-start">
+          <div className="relative bg-white text-slate-950 p-6 rounded-xl shadow-md flex flex-col justify-between min-h-[250px]">
+            <img src={TROFEO} alt="Trofeo" className="absolute -top-25 right-0 w-40 sm:w-30 md:w-35 lg:w-52 z-10" />
+            <div>
+              <p className="text-xl font-semibold">Ingeniería</p>
+              <h3 className="text-3xl font-bold">de sistemas</h3>
+            </div>
+            <div className="mt-4">
+              <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
+              <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+                <div className="h-full bg-yellow-400 transition-all duration-500" style={{ width: '50%' }} />
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-    {/* Bloque derecho: video preview */}
-        <div className="flex items-start justify-center w-full">
-          <div className="relative w-full min-w-[280px] md:min-w-[445px] aspect-video bg-black/20 border border-white/50 rounded-xl overflow-hidden shadow-lg">
-
-            <img src={Preview} alt="Preview" className="w-full h-full object-cover" />
-            <div className="absolute inset-0 flex items-center justify-center bg-[#11223334]">
-              <button className="bg-white text-black px-4 py-2 rounded-lg font-semibold text-sm shadow-md hover:scale-105 transition">
-                ▶ Ver video
-              </button>
+          <div className="flex items-start justify-center w-full">
+            <div className="relative w-full min-w-[280px] md:min-w-[445px] aspect-video bg-black/20 border border-white/50 rounded-xl overflow-hidden shadow-lg">
+              <img src={Preview} alt="Preview" className="w-full h-full object-cover" />
+              <div className="absolute inset-0 flex items-center justify-center bg-[#11223334]">
+                <button
+                  className="bg-white text-black px-4 py-2 rounded-lg font-semibold text-sm shadow-md hover:scale-105 transition"
+                  onClick={() => play('ui.popup')}
+                >
+                  ▶ Ver video
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-      {/* Tarjetas de semestre */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-8">
         {semesters.map((semester) => (
           <SemesterCard key={semester.id} semester={semester} />

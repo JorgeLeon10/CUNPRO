@@ -9,8 +9,7 @@ import Animation_Beso from '../../assets/Animations/12_KUN_Animation_Beso.json';
 import Animation_Fallo from '../../assets/Animations/11_KUN_Animation_Fallo.json';
 import Animation_FelizDos from '../../assets/Animations/20_KUN_Animation_FelizDos.json';
 import Animation_Gafas from '../../assets/Animations/10_KUN_Animation_Gafas.json';
-
-
+import { useAudio } from '../audio/useAudio';
 
 type Semester = {
   title: string;
@@ -59,6 +58,7 @@ const SemesterCard = ({ semester }: { semester: Semester }) => (
 );
 
 const Dashboard = () => {
+  const { play } = useAudio();
   const [tutorialStep, setTutorialStep] = useState(0);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [showFinalMessage, setShowFinalMessage] = useState(false);
@@ -71,41 +71,11 @@ const Dashboard = () => {
   }, []);
 
   const tutorialSteps = [
-    {
-      id: 0,
-      text: '¡Hola! Este es tu panel principal. Vamos a hacer un recorrido.',
-      highlightId: null,
-      animation: Animation_FelizUno,
-      offset: { desktop: { top: 100, left: 0 }, mobile: { top: 200, left: 0 } },
-    },
-    {
-      id: 1,
-      text: 'Aquí ves tu perfil y tu escuela actual.',
-      highlightId: 'header-perfil',
-      animation: Animation_Beso,
-      offset: { desktop: { top: 100, left: 0 }, mobile: { top: 100, left: 0 } },
-    },
-    {
-      id: 2,
-      text: 'Esta es la sección donde se muestra tu escuela.',
-      highlightId: 'titulo-escuela',
-      animation: Animation_Fallo,
-      offset: { desktop: { top: 60, left: 0 }, mobile: { top: 60, left: 0 } },
-    },
-    {
-    id: 3,
-    text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.',
-    highlightId: 'panel-superior',
-    animation: Animation_FelizDos,
-    offset: { desktop: { top: 50, left: 100 }, mobile: { top: 230, left: 0 } },
-    },
-    {
-      id: 4,
-      text: 'Y aquí están los semestres que conforman tu carrera.',
-      highlightId: 'tarjetas-semestres',
-      animation: Animation_Gafas,
-      offset: { desktop: { top: -330, left: 0 }, mobile: { top: 100, left: 0 } },
-    },
+    { id: 0, text: '¡Hola! Este es tu panel principal. Vamos a hacer un recorrido.', highlightId: null, animation: Animation_FelizUno, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 200, left: 0 } } },
+    { id: 1, text: 'Aquí ves tu perfil y tu escuela actual.', highlightId: 'header-perfil', animation: Animation_Beso, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 100, left: 0 } } },
+    { id: 2, text: 'Esta es la sección donde se muestra tu escuela.', highlightId: 'titulo-escuela', animation: Animation_Fallo, offset: { desktop: { top: 60, left: 0 }, mobile: { top: 60, left: 0 } } },
+    { id: 3, text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.', highlightId: 'panel-superior', animation: Animation_FelizDos, offset: { desktop: { top: 50, left: 100 }, mobile: { top: 230, left: 0 } } },
+    { id: 4, text: 'Y aquí están los semestres que conforman tu carrera.', highlightId: 'tarjetas-semestres', animation: Animation_Gafas, offset: { desktop: { top: -330, left: 0 }, mobile: { top: 100, left: 0 } } },
   ];
 
   const currentStep = tutorialSteps[tutorialStep];
@@ -117,12 +87,8 @@ const Dashboard = () => {
     const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
 
     if (!highlightEl && step.highlightId === null) {
-      return {
-        top: offset?.top ?? 100,
-        left: window.innerWidth / 2 - 160,
-      };
+      return { top: offset?.top ?? 100, left: window.innerWidth / 2 - 160 };
     }
-
     if (highlightEl) {
       const rect = highlightEl.getBoundingClientRect();
       return {
@@ -130,19 +96,16 @@ const Dashboard = () => {
         left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
       };
     }
-
     return { top: 100, left: 100 };
   };
-  
-   const handleStart = () => {
+
+  const handleStart = () => {
     navigate('/dashboard1');
   };
 
   return (
-  <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10 relative">
-    {/* Zona bloqueada durante el tutorial */}
-    <div>
-      {/* Header de perfil */}
+    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10 relative">
+      {/* Header */}
       <header id="header-perfil" className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <img src="https://api.dicebear.com/7.x/adventurer/svg?seed=Camila" alt="Perfil" className="w-20 h-20 rounded-full bg-white" />
@@ -185,119 +148,103 @@ const Dashboard = () => {
           <SemesterCard key={index} semester={semester} />
         ))}
       </div>
-        
 
-
-      {/* Botón Finalizar visible solo al terminar el tutorial */}
-        {tutorialStep >= tutorialSteps.length && !showFinalMessage && (
+      {/* Botón Finalizar */}
+      {tutorialStep >= tutorialSteps.length && !showFinalMessage && (
         <div className="flex justify-center mt-10">
-            <button
-            
-            onClick={() => setShowFinalMessage(true)}
+          <button
+            onMouseDown={() => play('ui.click', { volume: 1 })}
+            onClick={() => {
+              
+              setShowFinalMessage(true);
+            }}
             className="bg-green-600 hover:bg-green-700 text-white px-10 py-3 rounded-md text-xl font-semibold transition shadow"
-            >
-            Finalizar
-            </button>
-        </div>
-        )}
-
-        {showFinalMessage && (
-    <div className="fixed inset-0 bg-[#112233c4] z-50 flex items-center justify-center">
-        <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.8 }}
-        transition={{ duration: 0.4 }}
-        className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm w-full"
-        >
-
-        <Lottie 
-          animationData={Animation_FelizUno}
-          loop
-          autoplay
-          style={{ width: '300px', height: '300px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
-        />
-
-
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">¡Ya estás listo!</h2>
-        <p className="text-slate-600 mb-6">Has completado el tutorial exitosamente.</p>
-        <button
-            onClick={handleStart}
-            className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition shadow"
-        >
-            Ir al menú principal
-        </button>
-        </motion.div>
-    </div>
-    )}
-
-    {/* Overlay y tutorial */}
-    {tutorialStep < tutorialSteps.length && (
-      <>
-        <div className="fixed inset-0 bg-[#00000033] z-40" />
-        <AnimatePresence>
-          {highlightId && (
-            <motion.div
-              key={highlightId + tutorialStep}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ duration: 0.3 }}
-              className="absolute z-50 pointer-events-none"
-              style={{
-                top: (document.getElementById(highlightId)?.offsetTop ?? 0) - 12,
-                left: (document.getElementById(highlightId)?.offsetLeft ?? 0) - 12,
-                width: (document.getElementById(highlightId)?.offsetWidth ?? 0) + 24,
-                height: (document.getElementById(highlightId)?.offsetHeight ?? 0) + 24,
-              }}
-            >
-              <div className="w-full h-full rounded-xl border-[3px] border-[#00ff15] shadow-[0_0_25px_rgba(34,197,94,0.4)] animate-pulse bg-[#ffffff2a]" />
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={tutorialStep}
-            initial={{ opacity: 0, scale: 0.9, y: 30 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: 20 }}
-            transition={{ duration: 0.4 }}
-            style={{ position: 'absolute', ...getStepPosition(), maxWidth: '320px', zIndex: 50 }}
-            className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
           >
-          <div className="flex items-center justify-center ">
-                  <Lottie 
-                      animationData={currentStep.animation}
-                      loop
-                      autoplay
-                      style={{ 
-                        width: '200px', 
-                        height: '200px', 
-                        filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' 
-                      }}
-                   />
-                </div>
+            Finalizar
+          </button>
+        </div>
+      )}
 
-
-            <motion.p className="text-lg font-medium mb-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-              {currentStep.text}
-            </motion.p>
-            <motion.button
-              onClick={() => setTutorialStep(tutorialStep + 1)}
+      {/* Mensaje final */}
+      {showFinalMessage && (
+        <div className="fixed inset-0 bg-[#112233c4] z-50 flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            transition={{ duration: 0.4 }}
+            className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-sm w-full"
+          >
+            <Lottie animationData={Animation_FelizUno} loop autoplay style={{ width: '300px', height: '300px' }} />
+            <h2 className="text-2xl font-bold text-slate-800 mb-2">¡Ya estás listo!</h2>
+            <p className="text-slate-600 mb-6">Has completado el tutorial exitosamente.</p>
+            <button
+              onMouseDown={() => play('ui.click', { volume: 1 })}
+              onClick={handleStart}
               className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition shadow"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
             >
-              Continuar
-            </motion.button>
+              Ir al menú principal
+            </button>
           </motion.div>
-        </AnimatePresence>
-      </>
-    )}
-  </div>
-</div>
- );
+        </div>
+      )}
+
+      {/* Overlay y pasos */}
+      {tutorialStep < tutorialSteps.length && (
+        <>
+          <div className="fixed inset-0 bg-[#00000033] z-40" />
+          <AnimatePresence>
+            {highlightId && (
+              <motion.div
+                key={highlightId + tutorialStep}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ duration: 0.3 }}
+                className="absolute z-50 pointer-events-none"
+                style={{
+                  top: (document.getElementById(highlightId)?.offsetTop ?? 0) - 12,
+                  left: (document.getElementById(highlightId)?.offsetLeft ?? 0) - 12,
+                  width: (document.getElementById(highlightId)?.offsetWidth ?? 0) + 24,
+                  height: (document.getElementById(highlightId)?.offsetHeight ?? 0) + 24,
+                }}
+              >
+                <div className="w-full h-full rounded-xl border-[3px] border-[#00ff15] shadow-[0_0_25px_rgba(34,197,94,0.4)] animate-pulse bg-[#ffffff2a]" />
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tutorialStep}
+              initial={{ opacity: 0, scale: 0.9, y: 30 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              transition={{ duration: 0.4 }}
+              style={{ position: 'absolute', ...getStepPosition(), maxWidth: '320px', zIndex: 50 }}
+              className="bg-white text-black p-6 rounded-xl shadow-lg text-center"
+            >
+              <div className="flex items-center justify-center">
+                <Lottie animationData={currentStep.animation} loop autoplay style={{ width: '200px', height: '200px' }} />
+              </div>
+              <motion.p className="text-lg font-medium mb-4">{currentStep.text}</motion.p>
+              <motion.button
+                onClick={() => {
+                  play('ui.click', { volume: 0.9 });
+                  setTutorialStep(tutorialStep + 1);
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg text-lg font-semibold transition shadow"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                Continuar
+              </motion.button>
+            </motion.div>
+          </AnimatePresence>
+        </>
+      )}
+    </div>
+  );
 };
 
 export default Dashboard;

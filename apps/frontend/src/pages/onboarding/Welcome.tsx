@@ -1,22 +1,22 @@
+// src/pages/auth/WelcomeScreen.tsx
 import React from 'react';
 import Lottie from 'lottie-react';
-import KUN from '../../assets/images/Feliz.svg';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import { useNavigate } from 'react-router-dom';
 import WelcomeAnimation from '../../assets/Animations/WelcomeAnimation.json';
-import { motion } from 'framer-motion';
+import { useAudio } from '../audio/useAudio'; 
 
-
-const WelcomeScreen = () => {
+const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
+  const { play } = useAudio();
 
   const handleStart = () => {
-    navigate('/homologacion');
+    play('ui.continue');      // sonido de “continuar”
+    navigate('/homologacion'); // siguiente pantalla
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white flex flex-col justify-center items-center px-6 relative">
-
       {/* LOGO CUN */}
       <img
         src={CUNLogo}
@@ -26,25 +26,17 @@ const WelcomeScreen = () => {
 
       {/* CONTENIDO PRINCIPAL */}
       <div className="flex flex-col lg:flex-row items-center justify-center gap-5 lg:gap-40 max-w-5xl w-full mt-10 lg:mt-0">
-
-
         {/* PERSONAJE */}
-        
-        <Lottie 
-            animationData={WelcomeAnimation}
-            
-            className="w-48 sm:w-60 drop-shadow-lg"
-            loop
-            autoplay
-            style={{ width: '400px', height: '400px' }}
-            
-          />
-          
-         
-        
-       
+        <Lottie
+          animationData={WelcomeAnimation}
+          loop
+          autoplay
+          className="w-48 sm:w-60 drop-shadow-lg"
+          style={{ width: '400px', height: '400px' }}
+        />
+
         {/* TEXTO Y BOTÓN */}
-        <div className="text-center lg:text-left space-y-12  max-w-md ">
+        <div className="text-center lg:text-left space-y-12 max-w-md">
           <h1 className="text-5xl font-bold tracking-tight">BIENVENIDOS</h1>
           <p className="text-lg font-sans leading-relaxed">
             Resolución de problemas interactiva, eficaz y divertida,
@@ -53,8 +45,9 @@ const WelcomeScreen = () => {
           </p>
           <div>
             <button
-              onClick={handleStart}
-              className="bg-green-600 hover:bg-green-700 text-white px-20 py-2 mb-15 rounded-lg font-semibold text-lg transition shadow-lg"
+              onMouseDown={() => play('ui.click')}   // click-down
+              onClick={handleStart}                  // continuar + navegar
+              className="bg-green-600 hover:bg-green-700 text-white px-20 py-2 rounded-lg font-semibold text-lg transition shadow-lg"
             >
               Continuar
             </button>

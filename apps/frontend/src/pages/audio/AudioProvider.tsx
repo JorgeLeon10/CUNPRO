@@ -246,6 +246,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // Apagar pista de ambiente si suena
       stopAmbient(400);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // dependencias vacías a propósito
 
   const startAmbient = useCallback((fadeMs: number = 400) => {
@@ -255,6 +256,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
     autoStartedRef.current = false;
     tryAutoStart(fadeMs);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ambientEnabled]);
 
   const stopAmbient = useCallback((fadeMs: number = 400) => {
@@ -286,7 +288,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  // ---------- AutoStart robusto (adaptado del código anterior) ----------
+  // ---------- AutoStart robusto ----------
   const tryAutoStart = useCallback((fadeMs: number = 1200) => {
     if (!enabled || !ambientEnabled || autoStartedRef.current) return;
 
@@ -360,7 +362,6 @@ function isPromise<T = unknown>(v: unknown): v is Promise<T> {
   return typeof v === 'object' && v !== null && 'then' in (v as object);
 }
 
-// --- Reemplaza aquí tu función por esta ---
 const resumeAndStart = () => {
   try {
     const howlerWithCtx = Howler as HowlerWithCtx;

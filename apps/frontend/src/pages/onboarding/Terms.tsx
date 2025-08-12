@@ -1,19 +1,30 @@
+// src/pages/auth/Terms.tsx
 import React, { useState } from 'react';
 import Lottie from 'lottie-react';
 import Logo from '../../assets/images/LogoBlanco.svg';
-import Image from '../../assets/images/KUN2.svg';
 import Animation_FelizUno from '../../assets/Animations/19_KUN_Animation_FelizUno.json';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
+import { useAudio } from '../audio/useAudio'; 
 
 const Terms: React.FC = () => {
   const [showModal, setShowModal] = useState<boolean>(false);
   const navigate = useNavigate();
+  const { play } = useAudio();
+
+  const handleOpenModal = () => {
+    play('ui.modalOpen');
+    setShowModal(true);
+  };
+
+  const handleCloseModal = () => {
+    play('ui.popup');
+    setShowModal(false);
+  };
 
   const handleNext = () => {
-    
+    play('ui.continue');
     navigate('/welcome'); // ruta donde comienza la actividad
-    console.log('Aceptar clickeado');
   };
 
   return (
@@ -22,12 +33,12 @@ const Terms: React.FC = () => {
       <img src={Logo} alt="Logo CUN" className="absolute top-10 left-10 w-30" />
 
       {/* Personaje */}
-      <Lottie 
-          animationData={Animation_FelizUno}
-          loop
-          autoplay
-          style={{ width: '300px', height: '300px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
-        />
+      <Lottie
+        animationData={Animation_FelizUno}
+        loop
+        autoplay
+        style={{ width: '300px', height: '300px', filter: 'drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))' }}
+      />
 
       {/* Título */}
       <h2 className="text-3xl md:text-4xl font-bold mb-6">Términos y Condiciones</h2>
@@ -41,7 +52,8 @@ const Terms: React.FC = () => {
 
       {/* "Leer más" como texto estilo enlace */}
       <span
-        onClick={() => setShowModal(true)}
+
+        onClick={handleOpenModal}
         className="text-lg underline text-white transition cursor-pointer mb-6"
       >
         Leer más
@@ -49,6 +61,7 @@ const Terms: React.FC = () => {
 
       {/* Botón siguiente llamativo */}
       <button
+        onMouseDown={() => play('ui.click')}
         onClick={handleNext}
         className="bg-green-600 hover:bg-green-700 transition text-white text-lg font-medium px-10 py-3 rounded-lg shadow-lg"
       >
@@ -63,6 +76,7 @@ const Terms: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 flex items-center justify-center z-50 bg-black bg-opacity-50"
+            onClick={handleCloseModal} // cerrar si clickea fuera
           >
             <motion.div
               initial={{ y: -50, opacity: 0 }}
@@ -70,6 +84,7 @@ const Terms: React.FC = () => {
               exit={{ y: 50, opacity: 0 }}
               transition={{ duration: 0.3 }}
               className="bg-white text-slate-900 rounded-xl p-8 max-w-2xl w-full shadow-lg"
+              onClick={(e) => e.stopPropagation()} // evita cerrar por click dentro
             >
               <h3 className="text-2xl font-bold mb-4 text-center">Términos y Condiciones de Uso</h3>
               <ol className="text-sm space-y-2 list-decimal pl-5">
@@ -99,7 +114,8 @@ const Terms: React.FC = () => {
               </p>
               <div className="mt-6 text-center">
                 <button
-                  onClick={() => setShowModal(false)}
+                  onMouseDown={() => play('ui.click')}
+                  onClick={handleCloseModal}
                   className="px-6 py-2 bg-green-600 text-white rounded-lg font-medium shadow-md"
                 >
                   Cerrar

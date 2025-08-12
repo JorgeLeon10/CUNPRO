@@ -1,36 +1,35 @@
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import Lottie from 'lottie-react';
 import SaludoAnimation from '../../assets/Animations/Saludo.json';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import Cuadro from '../../assets/images/Cuadrotexto.svg';
 import { useNavigate } from 'react-router-dom';
+import { useAudio } from '../audio/useAudio'; 
 
 const WelcomeScreen = () => {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState("nombre por defecto");
+  const [userName, setUserName] = useState('nombre por defecto');
+  const { play } = useAudio(); // 👈 sonidos
 
   useEffect(() => {
-    const stored = localStorage.getItem("cun_registration");
+    const stored = localStorage.getItem('cun_registration');
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        if (parsed.name) {
-          setUserName(parsed.name);
-        }
+        if (parsed.name) setUserName(parsed.name);
       } catch (error) {
-        console.error("Error leyendo el registro:", error);
+        console.error('Error leyendo el registro:', error);
       }
     }
   }, []);
 
   const handleStart = () => {
+    play('ui.continue');         // sonido de continuar
     navigate('/tutorial');
   };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white flex flex-col justify-center items-center px-6 relative">
-
       {/* LOGO CUN */}
       <img src={CUNLogo} alt="Logo CUN" className="absolute top-10 left-10 w-20 sm:w-28" />
 
@@ -38,7 +37,7 @@ const WelcomeScreen = () => {
       <div className="flex flex-col items-center mt-32 space-y-8">
         <div className="flex flex-col sm:flex-row items-center gap-10 relative">
           {/* Animación */}
-          <Lottie 
+          <Lottie
             animationData={SaludoAnimation}
             className="w-48 sm:w-60 drop-shadow-lg scale-x-[-1]"
             loop
@@ -65,7 +64,8 @@ const WelcomeScreen = () => {
         {/* BOTÓN CONTINUAR */}
         <div>
           <button
-            onClick={handleStart}
+            onMouseDown={() => play('ui.click')}   // 👈 click down
+            onClick={handleStart}                  // 👈 continuar + navegar
             className="bg-green-600 hover:bg-green-700 text-white px-20 py-2 rounded-lg font-semibold text-lg transition shadow-lg mb-20"
           >
             Continuar
