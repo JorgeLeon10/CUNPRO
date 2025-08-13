@@ -1,15 +1,22 @@
 // src/pages/Dashboard/Preguntas/Interactiva.tsx
-import React, { useEffect, useMemo, useState } from 'react';
-import clsx from 'clsx';
-import { FaTruck, FaShoppingCart } from 'react-icons/fa';
-import { MdPrecisionManufacturing } from 'react-icons/md';
-import type { JSX } from 'react';
+import React, { useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
+import { FaTruck, FaShoppingCart } from "react-icons/fa";
+import { MdPrecisionManufacturing } from "react-icons/md";
+import type { JSX } from "react";
 
 // Rive
-import { useRive, useStateMachineInput, Layout, Fit, Alignment } from '@rive-app/react-canvas';
-import barraTiempoRiv from '../../../../assets/Rive/barradetiempo.riv'; // <-- path correcto
+// Correcto
+import {
+  useRive,
+  useStateMachineInput,
+  Layout,
+  Fit,
+  Alignment,
+} from "@rive-app/react-canvas";
+import barraTiempoRiv from "../../../../assets/Rive/barradetiempo.riv"; // <-- path correcto
 
-type Opcion = { id: string; label: string; icon: string; };
+type Opcion = { id: string; label: string; icon: string };
 
 type InteractivaProps = {
   enunciado: string;
@@ -25,15 +32,18 @@ const iconKeyMap: Record<string, JSX.Element> = {
   consumo: <FaShoppingCart className="text-5xl" />,
 };
 
-const RIVE_STATE_MACHINE = 'State Machine 1';
-const RIVE_PROGRESS_INPUT = 'progress';
+const RIVE_STATE_MACHINE = "State Machine 1";
+const RIVE_PROGRESS_INPUT = "progress";
 
 const Interactiva: React.FC<InteractivaProps> = ({
-  enunciado, opciones, onChange, onValidityChange,
+  enunciado,
+  opciones,
+  onChange,
+  onValidityChange,
 }) => {
   const slots = useMemo(() => opciones.length, [opciones.length]);
-  const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(
-    () => Array.from({ length: slots }, () => null)
+  const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(() =>
+    Array.from({ length: slots }, () => null)
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
@@ -44,19 +54,27 @@ const Interactiva: React.FC<InteractivaProps> = ({
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  const progressInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, RIVE_PROGRESS_INPUT, 100);
+  const progressInput = useStateMachineInput(
+    rive,
+    RIVE_STATE_MACHINE,
+    RIVE_PROGRESS_INPUT,
+    100
+  );
 
   // Temporizador → alimenta Rive (0–100)
-  const [timeLeft, setTimeLeft] = useState<number>(100);
-  const DURATION = 30;
+  const [timeLeft, setTimeLeft] = useState<number>(1000);
+  const DURATION = 300;
   useEffect(() => {
     if (timeLeft <= 0) return;
-    const id = setInterval(() => setTimeLeft(p => Math.max(p - 100 / DURATION, 0)), 1000);
+    const id = setInterval(
+      () => setTimeLeft((p) => Math.max(p - 1000 / DURATION, 0)),
+      1000
+    );
     return () => clearInterval(id);
   }, [timeLeft]);
 
   useEffect(() => {
-    const filledIds = droppedItems.filter(Boolean).map(i => (i as Opcion).id);
+    const filledIds = droppedItems.filter(Boolean).map((i) => (i as Opcion).id);
     onChange(filledIds);
     onValidityChange(filledIds.length === slots);
   }, [droppedItems, onChange, onValidityChange, slots]);
@@ -64,39 +82,58 @@ const Interactiva: React.FC<InteractivaProps> = ({
   useEffect(() => {
     if (!rive) return;
     if (progressInput) progressInput.value = timeLeft;
-    else if (timeLeft <= 0) rive.pause(); else rive.play();
+    else if (timeLeft <= 0) rive.pause();
+    else rive.play();
   }, [timeLeft, rive, progressInput]);
 
-  const isInDropzone = (id: string) => droppedItems.some(i => i?.id === id);
+  const isInDropzone = (id: string) => droppedItems.some((i) => i?.id === id);
 
   const renderIcon = (op: Opcion) => {
     if (iconKeyMap[op.id]) return iconKeyMap[op.id];
     if (iconKeyMap[op.icon]) return iconKeyMap[op.icon];
     if (/^\/|^https?:\/\//.test(op.icon)) {
-      return <img src={op.icon} alt={op.label} className="w-14 h-14 object-contain" draggable={false} />;
+      return (
+        <img
+          src={op.icon}
+          alt={op.label}
+          className="w-14 h-14 object-contain"
+          draggable={false}
+        />
+      );
     }
-    return <span className="text-xl font-semibold">{op.label[0]?.toUpperCase()}</span>;
+    return (
+      <span className="text-xl font-semibold">
+        {op.label[0]?.toUpperCase()}
+      </span>
+    );
   };
 
   const handleDragStart = (e: React.DragEvent, itemId: string) => {
-    e.dataTransfer.setData('item', itemId);
+    e.dataTransfer.setData("item", itemId);
     setDraggedItemId(itemId);
   };
-  const handleDrop = (slotIndex: number, e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = (
+    slotIndex: number,
+    e: React.DragEvent<HTMLDivElement>
+  ) => {
     e.preventDefault();
-    const itemId = e.dataTransfer.getData('item');
+    const itemId = e.dataTransfer.getData("item");
     if (!itemId) return;
-    const fromOptions = opciones.find(i => i.id === itemId);
-    const fromDropped = droppedItems.find(i => i?.id === itemId);
+    const fromOptions = opciones.find((i) => i.id === itemId);
+    const fromDropped = droppedItems.find((i) => i?.id === itemId);
     const item = fromOptions || fromDropped;
     if (!item) return;
-    const cleaned = droppedItems.map(d => (d?.id === itemId ? null : d));
+    const cleaned = droppedItems.map((d) => (d?.id === itemId ? null : d));
     cleaned[slotIndex] = item;
     setDroppedItems(cleaned);
     setDraggedItemId(null);
   };
   const handleRemove = (slotIndex: number) => {
-    setDroppedItems(prev => { const next = [...prev]; next[slotIndex] = null; return next; });
+    setDroppedItems((prev) => {
+      const next = [...prev];
+      next[slotIndex] = null;
+      return next;
+    });
   };
 
   return (
@@ -135,8 +172,8 @@ const Interactiva: React.FC<InteractivaProps> = ({
                   onDrop={(e) => handleDrop(index, e)}
                   onDragOver={(e) => e.preventDefault()}
                   className={clsx(
-                    'w-40 h-24 bg-white rounded-2xl shadow-lg flex items-center justify-center select-none',
-                    draggedItemId && 'ring-2 ring-blue-600'
+                    "w-40 h-24 bg-white rounded-2xl shadow-lg flex items-center justify-center select-none",
+                    draggedItemId && "ring-2 ring-blue-600"
                   )}
                 >
                   {item ? (
@@ -148,7 +185,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
                       title="Doble clic para quitar"
                     >
                       {renderIcon(item)}
-                      <span className="text-sm font-medium mt-1">{item.label}</span>
+                      <span className="text-sm font-medium mt-1">
+                        {item.label}
+                      </span>
                     </div>
                   ) : (
                     <span className="text-4xl text-gray-400">{index + 1}</span>
@@ -163,18 +202,22 @@ const Interactiva: React.FC<InteractivaProps> = ({
               Arrastra desde aquí hacia las casillas de la izquierda.
             </div>
             <div className="flex flex-wrap justify-center items-center gap-16 p-10">
-              {opciones.filter(item => !isInDropzone(item.id)).map(item => (
-                <div
-                  key={item.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, item.id)}
-                  className="flex flex-col items-center text-white cursor-grab hover:scale-105 transition"
-                  title={item.label}
-                >
-                  {renderIcon(item)}
-                  <span className="text-base font-medium mt-1">{item.label}</span>
-                </div>
-              ))}
+              {opciones
+                .filter((item) => !isInDropzone(item.id))
+                .map((item) => (
+                  <div
+                    key={item.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, item.id)}
+                    className="flex flex-col items-center text-white cursor-grab hover:scale-105 transition"
+                    title={item.label}
+                  >
+                    {renderIcon(item)}
+                    <span className="text-base font-medium mt-1">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
             </div>
           </div>
         </div>
