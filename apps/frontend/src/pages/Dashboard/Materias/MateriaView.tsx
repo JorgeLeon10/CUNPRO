@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import Bienvenida from './Bienvenida';
-import ContenedorPreguntas from './Preguntas/ContenedorPreguntas'; 
+import ContenedorPreguntas from './ContenedorPreguntas'; 
 
 const MateriaView = () => {
   const { idMateria } = useParams();

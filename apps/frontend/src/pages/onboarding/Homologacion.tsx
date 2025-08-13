@@ -1,4 +1,3 @@
-// (ajusta la ruta si este archivo no está en src/pages/auth/)
 import React from 'react';
 import Lottie from 'lottie-react';
 import CUNLogo from '../../assets/images/logoblanco.svg';

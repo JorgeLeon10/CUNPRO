@@ -1,9 +1,9 @@
 // src/pages/Dashboard/Materias/Preguntas/ContenedorPreguntas.tsx
 import { useState } from 'react';
-import Interactiva from './interactiva';
-import Opcionmultiple from './Opcionmultiple';
-import CasoEstudio from './CasoEstudio';
-import type { Pregunta, PreguntaMultiple, PreguntaCaso } from '../../../../types/preguntas';
+import Interactiva from './Preguntas/interactiva';
+import Opcionmultiple from './Preguntas/Opcionmultiple';
+import CasoEstudio from './Preguntas/CasoEstudio';
+import type { Pregunta, PreguntaMultiple, PreguntaCaso } from '../../../types/preguntas';
 
 type Props = { preguntas: Pregunta[] };
 type Respuesta = string[] | string | null;
