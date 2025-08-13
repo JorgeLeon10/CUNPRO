@@ -7,6 +7,7 @@ import { SubjectsModule } from './subjects/subjects.module';
 import { ModulesModule } from './modules/modules.module';
 import { QuestionsModule } from './questions/questions.module';
 import { ResultsModule } from './results/results.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 
 
 @Module({
@@ -18,7 +19,8 @@ import { ResultsModule } from './results/results.module';
     SubjectsModule,
     ModulesModule,
     QuestionsModule,
-    ResultsModule
+    ResultsModule,
+    DashboardModule,
   ],
 })
 export class AppModule {}
