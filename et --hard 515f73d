@@ -1,0 +1,57 @@
+* [33m515f73d[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mdev[m[33m)[m  Registro y dashboard conectatos front y back att Sebastian
+[31m|[m * [33mf2f9f05[m[33m ([m[1;31morigin/dev[m[33m)[m Alejo-Integración de sonidos plataforma
+[31m|[m * [33m6041433[m alejo-Ajustes audio login
+[31m|[m[31m/[m  
+* [33mff2079d[m cambio en el registro de nombre onboarding
+* [33m4d70f2f[m Alejo-Sonidos interfaz inicio Login
+*   [33m4d36f64[m Musica y audios
+[33m|[m[34m\[m  
+[33m|[m * [33m003829c[m Cambio espaciado Persoanje Login José
+[33m|[m *   [33m17caadd[m Finalizo merge con dev
+[33m|[m [35m|[m[36m\[m  
+[33m|[m * [36m|[m [33m9e80234[m Animaciones trasversales tutorial ATT jose
+[33m|[m * [36m|[m [33m1937600[m apps/frontend/src/pages/Tutorial Agregé animaciones ransversales José
+* [36m|[m [36m|[m [33m101e065[m Pruebas de musica
+* [36m|[m [36m|[m [33m1948040[m Alejo-Implemetación musica y bienvenida
+[36m|[m [36m|[m[36m/[m  
+[36m|[m[36m/[m[36m|[m   
+* [36m|[m [33ma9016fe[m fix: actualización de Register.tsx
+[36m|[m[36m/[m  
+*   [33medb5123[m Merge remote-tracking branch 'origin/dev' into dev
+[1;31m|[m[1;32m\[m  
+[1;31m|[m * [33mdeaaaae[m Subida De arreglo final Ojala Sirva
+[1;31m|[m * [33m23fd4da[m este es la version arreglada de todo
+* [1;32m|[m [33m9110114[m alejo-Cambios ultima parte animaciones
+* [1;32m|[m [33m1dcda42[m Merge branch 'dev' of https://github.com/DesarrolloFabrica/CUN-PRO into dev
+[1;33m|[m[1;32m\[m[1;32m|[m 
+[1;33m|[m * [33md721e5f[m prueba jose frontend
+[1;33m|[m * [33mb5c0abf[m jose- Implementación animaciones interfaces
+* [1;34m|[m [33m98737c1[m alejo- implemetación rutas de bienvenida y materias preguntas
+* [1;34m|[m [33mb587fb1[m Cambios backend
+* [1;34m|[m [33mfd2ea92[m implementación cambios preguntas
+* [1;34m|[m [33m8dde0c1[m feat: avances en backend (Results DTO, service, progress endpoint)
+[1;34m|[m[1;34m/[m  
+* [33m0c3cea7[m Actualizacion de resultados backend
+* [33mdbff923[m Se agregaron, las carpetas y subcarpetas de desarrollo con para conectar el frontend con el backend
+* [33mbea4002[m Alejo- Implementación dashboard principal y por cada semestre enlazado para manejo con backend
+* [33m2b9d5b7[m Alejo - implementación dashboards con menu interactivo
+[1;34m|[m * [33mfd7dde0[m[33m ([m[1;35mrefs/stash[m[33m)[m WIP on dev: f9f0501 Implemetación de perfil de usuario (dashboard)
+[1;34m|[m[1;34m/[m[1;36m|[m 
+[1;34m|[m * [33m980d663[m index on dev: f9f0501 Implemetación de perfil de usuario (dashboard)
+[1;34m|[m[1;34m/[m  
+* [33mf9f0501[m Implemetación de perfil de usuario (dashboard)
+* [33mb008386[m Implemetación tutoriales plataforma
+* [33mfa8d511[m interfaz de diseño adaptada
+* [33m8a40e28[m Implementación interfaces bienvenida y homologación
+* [33m1f84e08[m Actualiza estructura y vistas de la carpeta frontend
+* [33m7438f6b[m Actualización carpetas frontend, implementacionón interfaces login, registro, primer tutorial pregunta interactiva, pantalla de carga, carga de imagenes logo y personajes
+* [33mbc8fb3f[m Subida completa del frontend de CUN‑PRO con estructura, router, servicios y conexión mock
+* [33mb14078d[m 📦 [project] Añade archivos .gitkeep para que GitHub muestre carpetas vacías
+* [33med4c1ce[m 🚀 [backend] Añade NestJS base y documentación inicial
+* [33m69f5f25[m 📝 [docs] Documentación detallada de configuración inicial del backend
+* [33me9700b0[m 📝 [docs] Documentación detallada de configuración inicial del backend
+* [33m9a446c9[m [Documentacion] de api importante leer  aca van ( la estructura, endpoints y modelos)
+* [33m1bc97e1[m 📝 [docs] Agrega guía de instalación con frameworks y herramientas
+* [33md76204d[m ✨ [feature] Nombre de la función que agregaste
+* [33m224f1d4[m 📦 Estructura inicial de carpetas y archivos base
+* [33maf881d4[m[33m ([m[1;31morigin/qa[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mqa[m[33m, [m[1;32mmain[m[33m)[m Initial commit
