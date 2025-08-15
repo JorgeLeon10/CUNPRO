@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { motion } from "framer-motion";
@@ -42,26 +42,54 @@ const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
   ],
 };
 
+// ---------- Mapa inverso: Programa -> Escuela ----------
+const PROGRAM_TO_SCHOOL: Record<string, SchoolKey> = Object.entries(PROGRAMS_BY_SCHOOL)
+  .reduce((acc, [school, programs]) => {
+    programs.forEach(p => { acc[p] = school as SchoolKey; });
+    return acc;
+  }, {} as Record<string, SchoolKey>);
+
+// Lista plana de todos los programas (para seleccionar primero el programa)
+const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
+
+// ----------------------------------------------------------------
+
 const Register: React.FC = () => {
   const navigate = useNavigate();
 
   // UI dropdown arrows
   const [escuelaOpen, setEscuelaOpen] = useState(false);
-  const [carreraOpen, setCarreraOpen] = useState(false);
+  const [programaOpen, setProgramaOpen] = useState(false);
 
   // Form state
   const [name, setName] = useState("");
-  const [lastName, setLastName] = useState(""); // 👈 NUEVO: Apellido
+  const [lastName, setLastName] = useState("");
   const [school, setSchool] = useState<SchoolKey | "">("");
   const [program, setProgram] = useState<string>("");
   const [idNumber, setIdNumber] = useState("");
 
-  const programs = useMemo(() => (school ? PROGRAMS_BY_SCHOOL[school] : []), [school]);
+  // Cuando cambia el programa, se infiere automáticamente la escuela
+  const handleProgramChange = (value: string) => {
+    setProgram(value);
+    const inferredSchool = PROGRAM_TO_SCHOOL[value];
+    setSchool(inferredSchool || "");
+  };
+
+  // (Se deja por si más adelante permites elegir escuela manualmente; hoy está deshabilitado)
+  const handleSchoolChange = (value: string) => {
+    setSchool(value as SchoolKey);
+  };
+
+  // Solo números en identificación
+  const handleIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const onlyDigits = e.target.value.replace(/\D/g, "");
+    setIdNumber(onlyDigits);
+  };
 
   const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const registration = {
+    const payload = {
       name,
       lastName,
       fullName: `${name} ${lastName}`.trim(),
@@ -70,44 +98,27 @@ const Register: React.FC = () => {
       idNumber,
       completedAt: new Date().toISOString(),
     };
-    localStorage.setItem("cun_registration", JSON.stringify(registration));
 
-    // Unificar en cun_user para que el Dashboard lo use
+    // Guardar registro y usuario unificado
+    localStorage.setItem("cun_registration", JSON.stringify(payload));
+
     const existingRaw = localStorage.getItem("cun_user");
     if (existingRaw) {
       try {
         const user = JSON.parse(existingRaw);
-        const updated = {
-          ...user,
-          name: name || user.name,
-          lastName: lastName || user.lastName,
-          fullName: `${name || user.name || ""} ${lastName || user.lastName || ""}`.trim(),
-          school: school || user.school,
-          program: program || user.program,
-          idNumber: idNumber || user.idNumber,
-        };
-        localStorage.setItem("cun_user", JSON.stringify(updated));
+        localStorage.setItem("cun_user", JSON.stringify({ ...user, ...payload }));
       } catch {
-        // si hay error de parseo, se crea desde cero
-        localStorage.setItem("cun_user", JSON.stringify(registration));
+        localStorage.setItem("cun_user", JSON.stringify(payload));
       }
     } else {
-      localStorage.setItem("cun_user", JSON.stringify(registration));
+      localStorage.setItem("cun_user", JSON.stringify(payload));
     }
 
     navigate("/terms");
   };
 
-  const handleSchoolChange = (value: string) => {
-    setSchool(value as SchoolKey);
-    setProgram("");
-  };
-
-  // Solo números en identificación
-  const handleIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const onlyDigits = e.target.value.replace(/\D/g, "");
-    setIdNumber(onlyDigits);
-  };
+  // Programas disponibles (en este flujo, siempre todos)
+  const programs = useMemo(() => ALL_PROGRAMS, []);
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] p-4">
@@ -128,7 +139,9 @@ const Register: React.FC = () => {
           <form onSubmit={onSubmitHandler} className="space-y-6 font-sans">
             {/* Nombre */}
             <div>
-              <label className="block text-base font-medium text-blue-900 mb-2">Nombre</label>
+              <label className="block text-base font-medium text-blue-900 mb-2">
+                Nombre
+              </label>
               <input
                 type="text"
                 placeholder="Tu nombre"
@@ -139,9 +152,11 @@ const Register: React.FC = () => {
               />
             </div>
 
-            {/* Apellido (NUEVO) */}
+            {/* Apellido */}
             <div>
-              <label className="block text-base font-medium text-blue-900 mb-2">Apellido</label>
+              <label className="block text-base font-medium text-blue-900 mb-2">
+                Apellido
+              </label>
               <input
                 type="text"
                 placeholder="Tu apellido"
@@ -152,19 +167,60 @@ const Register: React.FC = () => {
               />
             </div>
 
-            {/* Escuela */}
+            {/* Programa (PRIMERO) */}
             <div>
-              <label className="block text-base font-medium text-blue-900 mb-2">Seleccione su escuela</label>
+              <label className="block text-base font-medium text-blue-900 mb-2">
+                Seleccione su programa
+              </label>
+              <div className="relative">
+                <select
+                  value={program}
+                  onChange={(e) => handleProgramChange(e.target.value)}
+                  onFocus={() => setProgramaOpen(true)}
+                  onBlur={() => setProgramaOpen(false)}
+                  required
+                  className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                >
+                  <option value="">Selecciona un programa</option>
+                  {programs.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+                <motion.div
+                  animate={{ rotate: programaOpen ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                >
+                  <FaChevronDown className="text-indigo-800" />
+                </motion.div>
+              </div>
+              {program && !school && (
+                <p className="text-sm text-red-600 mt-2">
+                  El programa seleccionado no tiene escuela asociada.
+                </p>
+              )}
+            </div>
+
+            {/* Escuela (se autoselecciona y queda bloqueada) */}
+            <div>
+              <label className="block text-base font-medium text-blue-900 mb-2">
+                Escuela (asignada automáticamente)
+              </label>
               <div className="relative">
                 <select
                   value={school}
                   onChange={(e) => handleSchoolChange(e.target.value)}
                   onFocus={() => setEscuelaOpen(true)}
                   onBlur={() => setEscuelaOpen(false)}
+                  disabled
                   required
-                  className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 bg-gray-100 cursor-not-allowed shadow-sm"
                 >
-                  <option value="">Selecciona una escuela</option>
+                  <option value="">
+                    {program ? "Detectando escuela…" : "Primero elige un programa"}
+                  </option>
                   {SCHOOLS.map((s) => (
                     <option key={s} value={s}>
                       {s}
@@ -181,41 +237,11 @@ const Register: React.FC = () => {
               </div>
             </div>
 
-            {/* Programa */}
-            <div>
-              <label className="block text-base font-medium text-blue-900 mb-2">Seleccione su programa</label>
-              <div className="relative">
-                <select
-                  value={program}
-                  onChange={(e) => setProgram(e.target.value)}
-                  onFocus={() => setCarreraOpen(true)}
-                  onBlur={() => setCarreraOpen(false)}
-                  required
-                  disabled={!school}
-                  className={`w-full appearance-none px-4 py-3 rounded-lg border text-gray-600 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition
-                    ${!school ? "bg-gray-100 border-gray-300 cursor-not-allowed" : "border-indigo-900"}
-                  `}
-                >
-                  <option value="">{school ? "Selecciona un programa" : "Primero elige una escuela"}</option>
-                  {programs.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-                <motion.div
-                  animate={{ rotate: carreraOpen ? 180 : 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                >
-                  <FaChevronDown className="text-indigo-800" />
-                </motion.div>
-              </div>
-            </div>
-
             {/* Cédula (solo números) */}
             <div>
-              <label className="block text-base font-medium text-blue-900 mb-2">Ingrese su cédula</label>
+              <label className="block text-base font-medium text-blue-900 mb-2">
+                Ingrese su cédula
+              </label>
               <input
                 type="text"
                 inputMode="numeric"
@@ -242,7 +268,12 @@ const Register: React.FC = () => {
 
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
-          <Lottie animationData={RegisterAnimation} loop autoplay style={{ width: 550, height: 550 }} />
+          <Lottie
+            animationData={RegisterAnimation}
+            loop
+            autoplay
+            style={{ width: 550, height: 550 }}
+          />
         </div>
       </div>
     </div>
