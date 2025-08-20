@@ -9,7 +9,7 @@ import Saludo from '../pages/Tutorial/Saludo';
 import Tutorialpreg2 from '../pages/Tutorial/Tutorialpreg2';
 import Tutorialpreg3 from '../pages/Tutorial/Tutorialpreg3';
 import PerfilUsuario from '../pages/Tutorial/PerfilUsuario';
-import Dashboard1 from '../pages/Dashboard/DashboardPrincipal';
+import Dashboard from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
@@ -38,7 +38,7 @@ export default function AppRouter() {
         <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
         <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
         <Route path="/perfilusuario" element={<PerfilUsuario />} />
-        <Route path="/dashboard1" element={<Dashboard1 />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />

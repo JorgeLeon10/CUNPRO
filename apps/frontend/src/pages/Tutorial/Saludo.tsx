@@ -4,11 +4,12 @@ import SaludoAnimation from '../../assets/Animations/Saludo.json';
 import CUNLogo from '../../assets/images/logoblanco.svg';
 import Cuadro from '../../assets/images/Cuadrotexto.svg';
 import { useNavigate } from 'react-router-dom';
-import { useAudio } from '../audio/useAudio'; 
+import { useAudio } from '../audio/useAudio';
+import {useAuth} from '../../context/AuthContext';
 
 const WelcomeScreen = () => {
   const navigate = useNavigate();
-  const [userName, setUserName] = useState('nombre por defecto');
+  const {user} = useAuth();
   const { play } = useAudio(); // 👈 sonidos
 
   useEffect(() => {
@@ -16,7 +17,6 @@ const WelcomeScreen = () => {
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        if (parsed.name) setUserName(parsed.name);
       } catch (error) {
         console.error('Error leyendo el registro:', error);
       }
@@ -27,6 +27,8 @@ const WelcomeScreen = () => {
     play('ui.continue');         // sonido de continuar
     navigate('/tutorial');
   };
+   
+  const userName = user?.name || 'Estudiante';
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white flex flex-col justify-center items-center px-6 relative">

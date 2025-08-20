@@ -1,7 +1,8 @@
+// apps/frontend/services/api.ts
 import axios from "axios";
 
 const api = axios.create({
-  baseURL: "http://localhost:3000", // ajusta si usas otro puerto
+  baseURL: "http://localhost:3000/api", // 👈 AÑADIMOS /api AL FINAL
 });
 
 export default api;

@@ -8,7 +8,9 @@ import { motion } from "framer-motion";
 import Logo from "../../assets/images/LogoBlanco.svg";
 import { useNavigate } from "react-router-dom";
 import Preview from "../../assets/images/Preview.png";
+import { useAuth } from '../../context/AuthContext'; // Importamos el hook
 
+// El tipo 'Semester' y la data mock de 'semesters' pueden seguir aquí por ahora
 type Semester = {
   id: number;
   title: string;
@@ -19,15 +21,15 @@ type Semester = {
 };
 
 const semesters: Semester[] = [
-  { id: 1, title: "primer semestre", subtitle: "Ciclo Básico", total: 8, completed: 0, color: "red-500" },
-  { id: 2, title: "segundo semestre", subtitle: "Ciclo Básico 2 ", total: 8, completed: 0, color: "gray-500" },
-  { id: 3, title: "tercer semestre", subtitle: "Ciclo Medio 3", total: 8, completed: 0, color: "green-500" },
-  { id: 4, title: "cuarto semestre", subtitle: "Ciclo Medio 4", total: 8, completed: 0, color: "gray-500" },
-  { id: 5, title: "quinto semestre", subtitle: "Ciclo Medio 5", total: 6, completed: 0, color: "red-500" },
-  { id: 6, title: "sexto semestre", subtitle: "Ciclo Alto 6", total: 6, completed: 0, color: "red-500" },
-  { id: 7, title: "séptimo semestre", subtitle: "Ciclo Alto 7", total: 8, completed: 0, color: "gray-500" },
-  { id: 8, title: "octavo semestre", subtitle: "Ciclo Alto 8", total: 5, completed: 0, color: "red-500" },
-  { id: 9, title: "Noveno semestre", subtitle: "Ultimo Cilclo 9", total: 5, completed: 0, color: "red-500" },
+    { id: 1, title: "primer semestre", subtitle: "Ciclo Básico", total: 8, completed: 0, color: "red-500" },
+    { id: 2, title: "segundo semestre", subtitle: "Ciclo Básico 2 ", total: 8, completed: 0, color: "gray-500" },
+    { id: 3, title: "tercer semestre", subtitle: "Ciclo Medio 3", total: 8, completed: 0, color: "green-500" },
+    { id: 4, title: "cuarto semestre", subtitle: "Ciclo Medio 4", total: 8, completed: 0, color: "gray-500" },
+    { id: 5, title: "quinto semestre", subtitle: "Ciclo Medio 5", total: 6, completed: 0, color: "red-500" },
+    { id: 6, title: "sexto semestre", subtitle: "Ciclo Alto 6", total: 6, completed: 0, color: "red-500" },
+    { id: 7, title: "séptimo semestre", subtitle: "Ciclo Alto 7", total: 8, completed: 0, color: "gray-500" },
+    { id: 8, title: "octavo semestre", subtitle: "Ciclo Alto 8", total: 5, completed: 0, color: "red-500" },
+    { id: 9, title: "Noveno semestre", subtitle: "Ultimo Cilclo 9", total: 5, completed: 0, color: "red-500" },
 ];
 
 const ProgressBar = ({ completed, total, color }: { completed: number; total: number; color: Semester["color"] }) => {
@@ -44,14 +46,7 @@ const ProgressBar = ({ completed, total, color }: { completed: number; total: nu
   );
 };
 
-type User = {
-  name?: string;
-  lastName?: string;
-  fullName?: string;
-  school?: string;
-  program?: string;
-  idNumber?: string;
-};
+// No necesitas el tipo 'User' aquí, ya viene del AuthContext.
 
 const getInitials = (n?: string, l?: string) => {
   const a = (n || "").trim().charAt(0);
@@ -61,35 +56,26 @@ const getInitials = (n?: string, l?: string) => {
 };
 
 const Dashboard = () => {
+  // --- PARTE LÓGICA ---
+  const { user, isLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [user, setUser] = useState<User>({});
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Prioridad: cun_user -> cun_registration
-    const u = localStorage.getItem("cun_user");
-    const r = localStorage.getItem("cun_registration");
-
-    let parsed: User = {};
-    try {
-      parsed = u ? JSON.parse(u) : r ? JSON.parse(r) : {};
-    } catch {
-      parsed = {};
+    if (!isLoading && !user) {
+      navigate('/login');
     }
+  }, [user, isLoading, navigate]);
 
-    // normalizar fullName
-    if (!parsed.fullName) {
-      parsed.fullName = `${parsed.name || ""} ${parsed.lastName || ""}`.trim();
-    }
+  if (isLoading || !user) {
+    return <div>Cargando...</div>;
+  }
 
-    setUser(parsed);
-  }, []);
+  const initials = useMemo(() => getInitials(user?.name, user?.lastName), [user?.name, user?.lastName]);
+  const schoolTitle = user?.school ? `Escuela ${user.school}` : "Escuela";
+  const programTitle = user?.program || "Programa";
 
-  const initials = useMemo(() => getInitials(user.name, user.lastName), [user.name, user.lastName]);
-
-  const schoolTitle = user.school ? `Escuela ${user.school}` : "Escuela";
-  const programTitle = user.program || "Programa";
-
+  // --- PARTE VISUAL ---
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10">
       {/* Menú hamburguesa lateral */}
@@ -112,37 +98,31 @@ const Dashboard = () => {
               </div>
               <ul className="space-y-5">
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <FiUser size={18} />
-                  Perfil del estudiante
+                  <FiUser size={18} /> Perfil del estudiante
                 </li>
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <RiFlashlightLine size={18} />
-                  Progreso académico
+                  <RiFlashlightLine size={18} /> Progreso académico
                 </li>
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <MdOutlineAnalytics size={18} />
-                  Estadísticas de cursos
+                  <MdOutlineAnalytics size={18} /> Estadísticas de cursos
                 </li>
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <BiMessageRoundedDetail size={18} />
-                  Centro de mensajes
+                  <BiMessageRoundedDetail size={18} /> Centro de mensajes
                 </li>
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <FiSettings size={18} />
-                  Configuración
+                  <FiSettings size={18} /> Configuración
                 </li>
               </ul>
             </div>
             <div className="space-y-4">
               <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500">
-                <FiLogOut size={18} />
-                Cerrar sesión
+                <FiLogOut size={18} /> Cerrar sesión
               </button>
               <div className="flex items-center gap-3 mt-4">
                 <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">
                   {initials}
                 </div>
-                <p className="text-sm">{user.fullName || "Estudiante"}</p>
+                <p className="text-sm">{user?.fullName || "Estudiante"}</p>
               </div>
             </div>
           </motion.div>
@@ -155,13 +135,13 @@ const Dashboard = () => {
       <header className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <img
-            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user.fullName || "Estudiante")}`}
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.fullName || "Estudiante")}`}
             alt="Perfil"
             className="w-20 h-20 rounded-full bg-white"
           />
           <div>
-            <h1 className="text-2xl font-bold">{user.name || "Nombre"}</h1>
-            <p className="text-lg font-medium">{user.lastName || "Apellido"}</p>
+            <h1 className="text-2xl font-bold">{user?.name || "Nombre"}</h1>
+            <p className="text-lg font-medium">{user?.lastName || "Apellido"}</p>
           </div>
         </div>
         <button
@@ -187,7 +167,7 @@ const Dashboard = () => {
               className="absolute -top-25  right-0 w-40 sm:w-30 md:w-35 lg:w-52 z-10"
             />
             <div>
-              <p className="text-xl font-semibold">{user.school ? user.school.split(" ")[0] : "Programa"}</p>
+              <p className="text-xl font-semibold">{user?.school ? user.school.split(" ")[0] : "Programa"}</p>
               <h3 className="text-3xl font-bold">{programTitle}</h3>
             </div>
             <div className="mt-4">

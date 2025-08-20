@@ -9,7 +9,7 @@ export class UsersService {
       name: 'Ana Admin',
       schoolId: '1',
       programId: 'prog-admin',
-      semester: 1,
+      semester: 3,
       avatar: 'mascota-1',
     },
     {

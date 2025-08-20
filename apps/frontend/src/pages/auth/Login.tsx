@@ -6,11 +6,15 @@ import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
 import LoginAnimation from '../../assets/Animations/LoadingAnimation.json';
 import Logo from '../../assets/images/LogoCun.svg';
 import { useAudio } from '../audio/useAudio';
+import { loginUser } from '../../services/authService';
+import { useAuth } from '../../context/AuthContext';
+
 
 const ALLOWED_EMAILS = ['ana.admin@cun.edu.co']; // 🔒 Gate temporal
 const API_BASE = 'http://localhost:3000/api';
 
 const Login: React.FC = () => {
+  const {login} = useAuth ();
   const [currentState, setCurrentState] = useState<'login' | 'signup'>('login');
   const [ambientOn, setAmbientOn] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -44,52 +48,40 @@ const Login: React.FC = () => {
     };
   }, [stop]);
 
-  const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (loading) return;
+const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
+  event.preventDefault();
+  if (loading) return;
+  play('ui.continue');
 
-    play('ui.continue');
+  const email = (event.currentTarget.elements.namedItem('email') as HTMLInputElement)?.value?.trim().toLowerCase();
+  const password = (event.currentTarget.elements.namedItem('password') as HTMLInputElement)?.value;
+  
+  if (!ALLOWED_EMAILS.includes(email)) {
+    alert('Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co');
+    return;
+  }
 
-    const email = (event.currentTarget.elements.namedItem('email') as HTMLInputElement)?.value
-      ?.trim()
-      ?.toLowerCase();
-    const password = (event.currentTarget.elements.namedItem('password') as HTMLInputElement)?.value;
+  try {
+    setLoading(true);
+    const response = await loginUser(email, password);
+    login(response.data.user);
+    navigate('/register');
 
-    // 🔒 Gate temporal: solo este correo puede avanzar
-    if (!ALLOWED_EMAILS.includes(email)) {
-      alert('Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co');
-      return;
+  } catch (err) {
+    console.error(err);
+    
+    // ✅ FIX #2: Verificamos el tipo del error
+    if (err instanceof Error) {
+      alert(err.message);
+    } else {
+      alert('Ocurrió un error inesperado.');
     }
 
-    try {
-      setLoading(true);
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!res.ok) {
-        const error = await res.json().catch(() => ({}));
-        alert(error?.message || 'Credenciales inválidas');
-        return; // ❌ No navega si falla
-      }
-
-      const data = await res.json();
-
-      // Guarda el perfil para el flujo (register → tutorial → dashboard)
-      localStorage.setItem('user', JSON.stringify(data.user));
-
-      // ✅ Solo si el login fue OK avanzamos al siguiente paso del flujo
-      navigate('/register');
-    } catch (err) {
-      console.error(err);
-      alert('Error de conexión con el servidor');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  } finally {
+    setLoading(false);
+  }
+};
+///
   const handleToggleMode = (mode: 'login' | 'signup') => {
     // (Opcional) Bloquear signup por ahora
     if (mode === 'signup') {
