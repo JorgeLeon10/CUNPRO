@@ -14,7 +14,7 @@ import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
-import DashboardAdmin from '../pages/Admin/Paginas/dashboardAdmin'; // Componente de barra de audio global
+
 
 
 
@@ -42,7 +42,7 @@ export default function AppRouter() {
         <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
-        <Route path="/dashboardAdmin" element={<DashboardAdmin />} />
+
         
         
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
