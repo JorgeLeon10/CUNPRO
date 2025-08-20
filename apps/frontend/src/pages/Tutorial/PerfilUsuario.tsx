@@ -100,7 +100,7 @@ const Dashboard = () => {
   };
 
   const handleStart = () => {
-    navigate('/dashboard1');
+    navigate('/dashboard');
   };
 
   return (

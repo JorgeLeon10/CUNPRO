@@ -1,11 +1,13 @@
 // src/main.tsx
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
+import App from './App.tsx'
 import './index.css';
+import { AuthProvider } from './context/AuthContext'
 import { ProgramProvider } from './context/ProgramContext';
-import SplashScreen from './components/Ui/SplashScreen';
+import SplashScreen from './components/ui/SplashScreen';
 import AppRouter from './router/AppRouter';
-
+import { AudioProvider } from './pages/audio/AudioProvider';
 
 // eslint-disable-next-line react-refresh/only-export-components
 const MainApp: React.FC = () => {
@@ -29,9 +31,13 @@ const MainApp: React.FC = () => {
   if (showSplash) return <SplashScreen fadeOut={fadeOut} />;
 
   return (
-  <ProgramProvider>
-    <AppRouter />
-  </ProgramProvider>
+    <AuthProvider>
+      <AudioProvider>
+      <ProgramProvider>
+        <AppRouter/>
+      </ProgramProvider>
+       </AudioProvider>
+    </AuthProvider>
 );
 };
 

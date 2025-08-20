@@ -2,10 +2,13 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { motion } from "framer-motion";
+import {useAuth} from '../../context/AuthContext';
 import Lottie from "lottie-react";
 import Image from "../../assets/images/Feliz.svg";
 import Logo from "../../assets/images/LogoCun.svg";
 import RegisterAnimation from "../../assets/Animations/RegisterAnimation.json";
+
+
 
 const SCHOOLS = [
   "Escuela de transformación empresarial",
@@ -55,6 +58,7 @@ const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
 // ----------------------------------------------------------------
 
 const Register: React.FC = () => {
+  const {user, login } = useAuth();
   const navigate = useNavigate();
 
   // UI dropdown arrows
@@ -85,11 +89,17 @@ const Register: React.FC = () => {
     const onlyDigits = e.target.value.replace(/\D/g, "");
     setIdNumber(onlyDigits);
   };
-
-  const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
+  
+    const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const payload = {
+    if (!user){
+      alert("No se encontro un usuario. Por favor, inicia sesión de nuevo. ");
+      navigate('/login');
+      return;
+    }
+
+    const registrationData = {
       name,
       lastName,
       fullName: `${name} ${lastName}`.trim(),
@@ -97,26 +107,15 @@ const Register: React.FC = () => {
       program,
       idNumber,
       completedAt: new Date().toISOString(),
+      completedRegistration: true,
     };
+    const updatedUser = { ...user, ...registrationData };
+     login(updatedUser);
 
-    // Guardar registro y usuario unificado
-    localStorage.setItem("cun_registration", JSON.stringify(payload));
 
-    const existingRaw = localStorage.getItem("cun_user");
-    if (existingRaw) {
-      try {
-        const user = JSON.parse(existingRaw);
-        localStorage.setItem("cun_user", JSON.stringify({ ...user, ...payload }));
-      } catch {
-        localStorage.setItem("cun_user", JSON.stringify(payload));
-      }
-    } else {
-      localStorage.setItem("cun_user", JSON.stringify(payload));
-    }
 
     navigate("/terms");
   };
-
   // Programas disponibles (en este flujo, siempre todos)
   const programs = useMemo(() => ALL_PROGRAMS, []);
 
@@ -206,7 +205,7 @@ const Register: React.FC = () => {
             {/* Escuela (se autoselecciona y queda bloqueada) */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
-                Escuela (asignada automáticamente)
+                Escuela
               </label>
               <div className="relative">
                 <select

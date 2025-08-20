@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FaArrowLeft, FaClock } from "react-icons/fa";
 import { FiMenu, FiUser, FiSettings, FiLogOut, FiX } from 'react-icons/fi';
@@ -10,6 +10,12 @@ import Logo from '../../assets/images/LogoBlanco.svg';
 import Personaje from '../../assets/images/PersonajeING.svg';
 import VideoPreview from '../../assets/images/Preview.png';
 import PersonajeSem2 from '../../assets/images/Personaje2.svg';
+import { useAuth } from '../../context/AuthContext';
+
+//
+import { getDashboardData } from '../../services/dashboardService';
+import type { Subject } from '../../types/entities';
+
 
 // 🎵 Importa audio
 import { useAudio } from '../audio/useAudio';
@@ -25,69 +31,75 @@ const generateSlug = (text: string) =>
     .replace(/\s+/g, '-');
 
 // ---------- tipos ----------
-type Subject = { title: string; score: number; duration: string; slug?: string };
 type Semester = {
   title: string;
   subtitle: string;
-  subjects: Subject[];
+  subjects: Subject[]; // <-- Ahora usa el tipo Subject correcto
   character: string;
 };
 
-// ---------- data ----------
-const allSemesters: { [key: string]: Semester } = {
-  "1": {
-    title: 'primer semestre',
-    subtitle: 'Ciclo Básico',
-    character: Personaje,
-    subjects: [
-      { title: 'Cálculo diferencial e integral', score: 10, duration: '6min' },
-      { title: 'Álgebra lineal', score: 8, duration: '6min' },
-      { title: 'Geometría analítica', score: 10, duration: '30s' },
-      { title: 'Física (mecánica, electricidad y magnetismo)', score: 10, duration: '6min' },
-      { title: 'Fundamentos de programación', score: 5, duration: '6min' },
-      { title: 'Lógica matemática', score: 7, duration: '6min' },
-      { title: 'Estadística y probabilidad', score: 3, duration: '6min' },
-      { title: 'Introducción a la ingeniería de sistemas', score: 3, duration: '6min' },
-      { title: 'Metodos Numericos', score: 8, duration: '6min' },
-      { title: 'Aritmetica', score: 2, duration: '6min' },
-    ],
-  },
-  "2": {
-    title: 'segundo semestre',
-    subtitle: 'Núcleo de programación y software',
-    subjects: [
-      { title: 'Estructura de datos', score: 9, duration: '7min' },
-      { title: 'Paradigmas de programación', score: 7, duration: '5min' },
-      { title: 'Bases de datos', score: 8, duration: '6min' },
-      { title: 'Ingeniería de software I', score: 6, duration: '4min' },
-      { title: 'Programación orientada a objetos', score: 9, duration: '6min' },
-      { title: 'Taller de algoritmos', score: 7, duration: '8min' },
-    ],
-    character: PersonajeSem2,
-  },
-};
+
 
 // ---------- componente ----------
 const DashboardSemestre = () => {
   const { id } = useParams();
-  const semestreKey = String(id ?? "");
-  const semesterData = allSemesters[semestreKey] ?? null;
+  const {user} = useAuth();
+  const navigate = useNavigate();
+  //const semesterData = allSemesters[semestreKey] ?? null;
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const navigate = useNavigate();
+  const [semesterData, setSemesterData] = useState<Semester | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // 🎵 Hook de audio
-  const { play} = useAudio();
+ useEffect(() => {
+  // Nos aseguramos de tener el email del usuario y el ID del semestre
+  if (user?.email && id) {
+    setIsLoading(true);
+    getDashboardData(user.email)
+      .then(response => {
+        // Simplemente filtramos los datos de la API. ¡Eso es todo!
+        // Ya no necesitamos el .map() porque el JSX ahora usa .name
+        const currentSemesterSubjects = response.data.subjects.filter(
+          subject => String(subject.semester) === id
+        );
 
-  
+        if (currentSemesterSubjects.length > 0) {
+          // Creamos el objeto semesterData con los datos ya filtrados
+          const newSemesterData = {
+            title: `Semestre ${id}`,
+            subtitle: `Materias del Semestre ${id}`,
+            subjects: currentSemesterSubjects, // Los datos ya están en el formato correcto
+            character: Personaje, // Mantenemos el personaje estático por ahora
+          };
+          setSemesterData(newSemesterData);
+        } else {
+          setSemesterData(null); // No se encontraron materias
+        }
+      })
+      .catch(error => {
+        console.error("Error al cargar los datos del semestre:", error);
+        setSemesterData(null);
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
+  }
+}, [id, user?.email]);
+
+
+    // 🎵 Hook de audio
+  const { play} = useAudio();  
+  if (isLoading) {
+  return <div className="text-white p-10">Cargando materias...</div>;
+  }
 
   if (!semesterData) {
-    return <div className="text-white p-10">Semestre no encontrado</div>;
+  return <div className="text-white p-10">Semestre no encontrado o sin materias asignadas.</div>;
   }
 
   const handleStart = () => {
     play('ui.continue');
-    navigate('/dashboard1');
+    navigate('/dashboard');
   };
 
   const handleMenuOpen = () => {
@@ -166,8 +178,8 @@ const DashboardSemestre = () => {
           <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Florencia" alt="Perfil" className="w-20 h-20 rounded-full bg-white" />
           <div className="flex flex-col">
             <div>
-              <h2 className="text-xl font-bold">Paula Camila</h2>
-              <p className="text-md font-medium">Romero Lopez</p>
+              <h2 className="text-xl font-bold">{user?.name}</h2>
+              <p className="text-md font-medium">{user?.lastName}</p>
             </div>
             <button 
             onClick={handleStart} className="mt-1 flex items-center gap-1 text-white hover:text-purple-300 transition text-sm font-medium">
@@ -217,7 +229,7 @@ const DashboardSemestre = () => {
       {/* Tarjetas de materias */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
         {semesterData.subjects.map((subject, idx) => {
-          const slug = generateSlug(subject.title);
+          const slug = generateSlug(subject.name);
           return (
             <div
               key={idx}
@@ -231,12 +243,12 @@ const DashboardSemestre = () => {
               className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start hover:scale-[1.01] transition-all shadow-sm cursor-pointer"
             >
               <div>
-                <p className="text-sm font-semibold mb-2">{subject.title}</p>
+                <p className="text-sm font-semibold mb-2">{subject.name}</p>
                 <div className="flex items-center gap-3 text-sm text-gray-500">
-                  <span className="text-pink-600 font-bold">{subject.score.toString().padStart(2, '0')}</span>
+                  <span className="text-pink-600 font-bold">{(subject.score ?? 0).toString().padStart(2, '0')}</span>
                   <div className="flex items-center gap-1">
                     <FaClock />
-                    <span>{subject.duration}</span>
+                    <span>{subject.duration ?? 'N/A'}</span>
                   </div>
                 </div>
               </div>

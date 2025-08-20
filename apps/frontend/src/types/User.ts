@@ -8,6 +8,7 @@ export interface User {
   program: string;
   semester: number;
   assignedSubjects: number[];
+  fullName?: string;
   programId: number;
   progress: number;
 }
