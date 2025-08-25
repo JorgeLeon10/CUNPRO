@@ -1,3 +1,4 @@
+// src/pages/Dashboard/Materias/DashboardSemestre.tsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FaArrowLeft, FaClock } from "react-icons/fa";
@@ -9,19 +10,12 @@ import { MdOutlineAnalytics } from 'react-icons/md';
 import Logo from '../../assets/images/LogoBlanco.svg';
 import Personaje from '../../assets/images/PersonajeING.svg';
 import VideoPreview from '../../assets/images/Preview.png';
-import PersonajeSem2 from '../../assets/images/Personaje2.svg';
 import { useAuth } from '../../context/AuthContext';
-
-//
 import { getDashboardData } from '../../services/dashboardService';
 import type { Subject } from '../../types/entities';
-
-
-// 🎵 Importa audio
 import { useAudio } from '../audio/useAudio';
 
-
-// ---------- helpers ----------
+// --- Helpers  ---
 const generateSlug = (text: string) =>
   text
     .toLowerCase()
@@ -30,88 +24,80 @@ const generateSlug = (text: string) =>
     .replace(/[^a-z0-9 ]/g, '')
     .replace(/\s+/g, '-');
 
-// ---------- tipos ----------
+// --- Tipos  ---
 type Semester = {
   title: string;
   subtitle: string;
-  subjects: Subject[]; // <-- Ahora usa el tipo Subject correcto
+  subjects: Subject[];
   character: string;
 };
 
-
-
-// ---------- componente ----------
+// --- Componente ---
 const DashboardSemestre = () => {
   const { id } = useParams();
-  const {user} = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  //const semesterData = allSemesters[semestreKey] ?? null;
-
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [semesterData, setSemesterData] = useState<Semester | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-
- useEffect(() => {
-  // Nos aseguramos de tener el email del usuario y el ID del semestre
-  if (user?.email && id) {
-    setIsLoading(true);
-    getDashboardData(user.email)
-      .then(response => {
-        // Simplemente filtramos los datos de la API. ¡Eso es todo!
-        // Ya no necesitamos el .map() porque el JSX ahora usa .name
-        const currentSemesterSubjects = response.data.subjects.filter(
-          subject => String(subject.semester) === id
-        );
-
-        if (currentSemesterSubjects.length > 0) {
-          // Creamos el objeto semesterData con los datos ya filtrados
-          const newSemesterData = {
-            title: `Semestre ${id}`,
-            subtitle: `Materias del Semestre ${id}`,
-            subjects: currentSemesterSubjects, // Los datos ya están en el formato correcto
-            character: Personaje, // Mantenemos el personaje estático por ahora
-          };
-          setSemesterData(newSemesterData);
-        } else {
-          setSemesterData(null); // No se encontraron materias
-        }
-      })
-      .catch(error => {
-        console.error("Error al cargar los datos del semestre:", error);
-        setSemesterData(null);
-      })
-      .finally(() => {
-        setIsLoading(false);
-      });
-  }
-}, [id, user?.email]);
+  const { play } = useAudio();
 
 
-    // 🎵 Hook de audio
-  const { play} = useAudio();  
+  // el backend debería enviar este ID junto con los datos de la materia.
+  const slugToMateriaId: Record<string, string> = {
+    'fundamentos-de-mercadeo': 'materia-de-mercadeo-3-creditos', 
+    'fundamentos-de-administracion': 'materia-de-administracion-2-creditos',
+    'logica-para-ciencias-administrativas' :  'materia-de-logica-3-creditos', 
+    // ... aquí se añade mas materias
+  };
+
+  useEffect(() => {
+    if (user?.email && id) {
+      setIsLoading(true);
+      getDashboardData(user.email)
+        .then(response => {
+          const currentSemesterSubjects = response.data.subjects.filter(
+            subject => String(subject.semester) === id
+          );
+          if (currentSemesterSubjects.length > 0) {
+            setSemesterData({
+              title: `Semestre ${id}`,
+              subtitle: `Materias del Semestre ${id}`,
+              subjects: currentSemesterSubjects,
+              character: Personaje,
+            });
+          } else {
+            setSemesterData(null);
+          }
+        })
+        .catch(error => {
+          console.error("Error al cargar los datos del semestre:", error);
+          setSemesterData(null);
+        })
+        .finally(() => setIsLoading(false));
+    }
+  }, [id, user?.email]);
+
+  // --- Lógica de handlers y renderizado ---
   if (isLoading) {
-  return <div className="text-white p-10">Cargando materias...</div>;
+    return <div className="text-white p-10">Cargando materias...</div>;
   }
-
   if (!semesterData) {
-  return <div className="text-white p-10">Semestre no encontrado o sin materias asignadas.</div>;
+    return <div className="text-white p-10">Semestre no encontrado o sin materias asignadas.</div>;
   }
 
   const handleStart = () => {
     play('ui.continue');
     navigate('/dashboard');
   };
-
   const handleMenuOpen = () => {
     play('ui.modalOpen');
     setIsMenuOpen(true);
   };
-
   const handleMenuClose = () => {
     play('ui.click');
     setIsMenuOpen(false);
   };
-
   const handleVideoClick = () => {
     play('ui.popup');
   };
@@ -226,20 +212,32 @@ const DashboardSemestre = () => {
         </div>
       </div>
 
-      {/* Tarjetas de materias */}
+      {/* Tarjetas de materias con navegación */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
         {semesterData.subjects.map((subject, idx) => {
           const slug = generateSlug(subject.name);
+          const materiaId = slugToMateriaId[slug];
+
           return (
             <div
               key={idx}
               role="button"
               tabIndex={0}
               onClick={() => {
-                play('feedback.correct');
-                navigate(`/materia/${slug}`);
+                if (materiaId) {
+                  play('feedback.correct');
+                  // Navegamos a la ruta que MateriaView espera, con el ID correcto.
+                  navigate(`/materia/${materiaId}`);
+                } else {
+                  console.warn(`No se encontró un ID de materia para el slug: ${slug}`);
+                  alert('Esta materia aún no está configurada para el nuevo sistema de rachas.');
+                }
               }}
-              onKeyDown={(e) => e.key === 'Enter' && navigate(`/materia/${slug}`)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && materiaId) {
+                  navigate(`/materia/${materiaId}`);
+                }
+              }}
               className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start hover:scale-[1.01] transition-all shadow-sm cursor-pointer"
             >
               <div>
@@ -260,5 +258,6 @@ const DashboardSemestre = () => {
     </div>
   );
 };
+
 
 export default DashboardSemestre;

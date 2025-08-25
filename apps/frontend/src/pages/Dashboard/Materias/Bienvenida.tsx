@@ -38,7 +38,7 @@ const Bienvenida = ({
   <AiFillStar className="absolute text-yellow-300/10 text-[clamp(1rem,3vw,2rem)] bottom-[25%] right-[15%] animate-ping-slow z-0 pointer-events-none" />
 
   {/* Contenido principal */}
-  <div className="max-w-4xl w-full relative border-2 border-cyan-400 rounded-[1.5rem] p-6 sm:p-10 bg-[#02013a] z-10">
+  <div className="max-w-7xl w-full relative border-2 border-cyan-400 rounded-[1.5rem] p-6 sm:p-30 bg-[#02013a] z-10">
     <img src={Logo} alt="Logo" className="absolute top-5 left-5 w-20" />
 
     <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-center">
@@ -47,7 +47,7 @@ const Bienvenida = ({
         <img
           src={Robot}
           alt="Asistente"
-          className="w-32 sm:w-40 animate-float"
+          className="w-32 sm:w-150 animate-float"
         />
       </div>
 

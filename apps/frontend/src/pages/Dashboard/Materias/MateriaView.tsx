@@ -1,69 +1,115 @@
-import React, { useState } from 'react';
+// src/pages/Dashboard/Materias/MateriaView.tsx
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import ContenedorPreguntas from './ContenedorPreguntas';
 import Bienvenida from './Bienvenida';
-import ContenedorPreguntas from './ContenedorPreguntas'; 
+import { getMateriaConfig, type MateriaConfig } from '../../../services/semestres.config';
 
-const MateriaView = () => {
+// --- Vistas de Transición  ---
+const FinDeRachaView = ({ rachaActual, totalRachas, onContinuar }: { rachaActual: number; totalRachas: number; onContinuar: () => void; }) => (
+  <div className="text-center text-white p-10 flex flex-col items-center justify-center h-full">
+    <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
+      <h1 className="text-4xl font-bold mb-4">¡Racha {rachaActual} de {totalRachas} completada!</h1>
+      <p className="mb-2 text-lg text-white/80">Te demoraste: 3 minutos y 45 segundos.</p>
+      <p className="mb-8 text-lg text-white/80">¡Prepárate para el siguiente desafío!</p>
+      <button 
+        onClick={onContinuar} 
+        className="bg-green-500 px-8 py-3 rounded-full font-bold text-lg hover:bg-green-600 transition-transform hover:scale-105"
+      >
+        Siguiente Racha
+      </button>
+    </motion.div>
+  </div>
+);
+
+const FinDeMateriaView = () => (
+    <div className="text-center text-white p-10 flex flex-col items-center justify-center h-full">
+      <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
+        <h1 className="text-5xl font-bold mb-4">¡Felicidades!</h1>
+        <p className="text-xl text-white/80">Has completado todas las rachas de esta materia.</p>
+      </motion.div>
+    </div>
+);
+
+// --- Componente Principal  ---
+export default function MateriaView() {
   const { idMateria } = useParams();
   const navigate = useNavigate();
-  const [fase, setFase] = useState<'bienvenida' | 'preguntas'>('bienvenida');
+  
+  const [materia, setMateria] = useState<MateriaConfig | null>(null);
+  const [rachaActualIndex, setRachaActualIndex] = useState(0);
+  const [fase, setFase] = useState<'cargando' | 'bienvenida' | 'en-racha' | 'fin-racha' | 'fin-materia' | 'error'>('cargando');
 
-  const preguntas = [
-    {
-      id: '1',
-      tipo: 'interactiva' as const,
-      enunciado: 'Ordena el circuito económico correctamente',
-      opciones: [
-        { id: 'produccion', label: 'Producción', icon: '/icons/prod.svg' },
-        { id: 'distribucion', label: 'Distribución', icon: '/icons/dist.svg' },
-        { id: 'consumo', label: 'Consumo', icon: '/icons/cons.svg' },
-      ],
-      respuestaCorrecta: ['produccion', 'distribucion', 'consumo'],
-    },
-    {
-      id: '2',
-      tipo: 'multiple' as const,
-      enunciado: '¿Qué debe tener en cuenta un estudiante de economía ante esta situación?',
-      contexto:
-        'Durante una campaña electoral, un informe oficial dice que bajó el desempleo, pero otra fuente muestra aumento del empleo informal. ¿Cómo abordar las cifras?',
-      opciones: [
-        'La interpretación crítica de los datos…',
-        'Confiar en cifras oficiales si se reconoce su origen…',
-        'Los datos deben analizarse como construcción técnica…',
-        'El desempleo puede verse menos prioritario con crecimiento del PIB…',
-      ],
-      respuestaCorrecta: 'La interpretación crítica de los datos…',
-    },
-    {
-      id: '3',
-      tipo: 'caso' as const,
-      enunciado: '¿Qué debe hacer el estudiante ante esta situación?',
-      texto: 'Durante una sesión del concejo municipal, se presenta un informe que afirma que gracias a nuevas políticas públicas, el nivel educativo de la ciudad ha mejorado considerablemente. Sin embargo, un análisis independiente revela que aunque ha aumentado la cobertura,  la calidad de la educación en muchas instituciones sigue siendo baja. Ante estos datos contradictorios, un grupo de estudiantes se propone investigar el verdadero impacto de las políticas educativas.',
-      contextoAmpliado:
-        'En economía, las cifras pueden ser interpretadas de distintas formas dependiendo de su contexto político, técnico y social. Es importante no solo confiar en los números, sino también analizar qué variables se están considerando, cómo se han recolectado los datos, y qué intereses pueden estar influyendo en la forma en que se comunican. Esta situación invita a reflexionar sobre la necesidad de un pensamiento crítico y la capacidad de análisis de fuentes diversas.',
-      opciones: [
-        'Verificar si el informe considera tanto cobertura como calidad educativa.',
-        'Aceptar los datos del concejo como válidos, ya que provienen de una fuente oficial.',
-        'Considerar que más estudiantes matriculados siempre significa mejor educación.',
-        'Confiar en la prensa como única fuente de información objetiva sobre educación.',
-      ],
-      respuestaCorrecta: 'Interpretar críticamente los datos',
+  useEffect(() => {
+    if (!idMateria) {
+      setFase('error');
+      return; // Detenemos la ejecución si no hay ID
     }
-  ];
+
+    const materiaData = getMateriaConfig(idMateria);
+    if (materiaData) {
+      setMateria(materiaData);
+      setFase('bienvenida');
+    } else {
+      setFase('error');
+    }
+  }, [idMateria]);
+
+  const handleRachaCompleta = () => {
+    if (materia && rachaActualIndex < materia.rachas.length - 1) {
+      setFase('fin-racha');
+    } else {
+      setFase('fin-materia');
+    }
+  };
+
+  const handleSiguienteRacha = () => {
+    setRachaActualIndex(prev => prev + 1);
+    setFase('en-racha');
+  };
+
+  const renderContent = () => {
+    if (fase === 'cargando') return <div className="text-white text-center">Cargando materia...</div>;
+    if (fase === 'error' || !materia) return <div className="text-white text-center">Error: Materia no encontrada.</div>;
+
+    const rachaActual = materia.rachas[rachaActualIndex];
+
+    switch (fase) {
+      case 'bienvenida':
+        return (
+          <Bienvenida
+            materiaId={idMateria}
+            onContinue={() => setFase('en-racha')}
+            onBack={() => navigate(-1)}
+          />
+        );
+      case 'en-racha':
+        return (
+          <ContenedorPreguntas
+            key={rachaActual.id}
+            preguntas={rachaActual.preguntas}
+            onRachaCompleta={handleRachaCompleta}
+          />
+        );
+      case 'fin-racha':
+        return (
+          <FinDeRachaView
+            rachaActual={rachaActualIndex + 1}
+            totalRachas={materia.rachas.length}
+            onContinuar={handleSiguienteRacha}
+          />
+        );
+      case 'fin-materia':
+        return <FinDeMateriaView />;
+      default:
+        return null;
+    }
+  };
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
-      {fase === 'bienvenida' && (
-        <Bienvenida
-          materiaId={idMateria}
-          onContinue={() => setFase('preguntas')}
-          onBack={() => navigate(-1)}
-        />
-      )}
-
-      {fase === 'preguntas' && <ContenedorPreguntas preguntas={preguntas} />}
+      {renderContent()}
     </div>
   );
-};
-
-export default MateriaView;
+}
