@@ -91,7 +91,7 @@ const Dashboard = () => {
             className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
           >
             <div>
-              <div className="flex justify-between items-center mb-6">
+              <div className="flex justify-between items-center mb-6 ">
                 <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
                 <button onClick={() => setIsMenuOpen(false)}>
                   <FiX className="text-white" size={24} />

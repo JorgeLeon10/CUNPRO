@@ -14,6 +14,10 @@ import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
+import DashboardAdmin from '../pages/Admin/Paginas/dashboardAdmin';
+import SchoolsAdmin from '../pages/Admin/Paginas/SchoolsAdmin'
+import SubjectsAdmin from '../pages/Admin/Paginas/SubjectsAdmin';
+import StudentsAdmin from '../pages/Admin/Paginas/StudentsAdmin';
 
 export default function AppRouter() {
   return (
@@ -35,6 +39,14 @@ export default function AppRouter() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
+        <Route path="/DashboardAdmin" element={<DashboardAdmin />} />
+        <Route path="/escuela/:idEscuela" element={<SchoolsAdmin />} />
+        <Route path="/escuela/:idEscuela/programa/:idPrograma" element={<SubjectsAdmin />} />
+        <Route path="/escuela/:idEscuela/programa/:idPrograma/materia/:idMateria" element={<StudentsAdmin />} 
+  />
+
+        
+        
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
       </Routes>
     </BrowserRouter>
