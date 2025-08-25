@@ -5,6 +5,7 @@ import { FiMenu, FiDownload } from 'react-icons/fi';
 import { escuelas, programas, materias, estudiantes } from '../../../types/mockData'; // Asegúrate que la ruta sea correcta
 
 // --- COMPONENTE DE FILA DE ESTUDIANTE ---
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const EstudianteRow = ({ estudiante, index }: { estudiante: any, index: number }) => {
     const [isMounted, setIsMounted] = useState(false);
     useEffect(() => {
