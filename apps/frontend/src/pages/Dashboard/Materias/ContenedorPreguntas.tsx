@@ -1,102 +1,84 @@
 // src/pages/Dashboard/Materias/Preguntas/ContenedorPreguntas.tsx
-import { useState } from 'react';
-import Interactiva from './Preguntas/interactiva';
-import Opcionmultiple from './Preguntas/Opcionmultiple';
-import CasoEstudio from './Preguntas/CasoEstudio';
-import type { Pregunta, PreguntaMultiple, PreguntaCaso } from '../../../types/preguntas';
+import { useState, useMemo } from 'react';
+import { PLANTILLAS } from '../../../services/registry';
+import type { PreguntaConfig } from '../../../services/semestres.config';
+import { AnimatePresence, motion } from 'framer-motion';
 
-type Props = { preguntas: Pregunta[] };
+type Props = { 
+  preguntas: PreguntaConfig[];
+  onRachaCompleta: () => void;
+};
+
 type Respuesta = string[] | string | null;
 
-export default function ContenedorPreguntas({ preguntas }: Props) {
+export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Props) {
   const [indexActual, setIndexActual] = useState(0);
   const [puedeContinuar, setPuedeContinuar] = useState(false);
   const [respuestaActual, setRespuestaActual] = useState<Respuesta>(null);
   const [respuestas, setRespuestas] = useState<Record<string, Respuesta>>({});
 
+  const pregunta = preguntas?.[indexActual];
+
+  const Plantilla = useMemo(() => {
+    if (!pregunta) return null;
+    return PLANTILLAS[pregunta.tipo];
+  }, [pregunta]);
+
   if (!preguntas || preguntas.length === 0) {
-    return <div className="text-center text-white">No hay preguntas para esta materia.</div>;
+    return <div className="text-center text-white">No hay preguntas para esta racha.</div>;
   }
 
-  const pregunta = preguntas[indexActual];
-
   const handleSiguiente = () => {
+    if (!pregunta) return;
     const nextRespuestas = { ...respuestas, [pregunta.id]: respuestaActual };
     setRespuestas(nextRespuestas);
     setRespuestaActual(null);
     setPuedeContinuar(false);
 
     if (indexActual < preguntas.length - 1) {
-      setIndexActual((i) => i + 1);
+      setIndexActual(i => i + 1);
     } else {
-      console.log('Respuestas del usuario:', nextRespuestas);
-      alert('¡Has completado todas las preguntas!');
+      // Al llegar al final, llamamos a la función que nos pasó MateriaView.
+      console.log('Respuestas de la racha:', nextRespuestas);
+      onRachaCompleta();
     }
   };
 
-  const contenido = (() => {
-    switch (pregunta.tipo) {
-      case 'interactiva':
-        return (
-          <Interactiva
-            key={pregunta.id}
-            enunciado={pregunta.enunciado}
-            opciones={pregunta.opciones}
-            onChange={setRespuestaActual}
-            onValidityChange={setPuedeContinuar}
-          />
-        );
-      case 'multiple': {
-        const pm = pregunta as PreguntaMultiple;
-        return (
-          <Opcionmultiple
-            key={pm.id}
-            enunciado={pm.enunciado}
-            contexto={pm.contexto}
-            opciones={pm.opciones}
-            onChange={setRespuestaActual}
-            onValidityChange={setPuedeContinuar}
-          />
-        );
-      }
-      case 'caso': {
-        const pc = pregunta as PreguntaCaso;
-        return (
-          <CasoEstudio
-            key={pc.id}
-            enunciado={pc.enunciado}
-            texto={pc.texto}
-            contextoAmpliado={pc.contextoAmpliado}
-            opciones={pc.opciones}
-            onChange={setRespuestaActual}
-            onValidityChange={setPuedeContinuar}
-          />
-        );
-      }
-      default:
-        return <p>Tipo de pregunta no soportado.</p>;
-    }
-  })();
-
   return (
-    <div>
-      <div className="mb-5">{contenido}</div>
+    <div className="w-full overflow-hidden">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={pregunta.id}
+          initial={{ opacity: 0, x: 100 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -100 }}
+          transition={{ duration: 0.4, ease: "easeInOut" }}
+        >
+          {Plantilla && pregunta ? (
+            <Plantilla
+              {...pregunta} 
+              onChange={setRespuestaActual}
+              onValidityChange={setPuedeContinuar}
+            />
+          ) : (
+            <p className="text-white text-center">Cargando pregunta...</p>
+          )}
+        </motion.div>
+      </AnimatePresence>
 
-      {/* Botón continuar centralizado */}
-      <div className="flex justify-center mt-15 mb-8">
+      <div className="flex justify-center mt-8 mb-8">
         <button
           onClick={handleSiguiente}
           disabled={!puedeContinuar}
-          className={`mx-auto block px-6 py-3 rounded-md shadow-md transition font-bold
-            ${puedeContinuar
+          className={`mx-auto block px-8 py-3 rounded-full shadow-lg transition-all transform font-bold text-lg ${
+            puedeContinuar
               ? 'bg-green-500 hover:bg-green-600 text-white hover:scale-105'
-              : 'bg-gray-400 text-gray-200 cursor-not-allowed'}
-          `}
+              : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+          }`}
         >
-          Continuar
+          {indexActual < preguntas.length - 1 ? 'Continuar' : 'Finalizar Racha'}
         </button>
       </div>
     </div>
   );
 }
-

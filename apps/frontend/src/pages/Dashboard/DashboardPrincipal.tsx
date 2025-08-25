@@ -32,6 +32,7 @@ const semesters: Semester[] = [
     { id: 9, title: "Noveno semestre", subtitle: "Ultimo Cilclo 9", total: 5, completed: 0, color: "red-500" },
 ];
 
+
 const ProgressBar = ({ completed, total, color }: { completed: number; total: number; color: Semester["color"] }) => {
   const percentage = (completed / total) * 100;
   const bgColors = {
@@ -204,16 +205,17 @@ const Dashboard = () => {
 
 const SemesterCard = ({ semester }: { semester: Semester }) => {
   const navigate = useNavigate();
+
   const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
 
   return (
     <div
       onClick={handleClick}
-      className="bg-white rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition-all"
+      className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition-all"
     >
       <div>
-        <p className="text-xs font-semibold text-slate-950 leading-snug">{semester.subtitle}</p>
-        <h3 className="text-lg font-semibold text-slate-950">{semester.title}</h3>
+        <p className="text-xs font-semibold leading-snug">{semester.subtitle}</p>
+        <h3 className="text-lg font-semibold">{semester.title}</h3>
       </div>
       <div className="mt-2">
         <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />

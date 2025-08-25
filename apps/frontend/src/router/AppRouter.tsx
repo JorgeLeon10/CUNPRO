@@ -15,12 +15,6 @@ import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
 
-
-
-
-
-
-
 export default function AppRouter() {
   return (
     <AudioProvider>
@@ -41,10 +35,6 @@ export default function AppRouter() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
-        <Route path="/materia/:idMateria" element={<MateriaView />} />
-
-        
-        
         {/* Aquí luego agregaremos rutas a /dashboard y /tests */}
       </Routes>
     </BrowserRouter>
