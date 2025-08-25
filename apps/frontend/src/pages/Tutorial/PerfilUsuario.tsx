@@ -74,8 +74,8 @@ const Dashboard = () => {
     { id: 0, text: '¡Hola! Este es tu panel principal. Vamos a hacer un recorrido.', highlightId: null, animation: Animation_FelizUno, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 200, left: 0 } } },
     { id: 1, text: 'Aquí ves tu perfil y tu escuela actual.', highlightId: 'header-perfil', animation: Animation_Beso, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 100, left: 0 } } },
     { id: 2, text: 'Esta es la sección donde se muestra tu escuela.', highlightId: 'titulo-escuela', animation: Animation_Fallo, offset: { desktop: { top: 60, left: 0 }, mobile: { top: 60, left: 0 } } },
-    { id: 3, text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.', highlightId: 'panel-superior', animation: Animation_FelizDos, offset: { desktop: { top: 50, left: 100 }, mobile: { top: 230, left: 0 } } },
-    { id: 4, text: 'Y aquí están los semestres que conforman tu carrera.', highlightId: 'tarjetas-semestres', animation: Animation_Gafas, offset: { desktop: { top: -330, left: 0 }, mobile: { top: 100, left: 0 } } },
+    { id: 3, text: 'Aquí puedes ver tu programa, el avance general y un trofeo de progreso.', highlightId: 'panel-superior', animation: Animation_FelizDos, offset: { desktop: { top: 250, left: 100 }, mobile: { top: 230, left: 0 } } },
+    { id: 4, text: 'Y aquí están los semestres que conforman tu carrera.', highlightId: 'tarjetas-semestres', animation: Animation_Gafas, offset: { desktop: { top: -400, left: 0 }, mobile: { top: 100, left: 0 } } },
   ];
 
   const currentStep = tutorialSteps[tutorialStep];
