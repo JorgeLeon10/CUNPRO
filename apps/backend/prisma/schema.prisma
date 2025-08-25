@@ -13,3 +13,19 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+model User {
+  id Int @id @default(autoincrement())
+  cedula String @unique
+  email String @unique
+  password String
+  name String
+  lastName String
+  role Role @default(STUDENT) // rol de estudiante 
+  createdAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}

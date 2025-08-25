@@ -163,8 +163,8 @@ const DashboardSemestre = () => {
                 Cerrar sesión
               </button>
               <div className="flex items-center gap-3 mt-4">
-                <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">A</div>
-                <p className="text-sm">Paula Camila</p>
+                <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">{/*LOGICA iniciales aun no*/}</div>
+                <p className="text-sm">{user?.fullName}</p>
               </div>
             </div>
           </motion.div>

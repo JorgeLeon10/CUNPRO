@@ -23,5 +23,9 @@ export class ProgramsController {
   findSubjects(@Param('id') id: string) {
     return this.subjectsService.findByProgram(+id);
   }
+  @Get('code/:code')
+findByCode(@Param('code') code: string) {
+  return this.programsService.findByCode(code);
+}
 }
 

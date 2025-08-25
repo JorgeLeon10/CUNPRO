@@ -1,13 +1,9 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { SchoolsService } from './schools.service';
-import { ProgramsService } from '../programs/programs.service';
 
 @Controller('schools')
 export class SchoolsController {
-  constructor(
-    private readonly schoolsService: SchoolsService,
-    private readonly programsService: ProgramsService
-  ) {}
+  constructor(private readonly schoolsService: SchoolsService) {}
 
   @Get()
   findAll() {
@@ -21,6 +17,12 @@ export class SchoolsController {
 
   @Get(':id/programs')
   findPrograms(@Param('id') id: string) {
-    return this.programsService.findBySchool(+id);
+    // tu lógica actual
+  }
+
+  // 👇 NUEVA RUTA POR CÓDIGO
+  @Get('code/:code')
+  findByCode(@Param('code') code: string) {
+    return this.schoolsService.findByCode(code);
   }
 }

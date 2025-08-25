@@ -1,11 +1,11 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import { Controller, Get, Param, Inject, forwardRef } from '@nestjs/common';
 import { SubjectsService } from './subjects.service';
 import { ModulesService } from '../modules/modules.service';
 
 
 @Controller('subjects')
 export class SubjectsController {
-  constructor(private readonly subjectsService: SubjectsService, private readonly modulesService: ModulesService) {}
+  constructor(private readonly subjectsService: SubjectsService,@Inject(forwardRef(()=> ModulesService)) private readonly modulesService: ModulesService) {}
 
   @Get('program/:programId')
   findByProgram(@Param('programId') programId: string) {
