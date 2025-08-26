@@ -11,7 +11,7 @@ import Tutorialpreg3 from '../pages/Tutorial/Tutorialpreg3';
 import PerfilUsuario from '../pages/Tutorial/PerfilUsuario';
 import Dashboard from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
-import MateriaView from '../pages/Dashboard/Materias/MateriaView';
+import MateriaView from '../pages/Dashboard/Materias/MateriasView/MateriaView';
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
 import DashboardAdmin from '../pages/Admin/Paginas/dashboardAdmin';

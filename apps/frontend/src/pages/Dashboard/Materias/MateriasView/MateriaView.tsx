@@ -1,38 +1,14 @@
 // src/pages/Dashboard/Materias/MateriaView.tsx
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import ContenedorPreguntas from './ContenedorPreguntas';
-import Bienvenida from './Bienvenida';
-import { getMateriaConfig, type MateriaConfig } from '../../../services/semestres.config';
+import ContenedorPreguntas from '../ContenedorPreguntas';
+import Bienvenida from '../Bienvenida';
+import { getMateriaConfig, type MateriaConfig } from '../../../../services/semestres.config';
+import RachaIntermedia from './Rachaintermedia';
+import RachaFinal from './Rachafinal';
+import { TODOS_LOS_MINIJUEGOS, type TipoMinijuego } from '../Minijuegos/minijuego.registry';
 
-// --- Vistas de Transición  ---
-const FinDeRachaView = ({ rachaActual, totalRachas, onContinuar }: { rachaActual: number; totalRachas: number; onContinuar: () => void; }) => (
-  <div className="text-center text-white p-10 flex flex-col items-center justify-center h-full">
-    <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-      <h1 className="text-4xl font-bold mb-4">¡Racha {rachaActual} de {totalRachas} completada!</h1>
-      <p className="mb-2 text-lg text-white/80">Te demoraste: 3 minutos y 45 segundos.</p>
-      <p className="mb-8 text-lg text-white/80">¡Prepárate para el siguiente desafío!</p>
-      <button 
-        onClick={onContinuar} 
-        className="bg-green-500 px-8 py-3 rounded-full font-bold text-lg hover:bg-green-600 transition-transform hover:scale-105"
-      >
-        Siguiente Racha
-      </button>
-    </motion.div>
-  </div>
-);
-
-const FinDeMateriaView = () => (
-    <div className="text-center text-white p-10 flex flex-col items-center justify-center h-full">
-      <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-        <h1 className="text-5xl font-bold mb-4">¡Felicidades!</h1>
-        <p className="text-xl text-white/80">Has completado todas las rachas de esta materia.</p>
-      </motion.div>
-    </div>
-);
-
-// --- Componente Principal  ---
 export default function MateriaView() {
   const { idMateria } = useParams();
   const navigate = useNavigate();
@@ -41,12 +17,15 @@ export default function MateriaView() {
   const [rachaActualIndex, setRachaActualIndex] = useState(0);
   const [fase, setFase] = useState<'cargando' | 'bienvenida' | 'en-racha' | 'fin-racha' | 'fin-materia' | 'error'>('cargando');
 
+  // CAMBIO 2: Se añaden los estados para gestionar los minijuegos
+  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(TODOS_LOS_MINIJUEGOS);
+  const [juegoDeEstaRacha, setJuegoDeEstaRacha] = useState<TipoMinijuego | null>(null);
+
   useEffect(() => {
     if (!idMateria) {
       setFase('error');
-      return; // Detenemos la ejecución si no hay ID
+      return;
     }
-
     const materiaData = getMateriaConfig(idMateria);
     if (materiaData) {
       setMateria(materiaData);
@@ -56,8 +35,23 @@ export default function MateriaView() {
     }
   }, [idMateria]);
 
+  // CAMBIO 3: Se implementa la lógica inteligente para seleccionar un minijuego
   const handleRachaCompleta = () => {
     if (materia && rachaActualIndex < materia.rachas.length - 1) {
+      let juegosNoJugados = [...juegosDisponibles];
+      // Si ya se jugaron todos, se reinicia la lista para la siguiente vuelta
+      if (juegosNoJugados.length === 0) {
+        juegosNoJugados = TODOS_LOS_MINIJUEGOS;
+      }
+      
+      // Elige un juego al azar de los que quedan disponibles
+      const randomIndex = Math.floor(Math.random() * juegosNoJugados.length);
+      const proximoJuego = juegosNoJugados[randomIndex];
+      
+      // Actualiza la lista de juegos disponibles para la próxima vez
+      setJuegosDisponibles(juegosNoJugados.filter(j => j !== proximoJuego));
+      setJuegoDeEstaRacha(proximoJuego);
+      
       setFase('fin-racha');
     } else {
       setFase('fin-materia');
@@ -93,22 +87,24 @@ export default function MateriaView() {
           />
         );
       case 'fin-racha':
+        // CAMBIO 4: Se pasa el ID del minijuego seleccionado a la vista intermedia
         return (
-          <FinDeRachaView
+          <RachaIntermedia
             rachaActual={rachaActualIndex + 1}
             totalRachas={materia.rachas.length}
             onContinuar={handleSiguienteRacha}
+            minijuegoId={juegoDeEstaRacha!} // El '!' asegura a TypeScript que no será null
           />
         );
       case 'fin-materia':
-        return <FinDeMateriaView />;
+        return <RachaFinal />;
       default:
         return null;
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
+    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6 flex flex-col">
       {renderContent()}
     </div>
   );

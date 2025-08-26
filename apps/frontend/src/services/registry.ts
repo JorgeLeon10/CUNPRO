@@ -2,19 +2,19 @@
 import React from 'react';
 
 // Plantilla 1
-import Interactiva from '@/pages/Dashboard/Materias/Preguntas/Plantilla1/interactiva';
-import Opcionmultiple from '@/pages/Dashboard/Materias/Preguntas/Plantilla1/Opcionmultiple';
-import CasoEstudio from '@/pages/Dashboard/Materias/Preguntas/Plantilla1/CasoEstudio';
+import Interactiva from '@/pages/Dashboard/Materias/Preguntas/Template1/interactiva';
+import Opcionmultiple from '@/pages/Dashboard/Materias/Preguntas/Template1/Opcionmultiple';
+import CasoEstudio from '@/pages/Dashboard/Materias/Preguntas/Template1/CasoEstudio';
 
 
 // Plantilla 2
-import Interactiva2 from '@/pages/Dashboard/Materias/Preguntas/Plantilla2/interactiva2';
-import Opcionmultiple2 from '@/pages/Dashboard/Materias/Preguntas/Plantilla2/Opcionmultiple2';
-import CasoEstudioV2 from '@/pages/Dashboard/Materias/Preguntas/Plantilla2/CasoEstudio2';
+import Interactiva2 from '@/pages/Dashboard/Materias/Preguntas/Template2/interactiva2';
+import Opcionmultiple2 from '@/pages/Dashboard/Materias/Preguntas/Template2/Opcionmultiple2';
+import CasoEstudioV2 from '@/pages/Dashboard/Materias/Preguntas/Template2/CasoEstudio2';
 
-import Interactiva3 from '@/pages/Dashboard/Materias/Preguntas/Plantilla3/interactiva3';
-import Opcionmultiple3 from '@/pages/Dashboard/Materias/Preguntas/Plantilla3/Opcionmultiple3';
-import CasoEstudioV3 from '@/pages/Dashboard/Materias/Preguntas/Plantilla3/CasoEstudio3';
+import Interactiva3 from '@/pages/Dashboard/Materias/Preguntas/Template3/interactiva3';
+import Opcionmultiple3 from '@/pages/Dashboard/Materias/Preguntas/Template3/Opcionmultiple3';
+import CasoEstudioV3 from '@/pages/Dashboard/Materias/Preguntas/Template3/CasoEstudio3';
 
 export type TipoPlantilla =
   | 'interactiva'
