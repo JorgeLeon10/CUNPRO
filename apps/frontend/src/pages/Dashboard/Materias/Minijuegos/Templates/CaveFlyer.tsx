@@ -217,59 +217,65 @@ const CaveFlyer: React.FC<Props> = ({ onTerminar }) => {
 
   // Controles de input (hold-to-fly)
   useEffect(() => {
-    const down = (e: Event) => {
-      e.preventDefault();
-      if (gameState === "dead") return;
-      if (gameState === "ready") setGameState("running");
-      inputActive.current = true;
-    };
-    const up = (e: Event) => {
-      e.preventDefault();
-      inputActive.current = false;
-    };
+  const pressStart = () => {
+    if (gameState === "dead") return;
+    if (gameState === "ready") setGameState("running");
+    inputActive.current = true;
+  };
+  const pressEnd = () => {
+    inputActive.current = false;
+  };
 
-    const wrap = wrapRef.current;
-    if (!wrap) return;
+  // Handlers tipados
+      const onMouseDown = (e: MouseEvent) => { e.preventDefault(); pressStart(); };
+      const onMouseUp = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
+      const onMouseLeave = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
 
-    // Mouse / touch sobre el wrapper
-    wrap.addEventListener("mousedown", down as any, { passive: false });
-    wrap.addEventListener("mouseup", up as any, { passive: false });
-    wrap.addEventListener("mouseleave", up as any, { passive: false });
-    wrap.addEventListener("touchstart", down as any, { passive: false });
-    wrap.addEventListener("touchend", up as any, { passive: false });
-    wrap.addEventListener("touchcancel", up as any, { passive: false });
+      const onTouchStart = (e: TouchEvent) => { e.preventDefault(); pressStart(); };
+      const onTouchEnd = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
+      const onTouchCancel = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
 
-    // Teclado global
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp") {
-        e.preventDefault();
-        down(e);
-      }
-      if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
-        e.preventDefault();
-        restart();
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp") {
-        e.preventDefault();
-        up(e);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown, { passive: false });
-    window.addEventListener("keyup", onKeyUp, { passive: false });
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.code === "Space" || e.code === "ArrowUp") {
+          e.preventDefault();
+          pressStart();
+        }
+        if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
+          e.preventDefault();
+          restart();
+        }
+      };
+      const onKeyUp = (e: KeyboardEvent) => {
+        if (e.code === "Space" || e.code === "ArrowUp") {
+          e.preventDefault();
+          pressEnd();
+        }
+      };
 
-    return () => {
-      wrap.removeEventListener("mousedown", down as any);
-      wrap.removeEventListener("mouseup", up as any);
-      wrap.removeEventListener("mouseleave", up as any);
-      wrap.removeEventListener("touchstart", down as any);
-      wrap.removeEventListener("touchend", up as any);
-      wrap.removeEventListener("touchcancel", up as any);
-      window.removeEventListener("keydown", onKeyDown as any);
-      window.removeEventListener("keyup", onKeyUp as any);
-    };
-  }, [gameState]);
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+
+      // ⬇️ sin any, con tipos correctos
+      wrap.addEventListener("mousedown", onMouseDown, { passive: false });
+      wrap.addEventListener("mouseup", onMouseUp, { passive: false });
+      wrap.addEventListener("mouseleave", onMouseLeave, { passive: false });
+      wrap.addEventListener("touchstart", onTouchStart, { passive: false });
+      wrap.addEventListener("touchend", onTouchEnd, { passive: false });
+      wrap.addEventListener("touchcancel", onTouchCancel, { passive: false });
+      window.addEventListener("keydown", onKeyDown, { passive: false });
+      window.addEventListener("keyup", onKeyUp, { passive: false });
+
+      return () => {
+        wrap.removeEventListener("mousedown", onMouseDown);
+        wrap.removeEventListener("mouseup", onMouseUp);
+        wrap.removeEventListener("mouseleave", onMouseLeave);
+        wrap.removeEventListener("touchstart", onTouchStart);
+        wrap.removeEventListener("touchend", onTouchEnd);
+        wrap.removeEventListener("touchcancel", onTouchCancel);
+        window.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("keyup", onKeyUp);
+      };
+    }, [gameState]);
 
   // Restart / kill
   const restart = () => setGameState("ready");
