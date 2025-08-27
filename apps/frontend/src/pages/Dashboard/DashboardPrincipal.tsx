@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import TROFEO from "../../assets/images/Trofeo.svg";
 import { FiMenu, FiUser, FiSettings, FiLogOut, FiX } from "react-icons/fi";
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import { RiFlashlightLine } from "react-icons/ri";
@@ -9,6 +8,10 @@ import Logo from "../../assets/images/LogoBlanco.svg";
 import { useNavigate } from "react-router-dom";
 import Preview from "../../assets/images/Preview.png";
 import { useAuth } from '../../context/AuthContext'; // Importamos el hook
+import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
+import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv"; 
+
+
 
 // El tipo 'Semester' y la data mock de 'semesters' pueden seguir aquí por ahora
 type Semester = {
@@ -19,6 +22,10 @@ type Semester = {
   completed: number;
   color: "red-500" | "gray-500" | "green-500";
 };
+const RIVE_STATE_MACHINE = "State Machine 1";
+
+  
+
 
 const semesters: Semester[] = [
     { id: 1, title: "primer semestre", subtitle: "Ciclo Básico", total: 8, completed: 0, color: "red-500" },
@@ -61,6 +68,34 @@ const Dashboard = () => {
   const { user, isLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
+
+  const { RiveComponent, rive } = useRive({
+    src: TrofeoKunAnimado,          // El archivo .riv que importamos
+    stateMachines: RIVE_STATE_MACHINE, // <-- CAMBIA ESTO por el nombre de tu State Machine
+    autoplay: true,
+    layout: new Layout({         // Configuramos cómo se ajusta la animación
+        fit: Fit.Contain,
+        alignment: Alignment.TopCenter
+    })
+  });
+
+const isHoveringInput = useStateMachineInput(
+    rive,                   // La instancia de Rive
+    "State Machine 1",      // El nombre de la State Machine
+    "isHovering"            // El nombre del input
+  );
+
+  const handleMouseEnter = () => {
+    if (isHoveringInput) {
+      isHoveringInput.value = true;
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (isHoveringInput) {
+      isHoveringInput.value = false;
+    }
+  };
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -161,12 +196,13 @@ const Dashboard = () => {
         <div className="w-full grid grid-cols-1 md:grid-cols-[4.5fr_1fr] gap-6 items-start">
           {/* Bloque izquierdo: título, progreso, trofeo */}
           <div className="relative bg-white text-slate-950 p-6 rounded-xl shadow-md flex flex-col justify-between min-h-[250px]">
-            {/* Trofeo sobresaliente */}
-            <img
-              src={TROFEO}
-              alt="Trofeo"
-              className="absolute -top-25  right-0 w-40 sm:w-30 md:w-35 lg:w-52 z-10"
-            />
+            <div
+                onMouseEnter={handleMouseEnter}
+                onMouseLeave={handleMouseLeave}
+                className="absolute -top-50 right-0 w-56 sm:w-48 md:w-52 lg:w-100 h-100 z-10 drop-shadow-[5px_5px_5px_rgba(0,0,0,0.2))" // Ajusta la altura (h-40) si es necesario
+            >
+                <RiveComponent className="w-full h-full"/>
+            </div>
             <div>
               <p className="text-xl font-semibold">{user?.school ? user.school.split(" ")[0] : "Programa"}</p>
               <h3 className="text-3xl font-bold">{programTitle}</h3>

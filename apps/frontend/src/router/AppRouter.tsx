@@ -39,7 +39,7 @@ export default function AppRouter() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
         <Route path="/materia/:idMateria" element={<MateriaView />} />
-        <Route path="/DashboardAdmin" element={<DashboardAdmin />} />
+        <Route path="/dashboardAdmin" element={<DashboardAdmin />} />
         <Route path="/escuela/:idEscuela" element={<SchoolsAdmin />} />
         <Route path="/escuela/:idEscuela/programa/:idPrograma" element={<SubjectsAdmin />} />
         <Route path="/escuela/:idEscuela/programa/:idPrograma/materia/:idMateria" element={<StudentsAdmin />} 

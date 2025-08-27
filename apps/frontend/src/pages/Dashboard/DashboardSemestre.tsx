@@ -14,6 +14,8 @@ import { useAuth } from '../../context/AuthContext';
 import { getDashboardData } from '../../services/dashboardService';
 import type { Subject } from '../../types/entities';
 import { useAudio } from '../audio/useAudio';
+import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
+import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejito_animation_dashboard.riv"; 
 
 // --- Helpers  ---
 const generateSlug = (text: string) =>
@@ -31,6 +33,7 @@ type Semester = {
   subjects: Subject[];
   character: string;
 };
+const RIVE_STATE_MACHINE = "State Machine 1";
 
 // --- Componente ---
 const DashboardSemestre = () => {
@@ -41,6 +44,25 @@ const DashboardSemestre = () => {
   const [semesterData, setSemesterData] = useState<Semester | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const { play } = useAudio();
+
+  
+
+    const { RiveComponent, rive } = useRive({
+        src: AlejitoDashboard, // <-- Nuevo archivo .riv
+        stateMachines: RIVE_STATE_MACHINE, // <-- Mismo nombre de State Machine
+        autoplay: true,
+        // ... puedes mantener el mismo layout
+    });
+
+    const onClickInput = useStateMachineInput(
+        rive,
+        RIVE_STATE_MACHINE,
+        "OnClick" // <-- Nombre de tu input Trigger
+    );
+    const handleClick = () => {
+        // En lugar de cambiar un .value, los Triggers se "disparan" con .fire()
+        onClickInput?.fire();
+    };
 
 
   // el backend debería enviar este ID junto con los datos de la materia.
@@ -101,8 +123,10 @@ const DashboardSemestre = () => {
   const handleVideoClick = () => {
     play('ui.popup');
   };
+  
 
   return (
+    
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-6 md:p-10">
       {/* Sidebar */}
       {isMenuOpen && (
@@ -190,11 +214,13 @@ const DashboardSemestre = () => {
               <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: '50%' }} />
             </div>
           </div>
-          <img
-            src={semesterData.character}
-            alt="Guía"
-            className="absolute bottom-0 right-2 w-36 sm:w-20 md:w-24 lg:w-48 xl:right-10 z-10"
-          />
+          
+          <div
+                 onClick={handleClick}
+                className="absolute -top-35 right-0 w-56 sm:w-48 md:w-52 lg:w-75 h-75 z-0 drop-shadow-[5px_5px_5px_rgba(0,0,0,0.2)]"
+>
+    <RiveComponent className="w-full h-full"/>
+            </div>
         </div>
 
         <div className="flex justify-center items-center w-full">
