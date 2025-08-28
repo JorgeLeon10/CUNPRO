@@ -1,8 +1,8 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla3/OpcionMultipleV3.tsx
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import Personaje from '@/assets/images/Personaje2.svg';
 import IconRegistry from '@/components/Ui/IconRegistry';
+import Alejito from '@/components/Interactive/Chat';
 
 type Props = {
   contexto: string;
@@ -104,14 +104,11 @@ export default function OpcionMultipleV3({
         {/* Área del Chat con scroll estilizado */}
         <div className="flex-grow flex gap-5 overflow-y-auto p-10 custom-scrollbar">
           {/* Personaje Animado */}
-          <motion.div 
-            className="hidden md:flex flex-col justify-end"
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0, y: [0, -10, 0] }}
-            transition={{ duration: 1.5, y: { repeat: Infinity, duration: 5 } }}
-          >
-            <img src={Personaje} alt="Personaje" className="w-40 px-2 h-auto drop-shadow-2xl" />
-          </motion.div>
+          
+        {/* El componente Alejito ahora tiene un espacio definido para renderizarse */}
+        <div className="w-60 h-60 flex-shrink-0 relative z-50"> {/* <-- Contenedor con tamaño fijo y protección flexbox */}
+          <Alejito /> {/* <-- El componente ahora se adapta a este div */}
+        </div>
 
           {/* Burbujas de Chat */}
           <div className="flex-grow flex flex-col gap-5">
