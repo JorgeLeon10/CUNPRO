@@ -44,8 +44,7 @@ useEffect(() => {
         const clampedX = Math.max(0, Math.min(x, rect.width));
         const clampedY = Math.max(0, Math.min(y, rect.height));
           console.log(`Posición relativa calculada: x=${Math.round(x)}, y=${Math.round(y)}`);
-        const transformedPoint = rive.mapPointToArtboard({ x: clampedX, y:clampedY });
-        
+        const transformedPoint = rive.mapPointToArtboard({ x: clampedX, y:clampedY });       
         if (transformedPoint) {
           pupilLInput.value = transformedPoint;
           pupilRInput.value = transformedPoint;
