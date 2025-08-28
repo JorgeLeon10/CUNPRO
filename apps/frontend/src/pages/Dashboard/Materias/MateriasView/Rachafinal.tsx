@@ -15,7 +15,6 @@ import { GiLaurelCrown } from "react-icons/gi";
 
 const RachaFinal = () => {
   const navigate = useNavigate();
-
   const handleFinish = () => {
     navigate('/dashboard');
   };
@@ -41,10 +40,10 @@ const RachaFinal = () => {
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.45, type: 'spring' }}
-        className="relative z-10 w-full max-w-lg p-[2px] rounded-[20px] bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-cyan-400 shadow-[0_0_40px_rgba(56,189,248,0.25)]"
+        className="relative z-10 w-full max-w-2xl p-[2px] rounded-[20px] bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-cyan-400 shadow-[0_0_40px_rgba(56,189,248,0.25)]"
       >
         {/* Inner glass panel */}
-        <div className="relative rounded-[18px] bg-[#02013a]/80 backdrop-blur-md px-8 sm:px-12 py-10">
+        <div className="relative rounded-[18px] bg-[#02013a]/80 backdrop-blur-md px-10 sm:px-16 py-14 min-h-[500px]">
           {/* Halo suave */}
           <div className="pointer-events-none absolute -inset-1 rounded-[22px] bg-gradient-to-b from-white/5 to-transparent blur-xl opacity-40" />
 
@@ -56,7 +55,7 @@ const RachaFinal = () => {
             <h1 className="text-[clamp(1.8rem,3.5vw,2.4rem)] font-extrabold tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-teal-200 to-cyan-300 drop-shadow-[0_0_20px_rgba(34,211,238,0.25)]">
               ¡FELICITACIONES!
             </h1>
-            <p className="mt-2 text-white/80 text-[clamp(0.95rem,1.6vw,1.05rem)]">
+            <p className="mt-2 text-white/80 text-[clamp(0.95rem,1.6vw,1.05rem)] mb-10">
               Has completado todas las preguntas de esta racha.
             </p>
 
