@@ -106,12 +106,15 @@ export default function OpcionMultipleV3({
           {/* Personaje Animado */}
           
         {/* El componente Alejito ahora tiene un espacio definido para renderizarse */}
-        <div className="w-60 h-60 flex-shrink-0 relative z-50"> {/* <-- Contenedor con tamaño fijo y protección flexbox */}
-          <Alejito /> {/* <-- El componente ahora se adapta a este div */}
-        </div>
+        <div className="w-60 h-60 flex-shrink-0"> {/* <-- Puedes cambiar w-96 h-96 al tamaño que quieras */}
+            <Alejito />
+          </div>
+        
+
+        
 
           {/* Burbujas de Chat */}
-          <div className="flex-grow flex flex-col gap-5">
+          <div className="flex-grow flex flex-col gap-5 ">
             <AnimatePresence>
               {chatMessages.map((msg, index) => (
                 <ChatBubble key={index} text={msg.text} from={msg.from} />
@@ -176,7 +179,7 @@ export default function OpcionMultipleV3({
                 exit={{ opacity: 0, scale: 0.9 }}
                 className="flex items-center justify-between gap-4 h-24"
               >
-                <motion.button whileTap={{scale: 0.9}} onClick={handlePrevOption} className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-colors">
+                <motion.button whileTap={{scale: 0.9}} onClick={handlePrevOption} className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-aleji">
                   <IconRegistry name="FaChevronLeft" className="text-2xl" />
                 </motion.button>
                 
