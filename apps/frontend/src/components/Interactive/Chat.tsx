@@ -1,87 +1,80 @@
 // src/components/PersonajeInteractivo.tsx
-
 import { useEffect, useRef } from 'react';
-import { useRive, Layout, useStateMachineInput, Fit, Alignment} from '@rive-app/react-canvas';
-import Alejito from '@/assets/Rive/RiveTransversal/03_alejito_animation_chat.riv'; // <-- ¡IMPORTANTE: Usa la ruta a tu nuevo archivo .riv!
+import { useRive, Layout, useStateMachineInput, Fit, Alignment } from '@rive-app/react-canvas';
+import Alejito from '@/assets/Rive/RiveTransversal/03_alejito_animation_chat.riv';
 
-const STATE_MACHINE_NAME = "State Machine 1";
+const SM = 'State Machine 1';
 
 export default function PersonajeInteractivo() {
   const { RiveComponent, rive } = useRive({
     src: Alejito,
-    stateMachines: STATE_MACHINE_NAME,
+    stateMachines: SM,
     autoplay: true,
-    layout: new Layout({         // Configuramos cómo se ajusta la animación
-            fit: Fit.Contain,
-            alignment: Alignment.Center
-        }) // Centra el Artboard dentro del canvas.
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  // --- Inputs de la State Machine ---
-  const hoverInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'HoverOverFace');
-  const unHoverInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'UnHoverOverFace');
-  const pupilLInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'L Pupil Follower');
-  const pupilRInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'R Pupil Follower');
+  const hover = useStateMachineInput(rive, SM, 'HoverOverFace');
+  const unHover = useStateMachineInput(rive, SM, 'UnHoverOverFace');
+  const left = useStateMachineInput(rive, SM, 'L Pupil Follower');
+  const right = useStateMachineInput(rive, SM, 'R Pupil Follower');
 
-  const componentRef = useRef<HTMLDivElement | null>(null);
-  const isHoveringRef = useRef(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const raf = useRef<number | null>(null);
 
-  // --- Lógica de Interacción ---
+  useEffect(() => {
+    if (!rive || !hostRef.current || !left || !right) return;
 
-useEffect(() => {
-    // Esta función se ejecutará cada vez que el mouse se mueva en CUALQUIER parte de la página
-    const handleGlobalMouseMove = (event: MouseEvent) => {
-      console.log('--- El mouse se movió en la ventana ---');
-      if (!rive || !componentRef.current) return;
-
-      const rect = componentRef.current.getBoundingClientRect();
-
-      // --- Lógica de seguimiento de pupilas (SIEMPRE se ejecuta) ---
-      if (pupilLInput && pupilRInput) {
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-
-        const clampedX = Math.max(0, Math.min(x, rect.width));
-        const clampedY = Math.max(0, Math.min(y, rect.height));
-          console.log(`Posición relativa calculada: x=${Math.round(x)}, y=${Math.round(y)}`);
-        const transformedPoint = rive.mapPointToArtboard({ x: clampedX, y:clampedY });       
-        if (transformedPoint) {
-          pupilLInput.value = transformedPoint;
-          pupilRInput.value = transformedPoint;
-        }
+    // Activa hover global en cuanto el usuario entra
+    const onEnter = () => {
+      if (hover && unHover) {
+        hover.value = true;
+        unHover.value = false;
       }
-
-      // --- Lógica para detectar el hover ---
-      if (hoverInput && unHoverInput) {
-        const isCurrentlyHovering =
-          event.clientX >= rect.left &&
-          event.clientX <= rect.right &&
-          event.clientY >= rect.top &&
-          event.clientY <= rect.bottom;
-
-        if (isCurrentlyHovering && !isHoveringRef.current) {
-          isHoveringRef.current = true;
-          hoverInput.value = true;
-          unHoverInput.value = false;
-        }
-        else if (!isCurrentlyHovering && isHoveringRef.current) {
-          isHoveringRef.current = false;
-          hoverInput.value = false;
-          unHoverInput.value = true;
-        }
+    };
+    const onLeave = () => {
+      if (hover && unHover) {
+        hover.value = false;
+        unHover.value = true;
       }
     };
 
-    window.addEventListener('mousemove', handleGlobalMouseMove);
+    const onMove = (e: PointerEvent) => {
+      // Tomamos un área "virtual" = el tamaño del canvas visible
+      const rect = hostRef.current!.getBoundingClientRect();
+
+      // Normalizamos en toda la ventana 0..1
+      const nx = e.clientX / window.innerWidth;
+      const ny = e.clientY / window.innerHeight;
+
+      // Lo reescalamos a coords locales del canvas
+      const local = { x: nx * rect.width, y: ny * rect.height };
+
+      // Proyectamos al artboard
+      const pt = rive.mapPointToArtboard(local);
+      if (!pt) return;
+
+      if (raf.current) cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(() => {
+        (left as any).value = pt;
+        (right as any).value = pt;
+      });
+    };
+
+    window.addEventListener('pointerenter', onEnter);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('mouseleave', onLeave);
 
     return () => {
-      window.removeEventListener('mousemove', handleGlobalMouseMove);
+      window.removeEventListener('pointerenter', onEnter);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('mouseleave', onLeave);
+      if (raf.current) cancelAnimationFrame(raf.current);
     };
-  }, [rive, hoverInput, unHoverInput, pupilLInput, pupilRInput]);
+  }, [rive, hover, unHover, left, right]);
 
   return (
-    <div ref={componentRef} className="w-full h-full">
+    <div ref={hostRef} className="w-full h-full">
       <RiveComponent />
     </div>
   );
-} // 
+}

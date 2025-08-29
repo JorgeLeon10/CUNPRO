@@ -9,15 +9,24 @@ import { useAudio } from '../audio/useAudio';
 import { loginUser } from '../../services/authService';
 import { useAuth } from '../../context/AuthContext';
 
+// 🔧 Signup desactivado por defecto 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ENABLE_SIGNUP = (import.meta as any)?.env?.VITE_ENABLE_SIGNUP === 'true';
 
-const ALLOWED_EMAILS = ['ana.admin@cun.edu.co']; // 🔒 Gate temporal
-const API_BASE = 'http://localhost:3000/api';
+const ALLOWED_EMAILS = ['ana.admin@cun.edu.co']; // 🔒 Gate temporal (flujo normal)
 
 const Login: React.FC = () => {
-  const {login} = useAuth ();
-  const [currentState, setCurrentState] = useState<'login' | 'signup'>('login');
+  const { login } = useAuth();
+  const [currentState] = useState<'login' | 'signup'>('login');
+
   const [ambientOn, setAmbientOn] = useState(true);
   const [loading, setLoading] = useState(false);
+
+  // ▶️ Panel interno de acceso administrativo
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+
   const navigate = useNavigate();
   const { enabled, toggleEnabled, play, stop, volumes, setVolume } = useAudio();
 
@@ -31,7 +40,7 @@ const Login: React.FC = () => {
     initVolDone.current = true;
   }, [enabled, volumes.master, volumes.ambient, setVolume]);
 
-  // 2) Controla el ambiente SOLO con el toggle (sin dependencias de volumes)
+  // 2) Controla el ambiente SOLO con el toggle
   useEffect(() => {
     if (!enabled) return;
     if (ambientOn) {
@@ -41,55 +50,48 @@ const Login: React.FC = () => {
     }
   }, [enabled, ambientOn, play, stop]);
 
-  // 3) Apaga el ambiente al desmontar la pantalla (no en cada toggle)
+  // 3) Apaga el ambiente al desmontar
   useEffect(() => {
     return () => {
       stop('ambient.2', { fadeOutMs: 300 });
     };
   }, [stop]);
 
-const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
-  event.preventDefault();
-  if (loading) return;
-  play('ui.continue');
+  // 🟦 Flujo normal: valida email permitido y va a /register
+  const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (loading) return;
+    play('ui.continue');
 
-  const email = (event.currentTarget.elements.namedItem('email') as HTMLInputElement)?.value?.trim().toLowerCase();
-  const password = (event.currentTarget.elements.namedItem('password') as HTMLInputElement)?.value;
-  
-  if (!ALLOWED_EMAILS.includes(email)) {
-    alert('Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co');
-    return;
-  }
+    const email = (event.currentTarget.elements.namedItem('email') as HTMLInputElement)?.value?.trim().toLowerCase();
+    const password = (event.currentTarget.elements.namedItem('password') as HTMLInputElement)?.value;
 
-  try {
-    setLoading(true);
-    const response = await loginUser(email, password);
-    login(response.data.user);
-    navigate('/register');
-
-  } catch (err) {
-    console.error(err);
-    
-    // ✅ FIX #2: Verificamos el tipo del error
-    if (err instanceof Error) {
-      alert(err.message);
-    } else {
-      alert('Ocurrió un error inesperado.');
-    }
-
-  } finally {
-    setLoading(false);
-  }
-};
-///
-  const handleToggleMode = (mode: 'login' | 'signup') => {
-    // (Opcional) Bloquear signup por ahora
-    if (mode === 'signup') {
-      alert('El registro estará disponible más adelante.');
+    if (!ALLOWED_EMAILS.includes(email)) {
+      alert('Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co');
       return;
     }
-    play('misc.transition1');
-    setCurrentState(mode);
+
+    try {
+      setLoading(true);
+      const response = await loginUser(email, password);
+      login(response.data.user);
+      navigate('/register');
+    } catch (err) {
+      console.error(err);
+      if (err instanceof Error) {
+        alert(err.message);
+      } else {
+        alert('Ocurrió un error inesperado.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 🟣 Acceso administrativo: libre, solo navegar
+  const handleAdminGo = () => {
+    play('ui.continue');
+    navigate('/admin/dashboard');
   };
 
   return (
@@ -133,8 +135,8 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
           </h2>
 
           <form onSubmit={onSubmitHandler} className="w-full flex flex-col gap-6">
-            {/* Bloque signup desactivado temporalmente */}
-            {false && currentState === 'signup' && (
+            {/* Bloque signup (oculto por defecto, sin warning) */}
+            {ENABLE_SIGNUP && currentState === 'signup' && (
               <div>
                 <label className="text-indigo-900 font-medium text-lg">Nombre completo</label>
                 <div className="relative mt-1">
@@ -155,7 +157,7 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
                 <FaEnvelope className="absolute left-3 top-3 text-violet-500" />
                 <input
                   type="email"
-                  name="email" // ← necesario para leer en onSubmitHandler
+                  name="email"
                   placeholder="tu@cun.edu.co"
                   required
                   className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -169,7 +171,7 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
                 <FaLock className="absolute left-3 top-3 text-indigo-500" />
                 <input
                   type="password"
-                  name="password" // ← necesario para leer en onSubmitHandler
+                  name="password"
                   placeholder="Ingresa tu contraseña"
                   required
                   className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -177,13 +179,26 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
               </div>
             </div>
 
-            <div className="flex flex-col items-center w-full gap-4 mt-4">
+            <div className="flex flex-col items-center w-full gap-3 mt-4">
+              {/* Enlaces tipo texto */}
               {currentState === 'login' && (
-                <p className="text-indigo-900 text-sm hover:underline cursor-pointer">
-                  ¿Olvidaste tu contraseña?
-                </p>
+                <div className="flex flex-col items-center gap-2">
+                  <p className="text-indigo-900 text-sm hover:underline cursor-pointer">
+                    ¿Olvidaste tu contraseña?
+                  </p>
+
+                  {/* Enlace que abre el panel interno de admin */}
+                  <p
+                    onClick={() => { setShowAdmin(true); play('ui.hover'); }}
+                    className="text-indigo-900 text-sm hover:underline cursor-pointer"
+                    title="Abrir acceso administrativo"
+                  >
+                    Ingreso administrativo
+                  </p>
+                </div>
               )}
 
+              {/* Botón principal (igual que antes) */}
               <button
                 type="submit"
                 disabled={loading}
@@ -193,30 +208,6 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
                 {loading ? 'Validando...' : (currentState === 'login' ? 'Ingresar' : 'Registrarse')}
               </button>
             </div>
-
-            <div className="mt-6 text-center text-sm text-indigo-900">
-              {currentState === 'login' ? (
-                <>
-                  ¿No tienes cuenta?{' '}
-                  <span
-                    className="font-semibold underline cursor-pointer"
-                    onClick={() => handleToggleMode('signup')}
-                  >
-                    Crear cuenta
-                  </span>
-                </>
-              ) : (
-                <>
-                  ¿Ya tienes una cuenta?{' '}
-                  <span
-                    className="font-semibold underline cursor-pointer"
-                    onClick={() => handleToggleMode('login')}
-                  >
-                    Iniciar sesión
-                  </span>
-                </>
-              )}
-            </div>
           </form>
         </div>
 
@@ -224,6 +215,68 @@ const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
         <div className="hidden md:flex top-200 w-1/2 bg-indigo-900 rounded-r-3xl items-center justify-center">
           <Lottie animationData={LoginAnimation} loop autoplay style={{ width: '1200px', height: '1200px' }} />
         </div>
+
+        {/* Overlay interno del panel administrativo */}
+        <div
+          className={`absolute inset-0 flex items-center justify-center transition ${showAdmin ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} bg-black/40`}
+        >
+          <div className="w-[90%] max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h3 className="text-2xl font-bold text-indigo-900 mb-1">Acceso administrativo</h3>
+            <p className="text-sm text-indigo-900/80 mb-6">Ingresa tus credenciales para continuar.</p>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-indigo-900 font-medium text-sm">Correo</label>
+                <div className="relative mt-1">
+                  <FaEnvelope className="absolute left-3 top-3 text-violet-500" />
+                  <input
+                    type="email"
+                    value={adminEmail}
+                    onChange={(e) => setAdminEmail(e.target.value)}
+                    placeholder="admin@cun.edu.co"
+                    className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-indigo-900 font-medium text-sm">Clave</label>
+                <div className="relative mt-1">
+                  <FaLock className="absolute left-3 top-3 text-indigo-500" />
+                  <input
+                    type="password"
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Contraseña administrativa"
+                    className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setShowAdmin(false); play('ui.hover'); }}
+                  className="text-indigo-900 text-sm hover:underline"
+                  title="Cerrar"
+                >
+                  Volver
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleAdminGo}
+                  onMouseEnter={() => play('ui.hover')}
+                  className="px-4 py-2 rounded-lg bg-indigo-700 text-white hover:opacity-90 transition"
+                  title="Ingresar al panel administrativo"
+                >
+                  Ingresar a panel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Fin overlay */}
       </div>
     </div>
   );

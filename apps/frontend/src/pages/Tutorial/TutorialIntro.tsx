@@ -1,47 +1,63 @@
 // src/pages/tutorial/TutorialIntro.tsx
+
+// Importaciones de React y bibliotecas de terceros
 import React, { useCallback, useEffect, useState } from 'react';
+// Importa `Lottie` para reproducir animaciones.
 import Lottie from 'lottie-react';
+// Importa `motion` y `AnimatePresence` de Framer Motion para animaciones.
 import { motion, AnimatePresence } from 'framer-motion';
+// Importa el hook `useNavigate` de React Router para la navegación.
 import { useNavigate } from 'react-router-dom';
 
 
-// Importaciones para la nueva UI
+// Importaciones para Rive
 import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import IconRegistry from '@/components/Ui/IconRegistry'; // Lo usaremos para los íconos de los botones
+// Importa el registro de íconos para los botones.
+import IconRegistry from '@/components/Ui/IconRegistry'; 
 
 // Importaciones de Lottie y Audio
 import TutorialCursor from '../../assets/Animations/TutorialCursor.json';
 import TutorialLista from '../../assets/Animations/TutorialLista.json';
 import TutorialReloj from '../../assets/Animations/TutorialReloj.json';
+// Importa el hook de audio personalizado.
 import { useAudio } from '../audio/useAudio';
 
-// El tipo de opción para el tutorial
+// --- DEFINICIÓN DE TIPOS ---
+// Define la estructura para una opción del tutorial.
 type OpcionTutorial = {
   id: string;
   label: string;
-  icon: string; // Usaremos el nombre del ícono para el IconRegistry
+  icon: string; // Nombre del ícono para el `IconRegistry`.
 };
 
+// --- DATOS SIMULADOS ---
+// Array de objetos `OpcionTutorial` que representan las etapas del circuito económico.
 const opcionesTutorial: OpcionTutorial[] = [
   { id: 'produccion', label: 'Producción', icon: 'MdPrecisionManufacturing' },
   { id: 'distribucion', label: 'Distribución', icon: 'FaTruck' },
   { id: 'consumo', label: 'Consumo', icon: 'FaShoppingCart' },
 ];
 
+// --- COMPONENTE PRINCIPAL ---
 const TutorialIntro: React.FC = () => {
   const navigate = useNavigate();
   const { play } = useAudio();
 
-  // --- Estados de la Lógica de la Pregunta ---
+  // --- Estados de la Lógica de la Pregunta (Drag & Drop) ---
+  // Estado para los elementos soltados en la zona de destino.
   const [droppedItems, setDroppedItems] = useState<(OpcionTutorial | null)[]>(() => Array(opcionesTutorial.length).fill(null));
+  // Estado para el ID del elemento que se está arrastrando.
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
   // --- Estados de la Lógica del Tutorial ---
+  // Estado para el paso actual del tutorial.
   const [tutorialStep, setTutorialStep] = useState<number>(0);
+  // Estado para detectar si el dispositivo es móvil.
   const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth < 768);
 
   // --- Lógica de Rive ---
+  // Inicializa el componente Rive para la barra de tiempo.
   const { RiveComponent } = useRive({
     src: barraTiempoRiv,
     stateMachines: 'State Machine 1',
@@ -49,6 +65,7 @@ const TutorialIntro: React.FC = () => {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
+  // Efecto para manejar el cambio de tamaño de la ventana y actualizar `isMobile`.
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', onResize);
@@ -67,17 +84,22 @@ const TutorialIntro: React.FC = () => {
   const highlightId = currentStep?.highlightId ?? undefined;
 
   // --- Lógica de Drag & Drop (adaptada de Interactiva.tsx) ---
+  // Memoiza una función para verificar si un ítem ya está en la zona de destino.
   const isInDropzone = useCallback((id: string) => droppedItems.some((i) => i?.id === id), [droppedItems]);
 
+  // Handler para el inicio del arrastre.
   const handleDragStart = (e: React.DragEvent<HTMLElement>, itemId: string) => {
     e.dataTransfer.setData("item", itemId);
     setDraggedItemId(itemId);
     play('feedback.select');
   };
 
+  // Handler para el final del arrastre.
   const handleDragEnd = () => setDraggedItemId(null);
+  // Handler para evitar el comportamiento por defecto del navegador.
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault();
 
+  // Handler para soltar un ítem.
   const handleDrop = (slotIndex: number, e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     const itemId = e.dataTransfer.getData("item");
@@ -86,9 +108,11 @@ const TutorialIntro: React.FC = () => {
     if (!itemData) return;
     const newDroppedItems = [...droppedItems];
     const oldIndex = newDroppedItems.findIndex((d) => d?.id === itemId);
+    // Si el ítem ya estaba en la zona de destino, lo intercambia.
     if (oldIndex > -1) {
       [newDroppedItems[oldIndex], newDroppedItems[slotIndex]] = [newDroppedItems[slotIndex], newDroppedItems[oldIndex]];
     } else {
+      // Si no, lo coloca en el nuevo slot.
       newDroppedItems[slotIndex] = itemData;
     }
     setDroppedItems(newDroppedItems);
@@ -96,18 +120,22 @@ const TutorialIntro: React.FC = () => {
     play('feedback.drop');
   };
 
+  // Handler para remover un ítem de la zona de destino.
   const handleRemove = (itemIdToRemove: string) => {
     setDroppedItems((prev) => prev.map((item) => (item?.id === itemIdToRemove ? null : item)));
     play('ui.popup');
   };
   
+  // Función para calcular la posición de la ventana del tutorial.
   const getStepPosition = () => {
     const step = tutorialSteps[tutorialStep];
     const el = step.highlightId ? document.getElementById(step.highlightId) : null;
     const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
 
+    // Si no hay un elemento a resaltar, se usa el offset directo.
     if (!el) return { top: offset?.top ?? 100, left: offset?.left ?? 100 };
     
+    // Si hay un elemento, se calcula la posición relativa a este.
     const rect = el.getBoundingClientRect();
     return {
       top: rect.top + window.scrollY + (offset?.top ?? -180),
@@ -115,18 +143,21 @@ const TutorialIntro: React.FC = () => {
     };
   };
 
+  // Handler para el botón "Continuar".
   const handleStart = () => {
     play('ui.continue');
-    navigate('/tutorialpreg2'); // O a la ruta que corresponda
+    navigate('/tutorialpreg2'); // Navega a la siguiente pregunta del tutorial.
   };
 
+  // Renderizado del componente.
   return (
     <div className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f]">
-      {/* Capa que deshabilita la interacción durante el tutorial */}
+      {/* Capa que deshabilita la interacción durante el tutorial. */}
       <div className={tutorialStep < tutorialSteps.length ? 'absolute inset-0 z-30' : 'pointer-events-none'} />
 
       {/* UI de la Pregunta Interactiva (el nuevo diseño) */}
       <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
+        {/* Sección de Título y Barra de Tiempo */}
         <div id="barra-tiempo-tutorial" className="w-full text-center mb-8">
           <h1 className="text-2xl md:text-3xl font-bold leading-tight">Tutorial Interactivo</h1>
           <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">Aprende a resolver esta pregunta</p>
@@ -135,6 +166,7 @@ const TutorialIntro: React.FC = () => {
           </div>
         </div>
 
+        {/* Zona de Slots para arrastrar y soltar */}
         <div id="zona-slots-tutorial" className="flex flex-col md:flex-row items-center justify-center gap-0 mb-12">
           {Array.from({ length: opcionesTutorial.length }).map((_, idx) => {
             const item = droppedItems[idx];
@@ -162,12 +194,14 @@ const TutorialIntro: React.FC = () => {
                     </div>
                   )}
                 </div>
+                {/* Divisor entre slots */}
                 {idx < opcionesTutorial.length - 1 && <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />}
               </React.Fragment>
             );
           })}
         </div>
 
+        {/* Paleta de Opciones para arrastrar */}
         <div id="paleta-opciones-tutorial" className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
           <p className="text-center text-white/80 mb-4 font-semibold">Arrastra los conceptos a la secuencia</p>
           <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
@@ -204,8 +238,10 @@ const TutorialIntro: React.FC = () => {
       {/* Lógica del Overlay y Pop-up del Tutorial */}
       {tutorialStep < tutorialSteps.length && (
         <>
+          {/* Overlay oscuro para enfocar la atención. */}
           <div className="fixed inset-0 bg-black/50 z-40" />
           <AnimatePresence>
+            {/* Resalta el elemento actual del tutorial. */}
             {highlightId && (
               <motion.div
                 key={`${highlightId}-${tutorialStep}`}
@@ -225,6 +261,7 @@ const TutorialIntro: React.FC = () => {
             )}
           </AnimatePresence>
           <AnimatePresence mode="wait">
+            {/* Ventana del paso del tutorial. */}
             <motion.div
               key={tutorialStep}
               initial={{ opacity: 0, scale: 0.9 }}

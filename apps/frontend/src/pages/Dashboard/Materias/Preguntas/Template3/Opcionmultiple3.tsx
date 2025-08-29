@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import IconRegistry from '@/components/Ui/IconRegistry';
-import Alejito from '@/components/Interactive/Chat';
+import PersonajeInteractivo from '@/components/Interactive/Chat';
 
 type Props = {
   contexto: string;
@@ -107,7 +107,7 @@ export default function OpcionMultipleV3({
           
         {/* El componente Alejito ahora tiene un espacio definido para renderizarse */}
         <div className="w-60 h-60 flex-shrink-0 relative z-50"> {/* <-- Contenedor con tamaño fijo y protección flexbox */}
-          <Alejito /> {/* <-- El componente ahora se adapta a este div */}
+          <PersonajeInteractivo />
         </div>
 
           {/* Burbujas de Chat */}

@@ -1,16 +1,28 @@
+// src/pages/Dashboard/Dashboard.tsx
+
+// Importaciones de React y bibliotecas de terceros
 import React, { useEffect, useState } from 'react';
+// Importa el ícono `FiMenu` de React Icons.
 import { FiMenu } from 'react-icons/fi';
+// Importa `Lottie` para reproducir animaciones en formato Lottie JSON.
 import Lottie from 'lottie-react';
+// Importa una imagen local.
 import TROFEO from '../../assets/images/Trofeo.svg';
+// Importa `motion` y `AnimatePresence` para animaciones con Framer Motion.
 import { motion, AnimatePresence } from 'framer-motion';
+// Importa el hook `useNavigate` de React Router para la navegación.
 import { useNavigate } from 'react-router-dom';
+// Importa las animaciones Lottie JSON.
 import Animation_FelizUno from '../../assets/Animations/19_KUN_Animation_FelizUno.json';
 import Animation_Beso from '../../assets/Animations/12_KUN_Animation_Beso.json';
 import Animation_Fallo from '../../assets/Animations/11_KUN_Animation_Fallo.json';
 import Animation_FelizDos from '../../assets/Animations/20_KUN_Animation_FelizDos.json';
 import Animation_Gafas from '../../assets/Animations/10_KUN_Animation_Gafas.json';
+// Importa el hook de audio personalizado.
 import { useAudio } from '../audio/useAudio';
 
+// --- DEFINICIÓN DE TIPOS ---
+// Define la estructura de datos para un semestre.
 type Semester = {
   title: string;
   subtitle: string;
@@ -19,6 +31,8 @@ type Semester = {
   color: 'red-500' | 'gray-500' | 'green-500';
 };
 
+// --- DATOS SIMULADOS ---
+// Array de objetos `Semester` que representan los semestres de una carrera.
 const semesters: Semester[] = [
   { title: 'primer semestre', subtitle: 'Ciclo Básico', total: 8, completed: 0, color: 'red-500' },
   { title: 'segundo semestre', subtitle: 'Núcleo de programación y software', total: 8, completed: 0, color: 'gray-500' },
@@ -30,8 +44,11 @@ const semesters: Semester[] = [
   { title: 'octavo semestre', subtitle: 'Formación complementaria y humanística', total: 5, completed: 0, color: 'red-500' },
 ];
 
+// --- COMPONENTES REUTILIZABLES ---
+// Componente para la barra de progreso.
 const ProgressBar = ({ completed, total, color }: { completed: number; total: number; color: Semester['color'] }) => {
   const percentage = (completed / total) * 100;
+  // Mapeo de colores para las clases de Tailwind CSS.
   const bgColors: Record<Semester['color'], string> = {
     'red-500': 'bg-red-500',
     'gray-500': 'bg-gray-500',
@@ -39,11 +56,13 @@ const ProgressBar = ({ completed, total, color }: { completed: number; total: nu
   };
   return (
     <div className="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
+      {/* Barra de progreso animada */}
       <div className={`h-full ${bgColors[color]} transition-all duration-500`} style={{ width: `${percentage}%` }} />
     </div>
   );
 };
 
+// Componente para una tarjeta de semestre.
 const SemesterCard = ({ semester }: { semester: Semester }) => (
   <div className="bg-white rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:scale-[1.02] transition-all">
     <div>
@@ -57,19 +76,27 @@ const SemesterCard = ({ semester }: { semester: Semester }) => (
   </div>
 );
 
+// --- COMPONENTE PRINCIPAL ---
 const Dashboard = () => {
+  // Hook de audio para reproducir sonidos.
   const { play } = useAudio();
+  // Estado para el seguimiento del paso del tutorial.
   const [tutorialStep, setTutorialStep] = useState(0);
+  // Estado para detectar si el dispositivo es móvil.
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+  // Estado para mostrar el mensaje final del tutorial.
   const [showFinalMessage, setShowFinalMessage] = useState(false);
+  // Hook de navegación.
   const navigate = useNavigate();
 
+  // Efecto para manejar el cambio de tamaño de la ventana y actualizar `isMobile`.
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Definición de los pasos del tutorial.
   const tutorialSteps = [
     { id: 0, text: '¡Hola! Este es tu panel principal. Vamos a hacer un recorrido.', highlightId: null, animation: Animation_FelizUno, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 200, left: 0 } } },
     { id: 1, text: 'Aquí ves tu perfil y tu escuela actual.', highlightId: 'header-perfil', animation: Animation_Beso, offset: { desktop: { top: 100, left: 0 }, mobile: { top: 100, left: 0 } } },
@@ -81,14 +108,19 @@ const Dashboard = () => {
   const currentStep = tutorialSteps[tutorialStep];
   const highlightId = currentStep?.highlightId;
 
+  // Función para calcular la posición de la ventana del tutorial.
   const getStepPosition = () => {
     const step = tutorialSteps[tutorialStep];
+    // Obtiene el elemento a resaltar por su ID.
     const highlightEl = document.getElementById(step.highlightId ?? '');
+    // Obtiene los offsets según el tipo de dispositivo.
     const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
 
+    // Si no hay un elemento a resaltar, se centra la ventana del tutorial.
     if (!highlightEl && step.highlightId === null) {
       return { top: offset?.top ?? 100, left: window.innerWidth / 2 - 160 };
     }
+    // Si hay un elemento, se calcula la posición relativa a este.
     if (highlightEl) {
       const rect = highlightEl.getBoundingClientRect();
       return {
@@ -96,13 +128,16 @@ const Dashboard = () => {
         left: rect.left + window.scrollX + rect.width / 2 - 160 + (offset?.left ?? 0),
       };
     }
+    // Posición por defecto si falla el cálculo.
     return { top: 100, left: 100 };
   };
 
+  // Handler para el botón de "Ir al menú principal".
   const handleStart = () => {
-    navigate('/dashboard');
+    navigate('/dashboard'); // Navega a la ruta del dashboard principal.
   };
 
+  // Renderizado del componente.
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10 relative">
       {/* Header */}
@@ -150,12 +185,13 @@ const Dashboard = () => {
       </div>
 
       {/* Botón Finalizar */}
+      {/* Se muestra solo si todos los pasos del tutorial han sido completados y no se ha mostrado el mensaje final. */}
       {tutorialStep >= tutorialSteps.length && !showFinalMessage && (
         <div className="flex justify-center mt-10">
           <button
             onMouseDown={() => play('ui.click', { volume: 1 })}
             onClick={() => {
-              
+              // Al hacer clic, se muestra el mensaje final.
               setShowFinalMessage(true);
             }}
             className="bg-green-600 hover:bg-green-700 text-white px-10 py-3 rounded-md text-xl font-semibold transition shadow"
@@ -166,6 +202,7 @@ const Dashboard = () => {
       )}
 
       {/* Mensaje final */}
+      {/* Se muestra solo si `showFinalMessage` es verdadero. */}
       {showFinalMessage && (
         <div className="fixed inset-0 bg-[#112233c4] z-50 flex items-center justify-center">
           <motion.div
@@ -189,11 +226,14 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Overlay y pasos */}
+      {/* Overlay y pasos del tutorial */}
+      {/* Se muestran solo si el tutorial aún no ha terminado. */}
       {tutorialStep < tutorialSteps.length && (
         <>
+          {/* Overlay oscuro para enfocar la atención. */}
           <div className="fixed inset-0 bg-[#00000033] z-40" />
           <AnimatePresence>
+            {/* Resalta el elemento actual del tutorial. */}
             {highlightId && (
               <motion.div
                 key={highlightId + tutorialStep}
@@ -215,6 +255,7 @@ const Dashboard = () => {
           </AnimatePresence>
 
           <AnimatePresence mode="wait">
+            {/* Ventana del paso del tutorial. */}
             <motion.div
               key={tutorialStep}
               initial={{ opacity: 0, scale: 0.9, y: 30 }}

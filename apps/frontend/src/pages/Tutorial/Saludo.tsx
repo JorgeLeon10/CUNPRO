@@ -1,22 +1,36 @@
 // src/pages/WelcomeScreen.tsx
+
+// Importaciones de React y bibliotecas de terceros
 import React, { useEffect } from 'react';
+// Importa `Lottie` para reproducir la animación de saludo.
 import Lottie from 'lottie-react';
+// Importa la animación y la imagen del logo.
 import SaludoAnimation from '../../assets/Animations/Saludo.json';
 import CUNLogo from '../../assets/images/logoblanco.svg';
+// Importa `useNavigate` de React Router para la navegación.
 import { useNavigate } from 'react-router-dom';
+// Importa los hooks de audio y autenticación.
 import { useAudio } from '../audio/useAudio';
 import { useAuth } from '../../context/AuthContext';
+// Importa `motion` de Framer Motion para animaciones.
 import { motion } from 'framer-motion';
 
+// --- COMPONENTE PRINCIPAL ---
 const WelcomeScreen = () => {
+  // Inicializa el hook de navegación.
   const navigate = useNavigate();
+  // Obtiene el usuario del contexto de autenticación.
   const { user } = useAuth();
+  // Inicializa el hook de audio.
   const { play } = useAudio();
 
+  // Efecto que se ejecuta al montar el componente.
+  // Revisa el almacenamiento local para un registro previo.
   useEffect(() => {
     const stored = localStorage.getItem('cun_registration');
     if (stored) {
       try {
+        // Intenta analizar el JSON para verificar su validez.
         JSON.parse(stored);
       } catch (error) {
         console.error('Error leyendo el registro:', error);
@@ -24,21 +38,29 @@ const WelcomeScreen = () => {
     }
   }, []);
 
+  // Función para manejar el clic en el botón "Continuar".
   const handleStart = () => {
+    // Reproduce un sonido.
     play('ui.continue');
+    // Navega a la ruta del tutorial.
     navigate('/tutorial');
   };
   
+  // Función para manejar el clic en el botón "Saltar Tutorial".
   const handleSkip = () => {
+    // Reproduce un sonido.
     play('ui.click');
+    // Navega a la ruta del dashboard.
     navigate('/dashboard');
   };
     
+  // Obtiene el nombre del usuario o usa 'Estudiante' como valor por defecto.
   const userName = user?.name || 'Estudiante';
 
+  // Renderizado del componente.
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white flex flex-col justify-center items-center p-6 relative overflow-hidden">
-      {/* Elementos decorativos*/}
+      {/* Elementos decorativos (círculos difuminados) */}
       <div className="absolute top-0 left-90 w-72 h-72 bg-indigo-500 rounded-full filter blur-3xl opacity-40 animate-blob animate-pulse"></div>
       <div className="absolute top-30 right-30 w-72 h-72 bg-orange-500 rounded-full filter blur-3xl opacity-40 animate-blob animation-delay-1000 animate-pulse"></div>
       <div className="absolute bottom-20 left-10 w-72 h-72 bg-green-500 rounded-full filter blur-3xl opacity-40 animate-blob animation-delay-2000 animate-pulse"></div>
@@ -48,6 +70,7 @@ const WelcomeScreen = () => {
         src={CUNLogo} 
         alt="Logo CUN" 
         className="absolute top-8 left-8 w-24 sm:w-32 z-20"
+        // Animaciones de Framer Motion para la entrada del logo.
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
