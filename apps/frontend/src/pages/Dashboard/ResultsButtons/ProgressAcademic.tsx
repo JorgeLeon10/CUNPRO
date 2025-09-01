@@ -13,8 +13,8 @@ import type { Settings } from "react-slick";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import { useNavigate } from "react-router-dom";
 
-import Logo from "../../assets/images/LogoBlanco.svg";
-import TrophyImage from "../../assets/images/copaprogresoacademico.svg";
+import Logo from '@/assets/images/LogoBlanco.svg';
+import TrophyImage from "@/assets/images/copaprogresoacademico.svg";
 import CharacterAnimation from "@/assets/Rive/cunjr.riv";
 
 import "slick-carousel/slick/slick.css";
@@ -145,6 +145,7 @@ const RadarPerformanceChart = () => {
         return `${center + r * Math.cos(a)},${center + r * Math.sin(a)}`;
       })
       .join(" ");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

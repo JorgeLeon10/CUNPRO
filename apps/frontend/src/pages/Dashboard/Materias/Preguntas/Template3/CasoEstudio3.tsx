@@ -127,12 +127,26 @@ export default function CasoEstudioV3({
                   whileTap={{ scale: 0.90 }}
                 >
                   <span className="text-pretty">{op}</span>
+
+                  {/* ✅ Check en esquina superior derecha */}
+                  <AnimatePresence>
+                    {isSelected && (
+                      <motion.div
+                        className="absolute top-3 right-3 w-6 h-6 bg-white/20 rounded-full flex items-center justify-center"
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                      >
+                        <IconRegistry name="FaCheck" className="text-white text-sm" />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.button>
               );
             })}
           </div>
         </div>
-      </div>
+
 
       {/* Modal "Leer más" */}
       <AnimatePresence>
@@ -170,6 +184,7 @@ export default function CasoEstudioV3({
           </>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+  </div>
   );
 }

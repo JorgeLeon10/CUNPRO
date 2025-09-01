@@ -27,13 +27,16 @@ import StudentsAdmin from '../pages/Admin/Pages/StudentsAdmin';
 import SubjectDetailAdmin from '../pages/Admin/Pages/SubjectDetailAdmin';
 import StudentDetailAdmin from '../pages/Admin/Pages/StudentDetailAdmin';
 import StudentSearchAdmin from '../pages/Admin/Pages/StudentSearchAdmin';
-import ProgressAcademic from '../pages/Dashboard/ProgressAcademic';
+import ProgressAcademic from '../pages/Dashboard/ResultsButtons/ProgressAcademic';
 
 // --- Módulos de Audio ---
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
 
-import CentroMensajes from '../pages/Dashboard/CentroMensajes';
+
+import CentroMensajes from '../pages/Dashboard/ResultsButtons/CentroMensajes';
+import ResultadosHomologacion from "@/pages/Dashboard/ResultsButtons/ResultadosHomologacion"; 
+
 
 // --- No se necesitan cambios en este archivo, las rutas ya están correctas ---
 export default function AppRouter() {
@@ -77,6 +80,10 @@ export default function AppRouter() {
 
           <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
           <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
+          <Route path="/dashboard/ResultadosHomologacion" element={<ResultadosHomologacion />} />
+          
+          {/* Ruta para manejar rutas no definidas */}
+          <Route path="*" element={<Login />} />
           
         </Routes>
       </BrowserRouter>
