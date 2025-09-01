@@ -1,8 +1,6 @@
 // src/pages/Dashboard/Materias/DashboardSemestre.tsx
-
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-
 import {
   FiMenu, FiUser, FiSettings, FiLogOut, FiX,
   FiChevronLeft, FiChevronRight, FiMaximize, FiMinimize
@@ -11,12 +9,9 @@ import { FaArrowLeft, FaClock } from "react-icons/fa";
 import { BiMessageRoundedDetail } from 'react-icons/bi';
 import { RiFlashlightLine } from 'react-icons/ri';
 import { MdOutlineAnalytics } from 'react-icons/md';
-
 import { motion } from 'framer-motion';
-
 import Logo from '@/assets/images/LogoBlanco.svg';
 import Personaje from '@/assets/images/PersonajeING.svg';
-
 // Videos (mismos que usas en el Dashboard principal)
 import B1 from '@/assets/images/Banner1.jpg';
 import B2 from '@/assets/images/Banner2.jpg';
