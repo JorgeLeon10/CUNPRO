@@ -1,10 +1,10 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla3/CasoEstudioV3.tsx
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, } from 'framer-motion';
-import Personaje from '@/assets/images/Personaje2.svg';
 import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
 import IconRegistry from '@/components/Ui/IconRegistry';
+import Alejito from '@/assets/Rive/RiveTransversal/05_alejito_animation_casoestudio.riv';
 
 type Props = {
   enunciado: string;
@@ -16,7 +16,9 @@ type Props = {
   onValidityChange: (ok: boolean) => void;
 };
 
+
 const RIVE_STATE_MACHINE = 'State Machine 1';
+
 
 export default function CasoEstudioV3({
   contexto,
@@ -36,7 +38,16 @@ export default function CasoEstudioV3({
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
+  const RiveCharacterAnimation = () => {
 
+    const { RiveComponent } = useRive({
+    src: Alejito,
+    stateMachines: RIVE_STATE_MACHINE,
+    autoplay: true,
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+    });
+  return <RiveComponent className="w-full h-full" />;
+};
 
   
 
@@ -44,6 +55,7 @@ export default function CasoEstudioV3({
     onChange(seleccion);
     onValidityChange(!!seleccion);
   }, [seleccion, onChange, onValidityChange]);
+  
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
@@ -55,23 +67,17 @@ export default function CasoEstudioV3({
       >
     
       </motion.h1>
-      <div className="w-full max-w-2xl mx-auto h-16 mb-6">
+      <div className="w-full max-w-2xl mx-auto h-16 mb-6 ">
         <RiveComponent />
       </div>
 
       {/* 2. Contenido Principal: Layout asimétrico */}
-      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start">
+      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start ">
         {/* Columna Izquierda: Personaje en su contenedor */}
-        <motion.div
-          className="w-full h-full flex items-center justify-center rounded-3xl bg-slate-900/30 backdrop-blur-xl border border-[#00b7ff] p-8
-             transition-transform duration-300 ease-out hover:scale-[1.01]"
-       
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-        >
-            <img src={Personaje} alt="Personaje" className="w-64 h-auto drop-shadow-2xl" />
-          </motion.div>
+        
+        <div  className="w-full h-full border rounded-xl border-cyan-400">
+            <RiveCharacterAnimation />
+        </div>
 
         {/* Columna Derecha: Contenido de la Pregunta */}
         <div className="w-full h-full flex flex-col gap-5">

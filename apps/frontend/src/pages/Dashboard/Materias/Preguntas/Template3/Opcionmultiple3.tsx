@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import IconRegistry from '@/components/Ui/IconRegistry';
-import Alejito from '@/components/Interactive/Chat';
+import PersonajeInteractivo from '@/components/Interactive/Chat';
 
 type Props = {
   contexto: string;
@@ -95,6 +95,7 @@ export default function OpcionMultipleV3({
   const handlePrevOption = () => setCurrentOptionIndex(prev => (prev - 1 + opciones.length) % opciones.length);
   const handleSendAnswer = () => setSentAnswer(opciones[currentOptionIndex]);
   const handleEditAnswer = () => setSentAnswer(null);
+  
 
   return (
     <div className="w-full h-full p-4 flex items-center justify-center">
@@ -106,12 +107,9 @@ export default function OpcionMultipleV3({
           {/* Personaje Animado */}
           
         {/* El componente Alejito ahora tiene un espacio definido para renderizarse */}
-        <div className="w-60 h-60 flex-shrink-0"> {/* <-- Puedes cambiar w-96 h-96 al tamaño que quieras */}
-            <Alejito />
-          </div>
-        
-
-        
+        <div className="w-60 h-60 flex-shrink-0 relative z-50"> {/* <-- Contenedor con tamaño fijo y protección flexbox */}
+          <PersonajeInteractivo />
+        </div>
 
           {/* Burbujas de Chat */}
           <div className="flex-grow flex flex-col gap-5 ">

@@ -32,7 +32,7 @@ import StudentSearchAdmin from '../pages/Admin/Pages/StudentSearchAdmin';
 import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
 
-
+// --- No se necesitan cambios en este archivo, las rutas ya están correctas ---
 export default function AppRouter() {
   return (
     <AudioProvider>

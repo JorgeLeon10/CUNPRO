@@ -1,5 +1,9 @@
-// CORRECCIÓN 1: Se añade la palabra "type" antes de ReactNode
+// src/pages/Dashboard/Dashboard.tsx
+
+// Importaciones de React y bibliotecas de terceros
+// CORRECCIÓN 1: Se añade la palabra "type" antes de ReactNode para una importación más explícita y segura.
 import { useMemo, useState, type ReactNode } from "react";
+// Importa íconos de la librería React Icons.
 import {
   FiMenu,
   FiUser,
@@ -14,17 +18,20 @@ import {
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
+// Importa `motion` y `AnimatePresence` para animaciones con Framer Motion.
 import { motion, AnimatePresence } from "framer-motion";
+// Importa el componente `Slider` de react-slick para el carrusel.
 import Slider from "react-slick";
 
 // --- AJUSTA LAS RUTAS A TUS ASSETS ---
 import Logo from "../../assets/images/LogoBlanco.svg";
 
-// Importa los estilos de react-slick
+// Importa los estilos de react-slick para el carrusel.
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
-// --- DEFINICIONES DE TIPOS ---
+// --- DEFINICIONES DE TIPOS (Interfaces) ---
+// Define la estructura de datos para un curso.
 interface Course {
   name: string;
   progressValue: number;
@@ -32,12 +39,14 @@ interface Course {
   status: "En curso" | "Aprobado" | "En riesgo";
 }
 
+// Define la estructura de datos para un anuncio.
 interface Announcement {
   title: string;
   description: string;
   url: string;
 }
 
+// Define los tipos de las propiedades para el componente `MetricCard`.
 interface MetricCardProps {
   icon: ReactNode;
   title: string;
@@ -45,15 +54,18 @@ interface MetricCardProps {
   unit: string;
 }
 
+// Define los tipos de las propiedades para el componente `CoursesTable`.
 interface CoursesTableProps {
   courses: Course[];
 }
 
+// Define los tipos de las propiedades para el componente `AnnouncementsCarousel`.
 interface AnnouncementsCarouselProps {
   items: Announcement[];
 }
 
 // --- DATOS SIMULADOS (CON TIPADO) ---
+// Datos de un estudiante simulado.
 const student = {
   name: "Paula Camila",
   lastName: "Lopez Caro",
@@ -64,6 +76,7 @@ const student = {
   performance: "Alto",
 };
 
+// Datos de cursos simulados, siguiendo la interfaz `Course`.
 const coursesData: Course[] = [
   {
     name: "Fundamentos de economía",
@@ -109,6 +122,7 @@ const coursesData: Course[] = [
   },
 ];
 
+// Datos de anuncios simulados, siguiendo la interfaz `Announcement`.
 const announcements: Announcement[] = [
   {
     title: "Nuevas fechas de inscripción",
@@ -129,12 +143,14 @@ const announcements: Announcement[] = [
 
 // --- COMPONENTES REUTILIZABLES DEL DASHBOARD ---
 
+// Función para obtener las iniciales de un nombre y apellido.
 const getInitials = (n?: string, l?: string): string => {
   const a = (n || "").trim().charAt(0);
   const b = (l || "").trim().charAt(0);
   return `${a}${b}`.toUpperCase() || "A";
 };
 
+// Componente para mostrar una métrica clave.
 const MetricCard = ({ icon, title, value, unit }: MetricCardProps) => (
   <div className="bg-slate-900 p-5 rounded-xl border border-white/10 flex items-start gap-4 hover:bg-slate-700/60 transition-colors">
     <div className="bg-slate-700 text-slate-300 p-3 rounded-lg">{icon}</div>
@@ -148,6 +164,7 @@ const MetricCard = ({ icon, title, value, unit }: MetricCardProps) => (
   </div>
 );
 
+// Componente para mostrar un gráfico de barras de rendimiento.
 const PerformanceBarChart = () => {
   const data = [
     { subject: "Habilidades comunicativas", score: 95 },
@@ -183,6 +200,7 @@ const PerformanceBarChart = () => {
   );
 };
 
+// Componente para mostrar una tabla de cursos.
 const ResponsiveCoursesTable = ({ courses }: CoursesTableProps) => {
   const getStatusStyles = (status: Course["status"]): string => {
     switch (status) {
@@ -263,6 +281,7 @@ const ResponsiveCoursesTable = ({ courses }: CoursesTableProps) => {
   );
 };
 
+// Componente para mostrar un carrusel de anuncios.
 const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
   const settings = {
     dots: true,
@@ -313,7 +332,9 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
 const Dashboard = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // CORRECCIÓN 2: Se añade un array de dependencias vacío a useMemo
+  // CORRECCIÓN 2: Se añade un array de dependencias vacío a `useMemo`.
+  // Esto asegura que `getInitials` solo se ejecute una vez al montar el componente,
+  // ya que `student.name` y `student.lastName` no cambian.
   const initials = useMemo(
     () => getInitials(student.name, student.lastName),
     []

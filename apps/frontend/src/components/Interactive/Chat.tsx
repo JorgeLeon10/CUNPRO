@@ -1,60 +1,79 @@
-// src/components/Interactive/Chat.tsx
-
+// src/components/PersonajeInteractivo.tsx
+import { useEffect, useRef } from 'react';
 import { useRive, Layout, useStateMachineInput, Fit, Alignment } from '@rive-app/react-canvas';
 import Alejito from '@/assets/Rive/RiveTransversal/03_alejito_animation_chat.riv';
 
-const STATE_MACHINE_NAME = "State Machine 1";
+const SM = 'State Machine 1';
 
 export default function PersonajeInteractivo() {
   const { RiveComponent, rive } = useRive({
     src: Alejito,
-    stateMachines: STATE_MACHINE_NAME,
+    stateMachines: SM,
     autoplay: true,
-    layout: new Layout({
-      fit: Fit.Contain,
-      alignment: Alignment.Center,
-    }),
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  // --- Inputs de la State Machine ---
-  const hoverInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'HoverOverFace');
-  const unHoverInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'UnHoverOverFace');
-  const pupilLInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'L Pupil Follower');
-  const pupilRInput = useStateMachineInput(rive, STATE_MACHINE_NAME, 'R Pupil Follower');
+  const hover = useStateMachineInput(rive, SM, 'HoverOverFace');
+  const unHover = useStateMachineInput(rive, SM, 'UnHoverOverFace');
+  const left = useStateMachineInput(rive, SM, 'L Pupil Follower');
+  const right = useStateMachineInput(rive, SM, 'R Pupil Follower');
 
-  // --- Lógica de Interacción ---
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!rive || !pupilLInput || !pupilRInput) return;
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const raf = useRef<number | null>(null);
 
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    
-    const transformedPoint = rive.mapPointToArtboard({ x, y });
+  useEffect(() => {
+    if (!rive || !hostRef.current || !left || !right) return;
 
-    if (transformedPoint) {
-      pupilLInput.value = transformedPoint;
-      pupilRInput.value = transformedPoint;
-    }
-  };
+    // Activa hover global en cuanto el usuario entra
+    const onEnter = () => {
+      if (hover && unHover) {
+        hover.value = true;
+        unHover.value = false;
+      }
+    };
+    const onLeave = () => {
+      if (hover && unHover) {
+        hover.value = false;
+        unHover.value = true;
+      }
+    };
 
-  const handleMouseEnter = () => {
-    if (hoverInput) hoverInput.value = true;
-    if (unHoverInput) unHoverInput.value = false;
-  };
+    const onMove = (e: PointerEvent) => {
+      // Tomamos un área "virtual" = el tamaño del canvas visible
+      const rect = hostRef.current!.getBoundingClientRect();
 
-  const handleMouseLeave = () => {
-    if (hoverInput) hoverInput.value = false;
-    if (unHoverInput) unHoverInput.value = true;
-  };
+      // Normalizamos en toda la ventana 0..1
+      const nx = e.clientX / window.innerWidth;
+      const ny = e.clientY / window.innerHeight;
+
+      // Lo reescalamos a coords locales del canvas
+      const local = { x: nx * rect.width, y: ny * rect.height };
+
+      // Proyectamos al artboard
+      const pt = rive.mapPointToArtboard(local);
+      if (!pt) return;
+
+      if (raf.current) cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(() => {
+        (left as any).value = pt;
+        (right as any).value = pt;
+      });
+    };
+
+    window.addEventListener('pointerenter', onEnter);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('mouseleave', onLeave);
+
+    return () => {
+      window.removeEventListener('pointerenter', onEnter);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('mouseleave', onLeave);
+      if (raf.current) cancelAnimationFrame(raf.current);
+    };
+  }, [rive, hover, unHover, left, right]);
 
   return (
-    <div
-      className="w-full h-full"
-      onMouseMove={handleMouseMove}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-    >
+    <div ref={hostRef} className="w-full h-full">
       <RiveComponent />
     </div>
   );
