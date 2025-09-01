@@ -5,9 +5,7 @@ import { ModulesModule } from '../modules/modules.module';
 
 
 @Module({
-  imports : [
-    forwardRef(() => ModulesModule),
-  ],
+  imports:  [ModulesModule],
   controllers: [SubjectsController],
   providers: [SubjectsService],
   exports: [SubjectsService],

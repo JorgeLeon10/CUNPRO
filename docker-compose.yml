@@ -13,7 +13,11 @@ services:
     depends_on:
       - postgres-db
     env_file:
-      - ./apps/backend/.env
+      - ./apps/backend/.env.docker
+    environment:
+      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@postgres-db:5432/cun_platform_db?schema=public
+      - JWT_SECRET=dev_secret
+      - PORT=3000  
 
   # Servicio para la base de datos PostgreSQL
   postgres-db:

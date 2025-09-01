@@ -1,31 +1,154 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// prisma/schema.prisma
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
-model User {
-  id Int @id @default(autoincrement())
-  cedula String @unique
-  email String @unique
-  password String
-  name String
-  lastName String
-  role Role @default(STUDENT) // rol de estudiante 
-  createdAt DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-}
 
 enum Role {
   ADMIN
   STUDENT
+}
+
+enum QuestionType {
+  INTERACTIVE
+  MULTIPLE_CHOICE
+  CASE_STUDY
+}
+
+model School {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones
+  users         User[]
+  programs      Program[]
+  PreRegistered PreRegistered[]
+}
+
+model Program {
+  id             Int      @id @default(autoincrement())
+  name           String   @unique
+  schoolId       Int
+  totalSemesters Int      @default(8) // 👈 NUEVO
+  gridVersion    String? // 👈 NUEVO (ej. "V15")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relaciones
+  school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  subjects      Subject[]
+  PreRegistered PreRegistered[]
+
+  @@index([schoolId])
+}
+
+model Subject {
+  id          Int      @id @default(autoincrement())
+  name        String
+  code        String? // 👈 NUEVO (ej. "AED05")
+  credits     Int      @default(2)
+  semester    Int      @default(1)
+  gridVersion String? // si manejas malla por materia
+  programId   Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  modules   Module[]
+  questions Question[]
+  results   Result[]
+
+  @@index([programId])
+  @@index([programId, semester])
+}
+
+model Module {
+  id        Int      @id @default(autoincrement())
+  name      String
+  subjectId Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId])
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  cedula    String   @unique
+  email     String   @unique
+  password  String
+  name      String
+  lastName  String
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones (opcional a escuela)
+  schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id])
+
+  results Result[]
+}
+
+model PreRegistered {
+  id        Int      @id @default(autoincrement())
+  cedula    String? // 👈 NUEVO (opcional si no siempre la tienes)
+  email     String   @unique
+  password  String // hash bcrypt
+  name      String? // 👈 NUEVO
+  lastName  String? // 👈 NUEVO
+  role      Role? // opcional (default a STUDENT en lógica)
+  schoolId  Int? // 👈 NUEVO
+  programId Int? // 👈 NUEVO
+  semester  Int? // 👈 NUEVO (para habilitar materias)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relaciones (opcionales)
+  school  School?  @relation(fields: [schoolId], references: [id])
+  program Program? @relation(fields: [programId], references: [id])
+
+  @@index([schoolId])
+  @@index([programId])
+  @@index([programId, semester])
+}
+
+model Question {
+  id        Int          @id @default(autoincrement())
+  text      String
+  type      QuestionType // "multiple_choice", "interactive", etc.
+  block     Int // Bloque o el numero de racha
+  options   Json?
+  answer    String
+  subjectId Int
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([subjectId])
+}
+
+model Result {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  subjectId Int
+  score     Int
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId]) // un resultado actual por user/subject
+  @@index([subjectId])
 }

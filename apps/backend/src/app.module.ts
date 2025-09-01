@@ -8,10 +8,11 @@ import { ModulesModule } from './modules/modules.module';
 import { QuestionsModule } from './questions/questions.module';
 import { ResultsModule } from './results/results.module';
 import { DashboardModule } from './dashboard/dashboard.module';
-
+import { PrismaModule} from './prisma/prisma.module';
 
 @Module({
   imports: [
+    PrismaModule,
     AuthModule,
     UsersModule,
     SchoolsModule,
