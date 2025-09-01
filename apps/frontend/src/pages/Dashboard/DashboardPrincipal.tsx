@@ -15,6 +15,8 @@ import { useAuth } from '../../context/AuthContext';
 // Importa componentes y hooks de la librería Rive para animaciones.
 import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
+// --- NUEVO --- Se corrigió el espacio en la importación
+import ButtonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAcademico.riv";
 
 // Importa los videos de anuncios.
 import V1 from '../../assets/Videos/Anuncio1.mp4';
@@ -37,6 +39,7 @@ type Semester = {
   completed: number;
   color: "red-500" | "gray-500" | "green-500";
 };
+
 const RIVE_STATE_MACHINE = "State Machine 1";
 
 // Datos de ejemplo para los semestres.
@@ -96,10 +99,10 @@ const ActionTile = ({
     variants={fadeUp}
     whileTap={{ scale: 0.98 }}
     onClick={onClick}
-    className="group w-full rounded-xl border border-slate-200/70 bg-white p-5 shadow hover:shadow-md transition-colors text-left cursor-pointer"
+    className="group w-full rounded-xl border border-slate-200/70 bg-white p-5 shadow hover:shadow-md transition-colors text-left cursor-pointer border"
   >
     <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[indigo-50] text-indigo-600 ring-1 ring-indigo-100">
         <Icon size={20} />
       </div>
       <div className="min-w-0">
@@ -115,8 +118,8 @@ const ActionTile = ({
 const MessagePreviewCard = ({ onOpen, unread = 3 }: { onOpen: () => void; unread?: number }) => (
   <motion.div variants={fadeUp} className="rounded-xl border border-slate-200/70 bg-white text-slate-900 p-5 shadow hover:shadow-md transition">
     <div className="flex items-start gap-3">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-yellow-50 text-yellow-600 ring-1 ring-yellow-100">
-        <BiMessageRoundedDetail size={20} />
+      <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-[yellow-50] text-yellow-600 ring-1 ring-[yellow-100]">
+        <BiMessageRoundedDetail size={0} />
         {unread > 0 && (
           <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
             {unread}
@@ -280,24 +283,24 @@ const VideoSlider: React.FC<{
         </button>
 
         <button
-        onClick={toggleFullscreen}
-        className="hidden md:hidden lg:hidden xl:flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md 
-                  ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
-        title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
-        aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
-      >
-        {isFs ? (
-          <FiMinimize className="h-5 w-5 text-white drop-shadow" />
-        ) : (
-          <FiMaximize className="h-5 w-5 text-white drop-shadow" />
-        )}
-      </button>
+          onClick={toggleFullscreen}
+          className="hidden md:hidden lg:hidden xl:flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md 
+                   ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
+          title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
+          aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
+        >
+          {isFs ? (
+            <FiMinimize className="h-5 w-5 text-white drop-shadow" />
+          ) : (
+            <FiMaximize className="h-5 w-5 text-white drop-shadow" />
+          )}
+        </button>
       </div>
 
       {/* Flechas de navegación */}
       <button
         onClick={prev}
-        className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/35 p-2 text-white ring-1 ring-white/20 hover:bg-black/55 transition z-20"
+        className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/35 p-2 text-white ring-1 ring-white/20 hover:bg-black/55 transition z-20 border"
         aria-label="Anterior"
       >
         <FiChevronLeft />
@@ -321,6 +324,44 @@ const VideoSlider: React.FC<{
 };
 /* ---------------------- fin slider ---------------------- */
 
+// --- NUEVO COMPONENTE DE BOTÓN ANIMADO ---
+type AnimatedProgressTileProps = {
+  onClick: () => void;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+};
+
+const AnimatedProgressTile: React.FC<AnimatedProgressTileProps> = ({ onClick, onMouseEnter, onMouseLeave }) => {
+  const { RiveComponent } = useRive({
+    src: ButtonProcesoAcademico, // Asumo que usas el archivo del botón solo
+    stateMachines: "State Machine 1",
+    autoplay: true,
+    layout: new Layout({ 
+      fit: Fit.Contain, // Contain es perfecto para esta estructura
+      alignment: Alignment.Center
+    }),
+  });
+
+  return (
+    <motion.div
+      variants={fadeUp}
+      whileTap={{ scale: 0.98 }}
+      onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      // 1. CONTENEDOR EXTERIOR: Simple, relativo y sin altura fija.
+      className="w-full relative cursor-pointer"
+    >
+      {/* 2. CONTENEDOR INTERIOR: Este crea la forma. */}
+      {/* Usa aspect-ratio para ser responsive. Ajusta [5/2] a la proporción de tu botón. */}
+      <div className="w-full aspect-[365/80] mx-auto">
+        <RiveComponent className="w-full h-full" />
+      </div>
+    </motion.div>
+  );
+};
+// --- FIN DEL NUEVO COMPONENTE ---
+
 // Componente principal del dashboard.
 const Dashboard = () => {
   // --- PARTE LÓGICA ---
@@ -331,7 +372,7 @@ const Dashboard = () => {
   // Referencia para el elemento donde se colocará la animación de Rive.
   const trophyRef = useRef<HTMLDivElement | null>(null);
 
-  // Hook para usar la animación de Rive.
+  // Hook para usar la animación de Rive del TROFEO.
   const { RiveComponent, rive } = useRive({
     src: TrofeoKunAnimado,
     stateMachines: RIVE_STATE_MACHINE,
@@ -339,7 +380,7 @@ const Dashboard = () => {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.TopCenter })
   });
 
-  // Hook para controlar un input de la máquina de estado de Rive.
+  // Hook para controlar un input de la máquina de estado de Rive del TROFEO.
   const isHoveringInput = useStateMachineInput(rive, "State Machine 1", "isHovering");
   // Funciones para activar/desactivar la animación al pasar el ratón.
   const handleMouseEnter = () => { if (isHoveringInput) isHoveringInput.value = true; };
@@ -382,7 +423,7 @@ const Dashboard = () => {
         <div className="fixed inset-0 z-50 flex">
           <motion.div initial={{ x: -200 }} animate={{ x: 0 }} exit={{ x: -200 }} transition={{ duration: 0.2 }} className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg">
             <div>
-                
+              
               <div className="flex justify-between items-center mb-6 ">
                 <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
                 <button onClick={() => setIsMenuOpen(false)}><FiX className="text-white" size={24} /></button>
@@ -427,7 +468,7 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 gap-3 mb-5 items-start md:grid-cols-2 lg:[grid-template-columns:2.2fr_1fr_1.25fr]">
           {/* Tarjeta principal */}
           <motion.div variants={fadeUp} className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]">
-            {/* Contenedor de la animación de Rive */}
+            {/* Contenedor de la animación de Rive (TROFEO) */}
             <div
               ref={trophyRef}
               onMouseEnter={handleMouseEnter}
@@ -464,7 +505,9 @@ const Dashboard = () => {
 
           {/* Tiles y mensajes */}
           <div className="grid grid-cols-1 gap-4">
-            <ActionTile title="Progreso académico" subtitle="Resumen de tu avance por cursos" icon={RiFlashlightLine} onClick={goToProgress} />
+            {/* === CAMBIO AQUÍ === */}
+            <AnimatedProgressTile onClick={goToProgress} />
+            {/* === FIN DEL CAMBIO === */}
             <ActionTile title="Estadísticas de curso" subtitle="Rendimiento, tiempo y hitos" icon={MdOutlineAnalytics} onClick={goToStats} />
             <MessagePreviewCard onOpen={goToMessages} unread={3} />
           </div>
