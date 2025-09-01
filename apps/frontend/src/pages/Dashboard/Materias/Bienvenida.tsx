@@ -5,9 +5,10 @@ import React from "react";
 import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
 import { MdOutlineSchool } from "react-icons/md";
 import { AiFillStar } from "react-icons/ai";
-// Importa los assets (imágenes) del robot y el logo.
-import Robot from "../../../assets/images/PersonajePose2.svg";
+// Importa el logo y la animación Lottie
 import Logo from "../../../assets/images/LogoBlanco.svg";
+import Lottie from "lottie-react";
+import KUNHola from "../../../assets/Animations/KUN_Animacion_Hola.json";
 
 // Define el componente funcional `Bienvenida` y las propiedades que recibe.
 const Bienvenida = ({
@@ -22,7 +23,6 @@ const Bienvenida = ({
   // Retorna el JSX que define la interfaz de la pantalla de bienvenida.
   return (
     <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex items-center justify-center text-white font-sans px-4">
-
       {/* Círculos de fondo decorativos con efectos de animación 'pulse' y 'blur'. */}
       <div className="absolute w-[250px] h-[250px] bg-cyan-400 opacity-5 rounded-full blur-xl top-0 left-0 animate-pulse pointer-events-none z-0" />
       <div className="absolute w-[180px] h-[180px] bg-purple-500 opacity-5 rounded-full blur-md bottom-0 right-0 animate-pulse pointer-events-none z-0" />
@@ -41,12 +41,12 @@ const Bienvenida = ({
         <img src={Logo} alt="Logo" className="absolute top-5 left-5 w-20" />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-25 items-center">
-          {/* Columna de la izquierda con la imagen del robot. */}
+          {/* Columna de la izquierda con la animación del robot. */}
           <div className="flex justify-center md:col-span-1">
-            <img
-              src={Robot}
-              alt="Asistente"
-              className="w-32 sm:w-60 animate-float" // Animación 'float' para un efecto de movimiento suave.
+            <Lottie
+              animationData={KUNHola}
+              loop={true}
+              className="w-40 sm:w-72"
             />
           </div>
 
@@ -60,9 +60,9 @@ const Bienvenida = ({
               <span className="text-cyan-300 capitalize">{materiaId}</span>
             </h1>
             <p className="text-sm sm:text-base text-white/80 max-w-xl mb-6">
-              Este es un examen interactivo diseñado para evaluar tus conocimientos
-              y validar la homologación de la materia. Responde cuidadosamente cada
-              pregunta antes de continuar. ¡Éxitos!
+              Este es un examen interactivo diseñado para evaluar tus
+              conocimientos y validar la homologación de la materia. Responde
+              cuidadosamente cada pregunta antes de continuar. ¡Éxitos!
             </p>
             {/* Contenedor de los botones de acción. */}
             <div className="flex justify-center md:justify-start gap-6">
