@@ -1,71 +1,34 @@
-// src/pages/Dashboard/Dashboard.tsx
-
-// Importaciones de React y bibliotecas de terceros
-// CORRECCIÓN 1: Se añade la palabra "type" antes de ReactNode para una importación más explícita y segura.
-import { useMemo, useState, type ReactNode } from "react";
-// Importa íconos de la librería React Icons.
+// src/pages/Dashboard/ProgressAcademic.tsx
+import { useMemo, useState, useEffect, type ReactNode } from "react";
 import {
-  FiMenu,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiX,
-  FiCheckCircle,
-  FiBookOpen,
-  FiTrendingUp,
-  FiArrowRight,
+  FiMenu, FiUser, FiSettings, FiLogOut, FiX,
+  FiCheckCircle, FiBookOpen, FiTrendingUp, FiArrowLeft
 } from "react-icons/fi";
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
-// Importa `motion` y `AnimatePresence` para animaciones con Framer Motion.
-import { motion, AnimatePresence } from "framer-motion";
-// Importa el componente `Slider` de react-slick para el carrusel.
+import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
 import Slider from "react-slick";
+import type { Settings } from "react-slick";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import { useNavigate } from "react-router-dom";
 
-// --- AJUSTA LAS RUTAS A TUS ASSETS ---
 import Logo from "../../assets/images/LogoBlanco.svg";
+import TrophyImage from "../../assets/images/copaprogresoacademico.svg";
+import CharacterAnimation from "@/assets/Rive/cunjr.riv";
 
-// Importa los estilos de react-slick para el carrusel.
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
-// --- DEFINICIONES DE TIPOS (Interfaces) ---
-// Define la estructura de datos para un curso.
-interface Course {
-  name: string;
-  progressValue: number;
-  averageGrade: number;
-  status: "En curso" | "Aprobado" | "En riesgo";
-}
+// ---------- Tipos ----------
+interface Course { name: string; progressValue: number; averageGrade: number; status: "En curso" | "Aprobado" | "En riesgo"; }
+interface Announcement { title: string; description: string; url: string; }
+interface MetricCardProps { icon: ReactNode; title: string; value: string | number; unit?: string; }
+interface CoursesTableProps { courses: Course[]; }
+interface AnnouncementsCarouselProps { items: Announcement[]; }
+interface PerformanceBarChartProps { courses: Course[]; }
 
-// Define la estructura de datos para un anuncio.
-interface Announcement {
-  title: string;
-  description: string;
-  url: string;
-}
-
-// Define los tipos de las propiedades para el componente `MetricCard`.
-interface MetricCardProps {
-  icon: ReactNode;
-  title: string;
-  value: string | number;
-  unit: string;
-}
-
-// Define los tipos de las propiedades para el componente `CoursesTable`.
-interface CoursesTableProps {
-  courses: Course[];
-}
-
-// Define los tipos de las propiedades para el componente `AnnouncementsCarousel`.
-interface AnnouncementsCarouselProps {
-  items: Announcement[];
-}
-
-// --- DATOS SIMULADOS (CON TIPADO) ---
-// Datos de un estudiante simulado.
+// ---------- Datos demo ----------
 const student = {
   name: "Paula Camila",
   lastName: "Lopez Caro",
@@ -76,423 +39,421 @@ const student = {
   performance: "Alto",
 };
 
-// Datos de cursos simulados, siguiendo la interfaz `Course`.
 const coursesData: Course[] = [
-  {
-    name: "Fundamentos de economía",
-    progressValue: 70,
-    averageGrade: 4.2,
-    status: "En curso",
-  },
-  {
-    name: "Contabilidad básica",
-    progressValue: 95,
-    averageGrade: 4.8,
-    status: "Aprobado",
-  },
-  {
-    name: "Fundamentos de administración",
-    progressValue: 30,
-    averageGrade: 2.5,
-    status: "En riesgo",
-  },
-  {
-    name: "Fundamentos de mercadeo",
-    progressValue: 85,
-    averageGrade: 4.0,
-    status: "En curso",
-  },
-  {
-    name: "Habilidades comunicativas",
-    progressValue: 100,
-    averageGrade: 5.0,
-    status: "Aprobado",
-  },
-  {
-    name: "Información y convergencia tecnológica",
-    progressValue: 60,
-    averageGrade: 3.8,
-    status: "En curso",
-  },
-  {
-    name: "Lógica para ciencias administrativas",
-    progressValue: 25,
-    averageGrade: 2.1,
-    status: "En riesgo",
-  },
+  { name: "Fundamentos de economía", progressValue: 70, averageGrade: 4.2, status: "En curso" },
+  { name: "Contabilidad básica", progressValue: 95, averageGrade: 4.8, status: "Aprobado" },
+  { name: "Fundamentos de administración", progressValue: 30, averageGrade: 2.5, status: "En riesgo" },
+  { name: "Fundamentos de mercadeo", progressValue: 85, averageGrade: 4.0, status: "En curso" },
+  { name: "Habilidades comunicativas", progressValue: 100, averageGrade: 5.0, status: "Aprobado" },
+  { name: "Información y convergencia tecnológica", progressValue: 60, averageGrade: 3.8, status: "En curso" },
+  { name: "Lógica para ciencias administrativas", progressValue: 25, averageGrade: 2.1, status: "En riesgo" },
 ];
 
-// Datos de anuncios simulados, siguiendo la interfaz `Announcement`.
 const announcements: Announcement[] = [
-  {
-    title: "Nuevas fechas de inscripción",
-    description: "Revisa el calendario académico.",
-    url: "https://placehold.co/800x450/3b82f6/FFFFFF?text=Inscripciones",
-  },
-  {
-    title: "Taller de Habilidades Blandas",
-    description: "Potencia tu perfil profesional. ¡Inscríbete!",
-    url: "https://placehold.co/800x450/ec4899/FFFFFF?text=Taller",
-  },
-  {
-    title: "Actualización de la plataforma",
-    description: "Mejoramos la sección de calificaciones.",
-    url: "https://placehold.co/800x450/14b8a6/FFFFFF?text=Novedades",
-  },
+  { title: "Nuevas fechas de inscripción", description: "Revisa el calendario académico.", url: "https://placehold.co/1200x600/3b82f6/FFFFFF?text=Inscripciones" },
+  { title: "Taller de Habilidades Blandas", description: "Potencia tu perfil profesional.", url: "https://placehold.co/1200x600/ec4899/FFFFFF?text=Taller" },
 ];
 
-// --- COMPONENTES REUTILIZABLES DEL DASHBOARD ---
-
-// Función para obtener las iniciales de un nombre y apellido.
+// ---------- Utils ----------
 const getInitials = (n?: string, l?: string): string => {
   const a = (n || "").trim().charAt(0);
   const b = (l || "").trim().charAt(0);
   return `${a}${b}`.toUpperCase() || "A";
 };
 
-// Componente para mostrar una métrica clave.
-const MetricCard = ({ icon, title, value, unit }: MetricCardProps) => (
-  <div className="bg-slate-900 p-5 rounded-xl border border-white/10 flex items-start gap-4 hover:bg-slate-700/60 transition-colors">
-    <div className="bg-slate-700 text-slate-300 p-3 rounded-lg">{icon}</div>
-    <div>
-      <p className="text-sm text-gray-400">{title}</p>
-      <p className="text-xl font-bold text-white">
-        {value}{" "}
-        <span className="text-base font-normal text-gray-300">{unit}</span>
-      </p>
-    </div>
+const AnimatedNumber = ({ to }: { to: number }) => {
+  const count = useMotionValue(0);
+  const rounded = useTransform(count, (latest) => Math.round(latest));
+  useEffect(() => {
+    const controls = animate(count, to, { duration: 1.2, ease: "easeOut" });
+    return controls.stop;
+  }, [to, count]);
+  return <motion.span>{rounded}</motion.span>;
+};
+
+// ---------- UI reusables ----------
+const Card = ({ className = "", children }: { className?: string; children: ReactNode }) => (
+  <div className={`rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl ${className}`}>
+    {children}
   </div>
 );
 
-// Componente para mostrar un gráfico de barras de rendimiento.
-const PerformanceBarChart = () => {
-  const data = [
-    { subject: "Habilidades comunicativas", score: 95 },
-    { subject: "Contabilidad", score: 92 },
-    { subject: "Mercadeo", score: 85 },
-    { subject: "Economía", score: 78 },
-    { subject: "Lógica", score: 65 },
-  ];
+const SoftBadge = ({ children, tone = "slate" }: { children: ReactNode; tone?: "green"|"red"|"yellow"|"slate" }) => {
+  const map: Record<string, string> = {
+    green: "text-emerald-300 bg-emerald-400/10 border border-emerald-300/20",
+    red: "text-rose-300 bg-rose-400/10 border border-rose-300/20",
+    yellow: "text-amber-300 bg-amber-400/10 border border-amber-300/20",
+    slate: "text-slate-300 bg-slate-400/10 border border-slate-300/20",
+  };
+  return <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${map[tone]}`}>{children}</span>;
+};
+
+const AnimatedMetricCard = ({ icon, title, value, unit }: MetricCardProps) => {
+  const isNumeric = typeof value === "number";
   return (
-    <div className="bg-slate-900 p-6 rounded-2xl border border-white/10 h-full">
-      <h3 className="text-lg font-semibold text-white mb-6">
-        Mejor Desempeño por Materia
-      </h3>
-      <div className="space-y-4">
-        {data.map((item) => (
-          <div key={item.subject}>
-            <div className="flex justify-between items-center mb-1 text-sm">
-              <span className="text-gray-300">{item.subject}</span>
-              <span className="font-semibold text-white">{item.score}%</span>
+    <Card className="p-4 flex items-center gap-3 hover:bg-white/10 transition-colors">
+      <div className="p-2 rounded-xl bg-white/10 text-cyan-300">{icon}</div>
+      <div>
+        <p className="text-[12px] tracking-wide text-white/70">{title}</p>
+        <p className="text-xl font-semibold text-white">
+          {isNumeric ? <AnimatedNumber to={value as number} /> : value}
+          {unit ? <span className="ml-1 text-sm text-white/50 font-normal">{unit}</span> : null}
+        </p>
+      </div>
+    </Card>
+  );
+};
+
+const RiveCharacterAnimation = () => {
+  const { RiveComponent } = useRive({
+    src: CharacterAnimation,
+    stateMachines: "State Machine 1",
+    autoplay: true,
+    layout: new Layout({ fit: Fit.Cover, alignment: Alignment.Center }),
+  });
+  return <RiveComponent className="w-full h-full" />;
+};
+
+// ---------- Charts ----------
+const RadarPerformanceChart = () => {
+  const performanceData = [
+    { label: "Cálculo", value: 85 },
+    { label: "Lógica", value: 70 },
+    { label: "Programación", value: 65 },
+    { label: "Geometría", value: 90 },
+    { label: "Álgebra", value: 75 },
+  ];
+  const center = 50;
+  const radius = 40;
+
+  const getPolygonPoints = (numSides: number, r: number) => {
+    const pts: string[] = [];
+    const step = (Math.PI * 2) / numSides;
+    for (let i = 0; i < numSides; i++) {
+      const a = step * i - Math.PI / 2;
+      pts.push(`${center + r * Math.cos(a)},${center + r * Math.sin(a)}`);
+    }
+    return pts.join(" ");
+  };
+
+  const dataPoints = useMemo(() => {
+    const step = (Math.PI * 2) / performanceData.length;
+    return performanceData
+      .map((d, i) => {
+        const r = (d.value / 100) * radius;
+        const a = step * i - Math.PI / 2;
+        return `${center + r * Math.cos(a)},${center + r * Math.sin(a)}`;
+      })
+      .join(" ");
+  }, []);
+
+  return (
+    <Card className="p-5 h-full">
+      <h3 className="text-sm font-semibold text-white mb-3 text-center tracking-wide">Desempeño por materia</h3>
+      <div className="relative w-full h-64">
+        <svg viewBox="0 0 100 100" className="w-full h-full">
+          {[...Array(4)].map((_, i) => (
+            <polygon
+              key={i}
+              points={getPolygonPoints(performanceData.length, (radius * (4 - i)) / 4)}
+              fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="0.6"
+            />
+          ))}
+          <polygon points={dataPoints} fill="rgba(34,211,238,0.35)" stroke="rgb(34,211,238)" strokeWidth="1" />
+        </svg>
+        {performanceData.map((item, i) => {
+          const a = (Math.PI * 2 * i) / performanceData.length - Math.PI / 2;
+          const r = radius + 10;
+          const x = center + r * Math.cos(a);
+          const y = center + r * Math.sin(a);
+          return (
+            <div
+              key={item.label}
+              className="absolute text-[10px] font-medium text-slate-200"
+              style={{ top: `${y}%`, left: `${x}%`, transform: "translate(-50%, -50%)" }}
+            >
+              {item.label}
             </div>
-            <div className="w-full bg-slate-700 rounded-full h-2">
+          );
+        })}
+      </div>
+    </Card>
+  );
+};
+
+const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
+  const chartData = useMemo(
+    () => courses.map(c => ({ subject: c.name, score: c.averageGrade * 20 })).sort((a, b) => b.score - a.score),
+    [courses]
+  );
+  return (
+    <Card className="p-6 h-full">
+      <h3 className="text-sm font-semibold text-white mb-5 tracking-wide">Calificaciones por materia</h3>
+      <div className="space-y-4">
+        {chartData.map((it) => (
+          <div key={it.subject}>
+            <div className="flex justify-between items-center mb-1 text-[13px]">
+              <span className="text-slate-200 truncate pr-2" title={it.subject}>{it.subject}</span>
+              <span className="font-semibold text-white">{it.score.toFixed(0)}%</span>
+            </div>
+            <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
               <motion.div
-                className="bg-gradient-to-r from-teal-400 to-cyan-500 h-2 rounded-full"
+                className="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500"
                 initial={{ width: 0 }}
-                animate={{ width: `${item.score}%` }}
+                whileInView={{ width: `${it.score}%` }}
+                viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
               />
             </div>
           </div>
         ))}
       </div>
-    </div>
+    </Card>
   );
 };
 
-// Componente para mostrar una tabla de cursos.
+// ---------- Tabla ----------
 const ResponsiveCoursesTable = ({ courses }: CoursesTableProps) => {
-  const getStatusStyles = (status: Course["status"]): string => {
-    switch (status) {
-      case "Aprobado":
-        return "text-green-400 bg-green-500/10";
-      case "En riesgo":
-        return "text-red-400 bg-red-500/10";
-      default:
-        return "text-yellow-400 bg-yellow-500/10";
-    }
-  };
-  const getProgressColor = (progress: number): string => {
-    if (progress < 40) return "bg-red-500";
-    if (progress < 80) return "bg-yellow-500";
-    return "bg-green-500";
-  };
+  const statusTone = (s: Course["status"]): "green" | "red" | "yellow" =>
+    s === "Aprobado" ? "green" : s === "En riesgo" ? "red" : "yellow";
+
+  const barColor = (p: number) => (p < 40 ? "bg-rose-500" : p < 80 ? "bg-amber-400" : "bg-emerald-500");
+
   return (
-    <div className="bg-slate-900 p-4 sm:p-6 rounded-2xl border border-white/10 h-full">
-      <h3 className="text-lg font-semibold text-white mb-6">
-        Mis Cursos - Semestre Actual
-      </h3>
+    <Card className="p-5 sm:p-6 h-full">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-semibold text-white tracking-wide">Mis cursos · Semestre actual</h3>
+        <SoftBadge tone="slate">Vista general</SoftBadge>
+      </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left min-w-[600px]">
+        <table className="w-full text-left min-w-[680px]">
           <thead>
-            <tr className="border-b border-slate-700">
-              <th className="p-4 text-sm font-semibold text-gray-400">Curso</th>
-              <th className="p-4 text-sm font-semibold text-gray-400">
-                Progreso
-              </th>
-              <th className="p-4 text-sm font-semibold text-gray-400">
-                Nota Prom.
-              </th>
-              <th className="p-4 text-sm font-semibold text-gray-400">
-                Estado
-              </th>
+            <tr className="border-b border-white/10">
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Curso</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Progreso</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Nota prom.</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Estado</th>
             </tr>
           </thead>
           <tbody>
-            {courses.map((course) => (
-              <tr
-                key={course.name}
-                className="border-b border-slate-800 hover:bg-slate-700/50 transition-colors"
-              >
-                <td className="p-4 font-medium text-white">{course.name}</td>
-                <td className="p-4">
+            {courses.map((c) => (
+              <tr key={c.name} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                <td className="p-3 font-medium text-white">{c.name}</td>
+                <td className="p-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-24 bg-slate-700 rounded-full h-1.5">
-                      <div
-                        className={`${getProgressColor(
-                          course.progressValue
-                        )} h-1.5 rounded-full`}
-                        style={{ width: `${course.progressValue}%` }}
-                      />
+                    <div className="w-28 bg-white/10 rounded-full h-1.5 overflow-hidden">
+                      <div className={`${barColor(c.progressValue)} h-1.5 rounded-full`} style={{ width: `${c.progressValue}%` }} />
                     </div>
-                    <span className="text-sm text-gray-300">
-                      {course.progressValue}%
-                    </span>
+                    <span className="text-xs text-slate-300">{c.progressValue}%</span>
                   </div>
                 </td>
-                <td className="p-4 text-gray-300">
-                  {course.averageGrade.toFixed(1)}
-                </td>
-                <td className="p-4">
-                  <span
-                    className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusStyles(
-                      course.status
-                    )}`}
-                  >
-                    {course.status}
-                  </span>
+                <td className="p-3 text-slate-200">{c.averageGrade.toFixed(1)}</td>
+                <td className="p-3">
+                  <SoftBadge tone={statusTone(c.status)}>{c.status}</SoftBadge>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };
 
-// Componente para mostrar un carrusel de anuncios.
+// ---------- Carrusel ----------
 const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
-  const settings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 1,
-    slidesToScroll: 1,
-    autoplay: true,
-    arrows: false,
-    appendDots: (dots: ReactNode) => (
+  const settings: Settings = {
+    dots: true, infinite: true, speed: 500, slidesToShow: 1, slidesToScroll: 1, autoplay: true, arrows: false,
+    appendDots: (dots) => (
       <div>
-        <ul className="m-0 p-0 absolute bottom-4 w-full flex justify-center">
-          {dots}
-        </ul>
+        <ul className="m-0 p-0 absolute bottom-4 w-full flex justify-center">{dots}</ul>
       </div>
     ),
-    customPaging: (i: number) => (
-      <div
-        className="w-2 h-2 rounded-full bg-white/50 transition-all duration-300"
-        key={i}
-      ></div>
-    ),
+    customPaging: () => <div className="w-2 h-2 rounded-full bg-white/60" />,
   };
   return (
-    <div className="relative h-full rounded-2xl overflow-hidden shadow-lg border border-white/10">
+    <Card className="relative overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(50%_60%_at_50%_0%,rgba(255,255,255,0.06),transparent_70%)]" />
       <Slider {...settings}>
-        {items.map((item, index) => (
-          <div key={index} className="relative h-[250px] md:h-[300px]">
-            <img
-              src={item.url}
-              alt={item.title}
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex flex-col justify-end p-6">
-              <h3 className="text-lg font-bold text-white mb-1">
-                {item.title}
-              </h3>
-              <p className="text-sm text-gray-300">{item.description}</p>
+        {items.map((it, idx) => (
+          <div key={idx} className="relative h-[240px] md:h-[300px]">
+            <img src={it.url} alt={it.title} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6">
+              <h3 className="text-lg font-bold text-white mb-1">{it.title}</h3>
+              <p className="text-sm text-slate-200">{it.description}</p>
             </div>
           </div>
         ))}
       </Slider>
-    </div>
+    </Card>
   );
 };
 
-// --- COMPONENTE PRINCIPAL DEL DASHBOARD ---
-const Dashboard = () => {
+// ---------- Principal ----------
+const ProgressAcademic = () => {
+  const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const initials = useMemo(() => getInitials(student.name, student.lastName), []);
 
-  // CORRECCIÓN 2: Se añade un array de dependencias vacío a `useMemo`.
-  // Esto asegura que `getInitials` solo se ejecute una vez al montar el componente,
-  // ya que `student.name` y `student.lastName` no cambian.
-  const initials = useMemo(
-    () => getInitials(student.name, student.lastName),
-    []
-  );
+  useEffect(() => {
+    if (isMenuOpen) {
+      const prev = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      return () => { document.body.style.overflow = prev; };
+    }
+  }, [isMenuOpen]);
 
   return (
-    <div className="min-h-screen bg-slate-800 text-white font-sans">
+    <div
+       className="h-screen text-white font-sans relative flex flex-col overflow-x-hidden"
+        style={{ background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)" }}
+    >
+
+      {/* Sidebar */}
       <AnimatePresence>
         {isMenuOpen && (
           <div className="fixed inset-0 z-50 flex">
-            <motion.div
+            <motion.aside
               key="sidebar"
-              initial={{ x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "-100%" }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
+              initial={{ x: "-102%" }} animate={{ x: 0 }} exit={{ x: "-102%" }}
+              transition={{ duration: 0.28, ease: "easeInOut" }}
+              className="w-80 h-full bg-[#101432]/95 backdrop-blur-xl border-r border-white/10 p-6 flex flex-col justify-between"
             >
               <div>
                 <div className="flex justify-between items-center mb-6">
-                  <img
-                    src={Logo}
-                    alt="Logo"
-                    className="w-24 h-auto object-contain"
-                  />
-                  <button onClick={() => setIsMenuOpen(false)}>
-                    <FiX size={24} />
-                  </button>
+                  <img src={Logo} alt="Logo" className="h-7" />
+                  <button onClick={() => setIsMenuOpen(false)} className="p-2 rounded-lg hover:bg-white/10"><FiX size={20} /></button>
                 </div>
-                <ul className="space-y-5">
-                  <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <FiUser size={18} /> Perfil
-                  </li>
-                  <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <RiFlashlightLine size={18} /> Progreso académico
-                  </li>
-                  <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <MdOutlineAnalytics size={18} /> Estadísticas
-                  </li>
-                  <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <BiMessageRoundedDetail size={18} /> Mensajes
-                  </li>
-                  <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                    <FiSettings size={18} /> Configuración
-                  </li>
-                </ul>
+                <nav className="space-y-2">
+                  {[
+                    { icon: <FiUser />, label: "Perfil" },
+                    { icon: <RiFlashlightLine />, label: "Progreso académico" },
+                    { icon: <MdOutlineAnalytics />, label: "Estadísticas" },
+                    { icon: <BiMessageRoundedDetail />, label: "Mensajes" },
+                    { icon: <FiSettings />, label: "Configuración" },
+                  ].map((item) => (
+                    <button key={item.label}
+                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-slate-200 hover:bg-white/10">
+                      <span className="opacity-80">{item.icon}</span>{item.label}
+                    </button>
+                  ))}
+                </nav>
               </div>
               <div className="space-y-4">
-                <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500">
+                <button className="flex items-center gap-3 text-sm font-medium text-rose-300/90 hover:text-rose-300">
                   <FiLogOut size={18} /> Cerrar sesión
                 </button>
-                <div className="flex items-center gap-3 mt-4">
-                  <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">
-                    {initials}
-                  </div>
-                  <p className="text-sm">{student.fullName}</p>
+                <div className="flex items-center gap-3 pt-2 border-t border-white/10">
+                  <div className="w-8 h-8 rounded-full bg-amber-400 text-black font-bold flex items-center justify-center">{initials}</div>
+                  <p className="text-sm text-slate-200">{student.fullName}</p>
                 </div>
               </div>
-            </motion.div>
-            <motion.div
-              key="overlay"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="flex-1 bg-black/60"
-              onClick={() => setIsMenuOpen(false)}
-            ></motion.div>
+            </motion.aside>
+            <motion.div key="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              className="flex-1 bg-black/60" onClick={() => setIsMenuOpen(false)} />
           </div>
         )}
       </AnimatePresence>
 
-      <main className="p-4 sm:p-6 md:p-8">
-        <header className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <img
-              src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                student.fullName
-              )}`}
-              alt="Perfil"
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white"
-            />
-            <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-white">
-                {student.name}
-              </h1>
-              <p className="text-base sm:text-lg font-medium text-gray-300">
-                {student.lastName}
-              </p>
-            </div>
-          </div>
-          <button
-            className="text-indigo-100 p-2 rounded-lg hover:bg-white/10 transition-colors"
-            onClick={() => setIsMenuOpen(true)}
+      {/* Contenido */}
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+        {/* Header */}
+<header className="mb-8">
+  <div className="flex items-center justify-between">
+        {/* Lado izquierdo: Volver + avatar + textos */}
+        <div className="flex items-center gap-4">
+          <motion.button
+            onClick={() => navigate('/dashboard')}
+            className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.35 }}
           >
-            <FiMenu size={34} />
-          </button>
-        </header>
+            <FiArrowLeft className="text-lg" />
+            <span className="font-medium">Volver</span>
+          </motion.button>
+
+          <img
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(student.fullName)}`}
+            alt="Perfil"
+            className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"
+          />
+
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
+              Hola, <span className="text-white/90">{student.name}</span>
+            </h1>
+            <p className="text-sm text-slate-300/90">{student.lastName}</p>
+          </div>
+        </div>
+
+        {/* Lado derecho: botón de menú */}
+        <button
+          className="p-2 rounded-xl hover:bg-white/10 transition-colors"
+          onClick={() => setIsMenuOpen(true)}
+        >
+          <FiMenu size={28} />
+        </button>
+      </div>
+    </header>
+
+        {/* Anuncios */}
+        <div className="mb-8">
+          <AnnouncementsCarousel items={announcements} />
+        </div>
 
         <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 bg-gradient-to-br from-indigo-600 to-blue-500 p-8 rounded-2xl flex flex-col justify-between">
-              <div>
-                <h2 className="text-3xl font-bold text-white mb-2">
-                  Tu Progreso Académico
-                </h2>
-                <p className="text-indigo-200 max-w-md mb-6">
-                  Aquí tienes un resumen de tu avance, sigue esforzándote para
-                  alcanzar tus metas.
-                </p>
-              </div>
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-indigo-200 text-sm">Avance General</p>
-                  <p className="text-white text-4xl font-bold">
-                    {student.progress}%
-                  </p>
+          {/* Grid superior */}
+          <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-12 gap-6">
+            {/* Card progreso + trofeo */}
+            <div className="md:col-span-2 xl:col-span-4 relative overflow-hidden rounded-2xl">
+              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-indigo-500/10 to-transparent" />
+              <div className="relative flex flex-col xl:flex-row items-center gap-6 h-full p-8 bg-white/5 backdrop-blur-xl border border-white/10">
+                <img src={TrophyImage} alt="Trofeo de Progreso" className="w-28 h-28 md:w-32 md:h-32 object-contain" />
+                <div className="text-center xl:text-left">
+                  <h2 className="text-2xl font-bold mb-1 tracking-tight">Tu progreso académico</h2>
+                  <p className="text-slate-200/85 mb-4">Resumen actualizado de tu avance.</p>
+                  <div>
+                    <p className="text-slate-300 text-sm">Avance general</p>
+                    <p className="text-4xl font-extrabold">
+                      <AnimatedNumber to={student.progress} />%
+                    </p>
+                  </div>
                 </div>
-                <button className="bg-white/90 text-indigo-600 font-semibold py-2 px-5 rounded-lg flex items-center gap-2 hover:bg-white transition-transform hover:scale-105">
-                  Ver detalles <FiArrowRight />
-                </button>
               </div>
             </div>
-            <div className="space-y-4">
-              <MetricCard
-                icon={<FiCheckCircle size={20} />}
-                title="Materias Aprobadas"
-                value={student.approvedSubjects}
-                unit="materias"
-              />
-              <MetricCard
-                icon={<FiBookOpen size={20} />}
-                title="Créditos Cursados"
-                value={student.credits}
-                unit=""
-              />
-              <MetricCard
-                icon={<FiTrendingUp size={20} />}
-                title="Rendimiento Global"
-                value={student.performance}
-                unit=""
-              />
+
+            {/* Rive (solo xl+) */}
+            <div className="hidden xl:flex xl:col-span-2 items-center justify-center min-h-[280px]">
+              <Card className="w-full h-full p-0 overflow-hidden">
+                <RiveCharacterAnimation />
+              </Card>
+            </div>
+
+            {/* Métricas + radar */}
+            <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-1 space-y-4">
+                <AnimatedMetricCard icon={<FiCheckCircle size={18} />} title="Materias aprobadas" value={student.approvedSubjects} />
+                <AnimatedMetricCard icon={<FiBookOpen size={18} />} title="Créditos cursados" value={student.credits} />
+                <AnimatedMetricCard icon={<FiTrendingUp size={18} />} title="Rendimiento global" value={student.performance} />
+              </div>
+              <div className="sm:col-span-2">
+                <RadarPerformanceChart />
+              </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-            <div className="lg:col-span-3">
-              <ResponsiveCoursesTable courses={coursesData} />
-            </div>
-            <div className="lg:col-span-2">
-              <PerformanceBarChart />
-            </div>
+          {/* Tabla + barras */}
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+            <div className="md:col-span-3"><ResponsiveCoursesTable courses={coursesData} /></div>
+            <div className="md:col-span-2"><PerformanceBarChart courses={coursesData} /></div>
           </div>
-
-          <AnnouncementsCarousel items={announcements} />
         </div>
       </main>
     </div>
   );
 };
 
-export default Dashboard;
+export default ProgressAcademic;

@@ -79,7 +79,7 @@ const fadeUp = { hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0, transi
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } } };
 /* ---------------------------------------------------- */
 
-/* ---------- Tiles y mensajes (sin cambiar tamaños) ---------- */
+/* ---------- Tiles y mensajes  ---------- */
 // Componente de tarjeta de acción con un ícono.
 const ActionTile = ({
   title,
@@ -356,7 +356,7 @@ const Dashboard = () => {
   const programTitle = user?.program || "Programa";
 
   // Funciones de navegación para los botones.
-  const goToProgress = () => navigate('/dashboard/progreso');
+  const goToProgress = () => navigate('/dashboard/ProgressAcademic');
   const goToStats = () => navigate('/dashboard/estadisticas');
   const goToMessages = () => navigate('/dashboard/mensajes');
 
