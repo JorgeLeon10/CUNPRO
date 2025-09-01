@@ -1,16 +1,21 @@
-// src/pages/Dashboard/Materias/Preguntas/Plantilla1/Interactiva.tsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { useRive, useStateMachineInput, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import {
+  useRive,
+  useStateMachineInput,
+  Layout,
+  Fit,
+  Alignment,
+} from "@rive-app/react-canvas";
 import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
-import IconRegistry, { type IconName } from '@/components/Ui/IconRegistry';
+import IconRegistry from '@/components/Ui/IconRegistry';
 
 type Opcion = { id: string; label: string; icon: IconName };
 
 // CAMBIO: Se actualizan las Props a la estructura estandarizada
 type InteractivaProps = {
-  enunciado: string;    // Título principal
-  contexto?: string;     // Descripción/Subtítulo
-  pregunta?: string;     // Instrucción directa
+  enunciado: string; // Título principal
+  contexto?: string; // Descripción/Subtítulo
+  pregunta?: string; // Instrucción directa
   opciones: Opcion[];
   onChange: (value: string[]) => void;
   onValidityChange: (ok: boolean) => void;
@@ -98,7 +103,10 @@ const Interactiva: React.FC<InteractivaProps> = ({
       const newDroppedItems = [...droppedItems];
       const oldIndex = newDroppedItems.findIndex((d) => d?.id === itemId);
       if (oldIndex > -1) {
-        [newDroppedItems[oldIndex], newDroppedItems[slotIndex]] = [newDroppedItems[slotIndex], newDroppedItems[oldIndex]];
+        [newDroppedItems[oldIndex], newDroppedItems[slotIndex]] = [
+          newDroppedItems[slotIndex],
+          newDroppedItems[oldIndex],
+        ];
       } else {
         newDroppedItems[slotIndex] = itemData;
       }
@@ -118,8 +126,14 @@ const Interactiva: React.FC<InteractivaProps> = ({
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
       <div className="w-full text-center mb-8">
         {/* CAMBIO: Se usan las props estandarizadas */}
-        <h1 className="text-2xl md:text-3xl font-bold leading-tight">{enunciado}</h1>
-        {contexto && <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">{contexto}</p>}
+        <h1 className="text-2xl md:text-3xl font-bold leading-tight">
+          {enunciado}
+        </h1>
+        {contexto && (
+          <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
+            {contexto}
+          </p>
+        )}
         <div className="w-full max-w-2xl mx-auto mt-6 h-8">
           <RiveComponent />
         </div>
@@ -134,10 +148,21 @@ const Interactiva: React.FC<InteractivaProps> = ({
               <div
                 onDrop={(e) => handleDrop(idx, e)}
                 onDragOver={handleDragOver}
-                className={`w-32 h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 ${
-                  isDraggingOver ? 'border-blue-500 bg-blue-500/10 scale-105' : 'border-white/20'
+                className={`w-32 h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 relative ${
+                  isDraggingOver
+                    ? "border-blue-500 bg-blue-500/10 scale-105"
+                    : "border-white/20"
                 }`}
               >
+                {!item && (
+                  <div className="w-full h-full p-4 opacity-50">
+                    <Lottie
+                      animationData={animationData}
+                      loop={true}
+                      autoplay={true}
+                    />
+                  </div>
+                )}
                 {item && (
                   <div
                     draggable
@@ -147,12 +172,19 @@ const Interactiva: React.FC<InteractivaProps> = ({
                     title="Clic para quitar"
                     className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 bg-white rounded-full flex flex-col items-center justify-center text-center p-2 shadow-lg cursor-pointer transition-transform hover:scale-105"
                   >
-                    <IconRegistry name={item.icon} className="text-4xl lg:text-5xl text-indigo-900" />
-                    <span className="text-xs md:text-sm font-bold text-indigo-900 mt-2 px-1">{item.label}</span>
+                    <IconRegistry
+                      name={item.icon}
+                      className="text-4xl lg:text-5xl text-indigo-900"
+                    />
+                    <span className="text-xs md:text-sm font-bold text-indigo-900 mt-2 px-1">
+                      {item.label}
+                    </span>
                   </div>
                 )}
               </div>
-              {idx < slots - 1 && <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />}
+              {idx < slots - 1 && (
+                <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />
+              )}
             </React.Fragment>
           );
         })}
@@ -160,7 +192,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
 
       <div className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
         {/* CAMBIO: Se usa la prop 'pregunta' para las instrucciones */}
-        <p className="text-center text-white/80 mb-4 font-semibold">{pregunta || "Arrastra los conceptos a la secuencia"}</p>
+        <p className="text-center text-white/80 mb-4 font-semibold">
+          {pregunta || "Arrastra los conceptos a la secuencia"}
+        </p>
         <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
           {opciones
             .filter((op) => !isInDropzone(op.id))
@@ -172,8 +206,13 @@ const Interactiva: React.FC<InteractivaProps> = ({
                 onDragEnd={handleDragEnd}
                 className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
               >
-                <IconRegistry name={op.icon} className="text-3xl md:text-4xl text-white" />
-                <span className="text-xs md:text-sm font-semibold text-white mt-2">{op.label}</span>
+                <IconRegistry
+                  name={op.icon}
+                  className="text-3xl md:text-4xl text-white"
+                />
+                <span className="text-xs md:text-sm font-semibold text-white mt-2">
+                  {op.label}
+                </span>
               </div>
             ))}
         </div>

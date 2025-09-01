@@ -1,29 +1,51 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/CasoEstudioV2.tsx
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import Personaje from '@/assets/images/KunJR.svg';
-import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
-import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import IconRegistry from '@/components/Ui/IconRegistry';
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import kunjr from "@/assets/Rive/cunjr.riv";
+import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+import {
+  useRive,
+  Layout,
+  Fit,
+  Alignment,
+  useStateMachineInput,
+} from "@rive-app/react-canvas";
+import IconRegistry from "@/components/Ui/IconRegistry";
 
 type Props = {
   contexto: string; // Texto del recuadro principal (contexto)
-  pregunta: string;  // La pregunta directa
+  pregunta: string; // La pregunta directa
   contextoAmpliado?: string;
   opciones: string[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
+// --- Animación KunJr ---
+const RiveCharacterAnimation = ({
+  src,
+  stateMachine,
+}: {
+  src: string;
+  stateMachine: string;
+}) => {
+  const { RiveComponent } = useRive({
+    src,
+    stateMachines: stateMachine,
+    autoplay: true,
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+  });
+
+  return <RiveComponent className="w-full h-full" />;
+};
+
 // --- Componente de Tarjeta con Giro ---
 const FlipCard = ({
   texto,
-  personajeSrc,
   isSelected,
   onClick,
 }: {
   texto: string;
-  personajeSrc: string;
   isSelected: boolean;
   onClick: () => void;
 }) => {
@@ -40,42 +62,47 @@ const FlipCard = ({
     >
       <motion.div
         className="relative w-full h-full"
-        style={{ transformStyle: 'preserve-3d' }}
+        style={{ transformStyle: "preserve-3d" }}
         initial={false}
-        animate={isSelected ? 'back' : 'front'}
+        animate={isSelected ? "back" : "front"}
         variants={cardVariants}
         transition={{ duration: 0.6 }}
       >
         {/* Anverso: Texto de la opción */}
         <div
-          style={{ backfaceVisibility: 'hidden' }}
+          style={{ backfaceVisibility: "hidden" }}
           className={`absolute w-full h-full rounded-2xl p-5 flex items-center justify-center text-center font-semibold border-2 transition-colors duration-300 text-sm md:text-base leading-relaxed text-pretty ${
             isSelected
-              ? 'border-orange-500 bg-white/10 text-white' 
-              : 'bg-white/5 border-transparent text-white hover:bg-white/10'
+              ? "border-orange-500 bg-white/10 text-white"
+              : "bg-white/5 border-transparent text-white hover:bg-white/10"
           }`}
         >
           {texto}
         </div>
 
-        {/* Reverso: Personaje */}
+        {/* Reverso: Animación KunJr */}
         <div
-          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
           className="absolute w-full h-full bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex flex-col items-center justify-center p-5 border-2 border-orange-400"
         >
-          <img src={personajeSrc} alt="Personaje" className="w-20 h-auto mb-3" />
+          <div className="w-64 h-64 md:w-75 md:h-75">
+            <RiveCharacterAnimation
+              src={kunjr}
+              stateMachine={RIVE_STATE_MACHINE}
+            />
+          </div>
         </div>
       </motion.div>
     </div>
   );
 };
 
-const RIVE_STATE_MACHINE = 'State Machine 1';
-const RIVE_PROGRESS_INPUT = 'progress';
+const RIVE_STATE_MACHINE = "State Machine 1";
+const RIVE_PROGRESS_INPUT = "progress";
 
 export default function CasoEstudioV2({
   contexto,
-  pregunta, 
+  pregunta,
   contextoAmpliado,
   opciones,
   onChange,
@@ -91,16 +118,26 @@ export default function CasoEstudioV2({
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  const progressInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, RIVE_PROGRESS_INPUT, 100);
+
+  const progressInput = useStateMachineInput(
+    rive,
+    RIVE_STATE_MACHINE,
+    RIVE_PROGRESS_INPUT,
+    100
+  );
+
   const DURATION_SECONDS = 60;
+
   useEffect(() => {
     if (!progressInput) return;
     const startTime = Date.now();
     let rafId = 0;
     const updateProgress = () => {
       const elapsedTime = (Date.now() - startTime) / 1000;
-      const percentageLeft = Math.max(0, 100 - (elapsedTime / DURATION_SECONDS) * 100);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const percentageLeft = Math.max(
+        0,
+        100 - (elapsedTime / DURATION_SECONDS) * 100
+      );
       (progressInput as any).value = percentageLeft;
       if (percentageLeft > 0) rafId = requestAnimationFrame(updateProgress);
     };
@@ -152,20 +189,18 @@ export default function CasoEstudioV2({
         </h2>
       </motion.div>
 
-      {/* 4) Grid de opciones con altura fija y animación */}
+      {/* 4) Grid de opciones */}
       <div className="flex-grow grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 pb-4">
         {opciones.slice(0, 4).map((op, idx) => (
-          // CAMBIO: Se añade motion.div para la animación de entrada
           <motion.div
             key={idx}
-            className="h-56 md:h-90" // Contenedor con altura fija
+            className="h-56 md:h-96"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 + idx * 0.1 }}
           >
             <FlipCard
               texto={op}
-              personajeSrc={Personaje}
               isSelected={seleccion === op}
               onClick={() => setSeleccion(seleccion === op ? null : op)}
             />
@@ -191,8 +226,13 @@ export default function CasoEstudioV2({
               exit={{ opacity: 0, scale: 0.92 }}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-lg md:text-xl font-bold">Contexto ampliado</h3>
-                <button onClick={() => setMostrarMas(false)} className="text-white/60 hover:text-white">
+                <h3 className="text-lg md:text-xl font-bold">
+                  Contexto ampliado
+                </h3>
+                <button
+                  onClick={() => setMostrarMas(false)}
+                  className="text-white/60 hover:text-white"
+                >
                   <IconRegistry name="FaTimes" className="text-2xl" />
                 </button>
               </div>

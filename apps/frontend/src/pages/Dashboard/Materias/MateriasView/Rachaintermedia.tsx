@@ -1,17 +1,19 @@
 // src/pages/Dashboard/Materias/Preguntas/RachaIntermedia.tsx
 // Importa React y el hook `useState`.
-import React, { useState } from 'react';
+import React, { useState } from "react";
 // Importa `motion` y `AnimatePresence` de Framer Motion para manejar animaciones de entrada/salida.
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from "framer-motion";
 // Importa los activos visuales (logo, robot, íconos).
-import Logo from '@/assets/images/LogoBlanco.svg';
-import Robot from '@/assets/images/KunJR.svg';
-import { FaBook, FaGraduationCap, FaLaptopCode } from 'react-icons/fa';
-import { MdOutlineSchool } from 'react-icons/md';
-import { AiFillStar } from 'react-icons/ai';
+import Logo from "@/assets/images/LogoBlanco.svg";
+//import Robot from "@/assets/images/KunJR.svg";
+import kunjr from "@/assets/Rive/cunjr.riv";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
+import { MdOutlineSchool } from "react-icons/md";
+import { AiFillStar } from "react-icons/ai";
 // Importa el componente que renderiza los minijuegos y el tipo de dato para el ID del minijuego.
-import MinijuegoContenedor from '../Minijuegos/Minijuegocontenedor'; 
-import { type TipoMinijuego } from '../Minijuegos/minijuego.registry';
+import MinijuegoContenedor from "../Minijuegos/Minijuegocontenedor";
+import { type TipoMinijuego } from "../Minijuegos/minijuego.registry";
 
 // --- Definición de Tipos ---
 // Define las propiedades que el componente principal `RachaIntermedia` recibe.
@@ -30,6 +32,27 @@ type ResultadosViewProps = {
   onContinuar: () => void; // Función para continuar a la siguiente racha de preguntas.
 };
 
+const RIVE_STATE_MACHINE = "State Machine 1";
+
+const RiveCharacterAnimation = ({
+  src,
+  stateMachine,
+}: {
+  src: string;
+  stateMachine: string;
+}) => {
+  const { RiveComponent } = useRive({
+    src,
+    stateMachines: stateMachine,
+    autoplay: true,
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+  });
+
+  // Asegúrate de que este div contenedor tenga un tamaño definido en el layout principal.
+  // Por ejemplo, className="w-48 h-48" o lo que necesites.
+  return <RiveComponent className="w-full h-full" />;
+};
+
 // --- Subcomponentes ---
 // `ResultadosView` es el componente que muestra la pantalla de felicitaciones y opciones.
 const ResultadosView = ({
@@ -41,14 +64,9 @@ const ResultadosView = ({
   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 items-center">
     {/* Imagen del robot con animación de entrada. */}
     <div className="flex justify-center md:col-span-1">
-      <motion.img
-        src={Robot}
-        alt="Asistente"
-        className="w-48 sm:w-60"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5, type: 'spring' }}
-      />
+      <div className="w-88 h-88">
+        <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
+      </div>
     </div>
     <div className="md:col-span-2 text-center md:text-left">
       {/* Título de felicitaciones con animación. */}
@@ -130,7 +148,7 @@ const RachaIntermedia = ({
   minijuegoId,
 }: RachaProps) => {
   // Estado para alternar entre la vista de resultados y la del minijuego.
-  const [view, setView] = useState<'results' | 'minigame'>('results');
+  const [view, setView] = useState<"results" | "minigame">("results");
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex items-center justify-center text-white font-sans px-4">
@@ -149,13 +167,13 @@ const RachaIntermedia = ({
 
         {/* `AnimatePresence` para animar el cambio entre las vistas. */}
         <AnimatePresence mode="wait">
-          {view === 'results' ? (
+          {view === "results" ? (
             // Vista de resultados.
             <motion.div key="results" exit={{ opacity: 0, scale: 0.95 }}>
               <ResultadosView
                 rachaActual={rachaActual}
                 totalRachas={totalRachas}
-                onJugar={() => setView('minigame')}
+                onJugar={() => setView("minigame")}
                 onContinuar={onContinuar}
               />
             </motion.div>
