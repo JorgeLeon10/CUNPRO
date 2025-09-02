@@ -16,7 +16,9 @@ import { useAuth } from '../../context/AuthContext';
 import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
 // --- NUEVO --- Se corrigió el espacio en la importación
-import ButtonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAcademico.riv";
+import BotonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAcademico.riv";
+import BotonEstadisticasCurso from "@/assets/Rive/Buttons/02_Dashboard_estadisticascurso.riv";
+import BotonCentroMensajeso from "@/assets/Rive/Buttons/03_Dashboard_centroMensajes.riv";
 
 // Importa los videos de anuncios.
 import V1 from '../../assets/Videos/Anuncio1.mp4';
@@ -325,38 +327,43 @@ const VideoSlider: React.FC<{
 /* ---------------------- fin slider ---------------------- */
 
 // --- NUEVO COMPONENTE DE BOTÓN ANIMADO ---
-type AnimatedProgressTileProps = {
+type BotonAnimadoRiveProps = {
   onClick: () => void;
-  onMouseEnter: () => void;
-  onMouseLeave: () => void;
+  riveSrc: string; //Prop para ruta archivo .riv
+  aspectRatio: string; //Prop para la proporcion del botón
 };
 
-const AnimatedProgressTile: React.FC<AnimatedProgressTileProps> = ({ onClick, onMouseEnter, onMouseLeave }) => {
-  const { RiveComponent } = useRive({
-    src: ButtonProcesoAcademico, // Asumo que usas el archivo del botón solo
+const BotonAnimadoRive: React.FC<BotonAnimadoRiveProps> = ({ onClick, riveSrc, aspectRatio }) => {
+  const { RiveComponent, rive } = useRive({
+    src: riveSrc, // Asumo que usas el archivo del botón solo
     stateMachines: "State Machine 1",
     autoplay: true,
     layout: new Layout({ 
-      fit: Fit.Contain, // Contain es perfecto para esta estructura
+      fit: Fit.Cover, // Contain es perfecto para esta estructura
       alignment: Alignment.Center
     }),
   });
+  const hoverInput = useStateMachineInput(rive, "State Machine 1", "ButtonHover");
+  
+  // 2. Handlers de hover que solo afectan a ESTE componente
+  const handleMouseEnter = () => { if (hoverInput) hoverInput.value = true; };
+  const handleMouseLeave = () => { if (hoverInput) hoverInput.value = false; };
 
-  return (
+  return (  
     <motion.div
       variants={fadeUp}
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      onMouseEnter={onMouseEnter}
-      onMouseLeave={onMouseLeave}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       // 1. CONTENEDOR EXTERIOR: Simple, relativo y sin altura fija.
-      className="w-full relative cursor-pointer"
+      className={`w-full relative cursor-pointer ${aspectRatio}`}
     >
       {/* 2. CONTENEDOR INTERIOR: Este crea la forma. */}
       {/* Usa aspect-ratio para ser responsive. Ajusta [5/2] a la proporción de tu botón. */}
-      <div className="w-full aspect-[365/80] mx-auto">
+      
         <RiveComponent className="w-full h-full" />
-      </div>
+      
     </motion.div>
   );
 };
@@ -373,7 +380,7 @@ const Dashboard = () => {
   const trophyRef = useRef<HTMLDivElement | null>(null);
 
   // Hook para usar la animación de Rive del TROFEO.
-  const { RiveComponent, rive } = useRive({
+  const { RiveComponent: TrofeoComponent, rive: riveTrofeo } = useRive({
     src: TrofeoKunAnimado,
     stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
@@ -381,10 +388,10 @@ const Dashboard = () => {
   });
 
   // Hook para controlar un input de la máquina de estado de Rive del TROFEO.
-  const isHoveringInput = useStateMachineInput(rive, "State Machine 1", "isHovering");
+  const trofeoHoveringInput = useStateMachineInput(riveTrofeo, "State Machine 1", "isHovering");
   // Funciones para activar/desactivar la animación al pasar el ratón.
-  const handleMouseEnter = () => { if (isHoveringInput) isHoveringInput.value = true; };
-  const handleMouseLeave = () => { if (isHoveringInput) isHoveringInput.value = false; };
+  const handleTrofeoMouseEnter = () => { if (trofeoHoveringInput) trofeoHoveringInput.value = true; };
+  const handleTrofeoMouseLeave = () => { if (trofeoHoveringInput) trofeoHoveringInput.value = false; };
 
   // Efecto que redirige al usuario a la página de inicio de sesión si no está autenticado.
   useEffect(() => { if (!isLoading && !user) navigate('/login'); }, [user, isLoading, navigate]);
@@ -471,8 +478,8 @@ const Dashboard = () => {
             {/* Contenedor de la animación de Rive (TROFEO) */}
             <div
               ref={trophyRef}
-              onMouseEnter={handleMouseEnter}
-              onMouseLeave={handleMouseLeave}
+              onMouseEnter={handleTrofeoMouseEnter}
+              onMouseLeave={handleTrofeoMouseLeave}
               className="
                 absolute right-2
                 top-25 sm:-top-6 md:-top-10 lg:-top-5
@@ -482,7 +489,7 @@ const Dashboard = () => {
                 drop-shadow-[0_6px_5px_rgba(51,73,244,0.5)] 
               "
             >
-              <RiveComponent className="w-full h-full" />
+              <TrofeoComponent className="w-full h-full" />
             </div>
 
             {/* Texto de la tarjeta */}
@@ -505,11 +512,25 @@ const Dashboard = () => {
 
           {/* Tiles y mensajes */}
           <div className="grid grid-cols-1 gap-4">
-            {/* === CAMBIO AQUÍ === */}
-            <AnimatedProgressTile onClick={goToProgress} />
-            {/* === FIN DEL CAMBIO === */}
-            <ActionTile title="Estadísticas de curso" subtitle="Rendimiento, tiempo y hitos" icon={MdOutlineAnalytics} onClick={goToStats} />
-            <MessagePreviewCard onOpen={goToMessages} unread={3} />
+            <BotonAnimadoRive
+              onClick = {goToProgress}
+              riveSrc = {BotonProcesoAcademico}
+              aspectRatio = "aspect-[365/80]"
+            />
+            
+            <BotonAnimadoRive
+              onClick={goToProgress}
+              riveSrc={BotonEstadisticasCurso}
+              aspectRatio="aspect-[365/80]"
+            />
+
+            <BotonAnimadoRive
+              onClick={goToMessages}
+              riveSrc={BotonCentroMensajeso}
+              aspectRatio="aspect-[365/80]"
+              />
+            
+            
           </div>
 
           {/* Slider de videos */}
