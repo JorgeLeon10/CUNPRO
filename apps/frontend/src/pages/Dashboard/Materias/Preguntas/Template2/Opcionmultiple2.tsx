@@ -1,19 +1,21 @@
+// src/pages/Dashboard/Materias/Preguntas/Plantilla2/OpcionMultipleV2.tsx
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import Personaje from '@/assets/images/Personaje2.svg';
 import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import IconRegistry from '@/components/Ui/IconRegistry'; // 👈 Importa tu IconRegistry
 
+// CAMBIO: Se añade 'enunciado' a las props
 type Props = {
-  enunciado: string;
-  contexto: string;
-  pregunta: string;
+  enunciado: string; // Título principal
+  contexto: string;  // Descripción larga
+  pregunta: string;  // Pregunta directa
   opciones: string[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
+// CAMBIO: Se actualiza la firma del componente
 export default function OpcionMultipleV2({
   enunciado,
   contexto,
@@ -46,7 +48,7 @@ export default function OpcionMultipleV2({
         <RiveComponent />
       </div>
 
-      {/* Enunciado */}
+      {/* CAMBIO: Se añade el enunciado como título principal */}
       <motion.h1 
         className="text-2xl md:text-4xl font-bold text-center mb-6 text-balance"
         initial={{ opacity: 0, y: -20 }}
@@ -56,7 +58,7 @@ export default function OpcionMultipleV2({
         {enunciado}
       </motion.h1>
 
-      {/* Contexto */}
+      {/* 2. Contexto Principal */}
       <motion.div
         className="w-full bg-white/10 border border-white/10 rounded-xl p-4 md:p-5 text-sm md:text-base text-white/90 text-pretty mb-4"
         initial={{ opacity: 0, y: -20 }}
@@ -66,7 +68,7 @@ export default function OpcionMultipleV2({
         <p>{contexto}</p>
       </motion.div>
 
-      {/* Pregunta */}
+      {/* 3. Pregunta */}
       <motion.div
         className="w-full rounded-xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-4 md:p-6 mb-6"
         initial={{ opacity: 0, scale: 0.95 }}
@@ -78,9 +80,9 @@ export default function OpcionMultipleV2({
         </h2>
       </motion.div>
 
-      {/* Área de Interacción */}
+      {/* 4. Área de Interacción Responsiva */}
       <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-stretch gap-5 md:gap-8">
-        {/* Columna Izquierda */}
+        {/* Columna Izquierda de Respuestas */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesIzquierda.map((op, i) => {
             const isSelected = seleccion === op;
@@ -100,24 +102,12 @@ export default function OpcionMultipleV2({
                 whileTap={{ scale: 0.98 }}
               >
                 <span className="text-pretty">{op}</span>
-                <AnimatePresence>
-                  {isSelected && (
-                    <motion.div
-                      className="absolute top-3 right-3 w-6 h-6 bg-white/20 rounded-full flex items-center justify-center"
-                      initial={{ scale: 0, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0, opacity: 0 }}
-                    >
-                      <IconRegistry name="FaCheck" className="text-white text-sm" />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </motion.button>
             );
           })}
         </div>
 
-        {/* Personaje */}
+        {/* Personaje Central (oculto en móvil) */}
         <motion.div
           className="hidden md:flex items-center justify-center"
           initial={{ opacity: 0, scale: 0.8 }}
@@ -127,7 +117,7 @@ export default function OpcionMultipleV2({
           <img src={Personaje} alt="Personaje" className="w-40 h-auto" />
         </motion.div>
 
-        {/* Columna Derecha */}
+        {/* Columna Derecha de Respuestas */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesDerecha.map((op, i) => {
             const isSelected = seleccion === op;
@@ -147,18 +137,6 @@ export default function OpcionMultipleV2({
                 whileTap={{ scale: 0.98 }}
               >
                 <span className="text-pretty">{op}</span>
-                <AnimatePresence>
-                  {isSelected && (
-                    <motion.div
-                      className="absolute top-3 right-3 w-6 h-6 bg-white/20 rounded-full flex items-center justify-center"
-                      initial={{ scale: 0, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0, opacity: 0 }}
-                    >
-                      <IconRegistry name="FaCheck" className="text-white text-sm" />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
               </motion.button>
             );
           })}

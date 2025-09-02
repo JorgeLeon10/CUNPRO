@@ -1,4 +1,4 @@
-// src/components//ui/IconRegistry.tsx
+// src/components/IconRegistry.tsx
 import React from 'react';
 import {
   FaTruck,

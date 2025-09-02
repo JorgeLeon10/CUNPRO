@@ -1,35 +1,49 @@
 // src/pages/Dashboard/ProgressAcademic.tsx
+
+// --- 1. Importaciones de librerías, assets y tipos ---
 import { useMemo, useState, useEffect, type ReactNode } from "react";
+// React Hooks y tipos básicos. `ReactNode` se usa para tipar los props que pueden ser cualquier cosa que React pueda renderizar.
+
+// Iconos de Feather Icons. Son ligeros y se integran fácilmente.
 import {
-  FiMenu,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiX,
-  FiCheckCircle,
-  FiBookOpen,
-  FiTrendingUp,
-  FiArrowLeft,
-  FiChevronDown,
-  FiLoader,
+  FiMenu, // Icono para abrir el menú lateral
+  FiUser, // Icono de usuario para el menú
+  FiSettings, // Icono de configuración
+  FiLogOut, // Icono para cerrar sesión
+  FiX, // Icono para cerrar el menú
+  FiCheckCircle, // Icono para materias aprobadas
+  FiBookOpen, // Icono para créditos cursados
+  FiTrendingUp, // Icono para rendimiento
+  FiArrowLeft, // Icono para volver
+  FiChevronDown, // Icono para el selector de semestre
+  FiLoader, // Icono de carga
 } from "react-icons/fi";
+// Iconos de otras librerías para variedad.
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
+
+// Librería para animaciones complejas en React.
 import {
-  motion,
-  AnimatePresence,
-  useMotionValue,
-  useTransform,
-  animate,
+  motion, // Componente principal para animar elementos
+  AnimatePresence, // Para animar componentes al montarse/desmontarse
+  useMotionValue, // Para crear valores que pueden ser animados
+  useTransform, // Para transformar un valor animado a otro
+  animate, // Función para iniciar animaciones de forma programática
 } from "framer-motion";
+
+// Librería para carruseles (sliders).
 import Slider from "react-slick";
-import type { Settings } from "react-slick";
+import type { Settings } from "react-slick"; // Tipo para la configuración del carrusel
+
+// Librería para animaciones vectoriales (archivos .riv).
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+
+// Hook para la navegación programática de React Router.
 import { useNavigate } from "react-router-dom";
 
-import { fetchAcademicData } from "../../../services/ProgressServices";
-import { semesterLabels } from "../../../types/progreso";
+import { fetchAcademicData } from "@/services/ProgressServices";
+import { semesterLabels } from "@/types/progreso";
 import type {
   AcademicDataResponse,
   Course,
@@ -37,47 +51,54 @@ import type {
   PerformanceData,
 } from "../../../types/progreso";
 
+// Importación de assets (imágenes y animaciones).
 import Logo from "../../assets/images/LogoBlanco.svg";
 import TrophyImage from "../../assets/images/copaprogresoacademico.svg";
 import CharacterAnimation from "@/assets/Rive/cunjr.riv";
 
+// Estilos necesarios para react-slick.
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
-// Tipos para los props de los sub-componentes
+// --- 2. Definiciones de Tipos para Props ---
 interface MetricCardProps {
-  icon: ReactNode;
-  title: string;
-  value: string | number;
-  unit?: string;
+  icon: ReactNode; // Icono para la tarjeta, puede ser cualquier cosa renderizable.
+  title: string; // Título de la métrica.
+  value: string | number; // Valor de la métrica.
+  unit?: string; // Unidad opcional (ej: "%").
 }
 interface CoursesTableProps {
-  allCourses: Record<string, Course[]>;
+  allCourses: Record<string, Course[]>; // Objeto con semestres como clave y un array de cursos como valor.
 }
 interface AnnouncementsCarouselProps {
-  items: Announcement[];
+  items: Announcement[]; // Array de anuncios para el carrusel.
 }
 interface PerformanceBarChartProps {
-  courses: Course[];
+  courses: Course[]; // Array de cursos para el gráfico de barras.
 }
 
-// ---------- Utils y UI reusables ----------
+// --- 3. Componentes Reutilizables y Funciones Utilitarias ---
+
+// Función para obtener las iniciales del nombre y apellido.
 const getInitials = (n?: string, l?: string): string => {
-  const a = (n || "").trim().charAt(0);
-  const b = (l || "").trim().charAt(0);
-  return `${a}${b}`.toUpperCase() || "A";
+  const a = (n || "").trim().charAt(0); // Obtiene la primera letra del nombre (o vacío).
+  const b = (l || "").trim().charAt(0); // Obtiene la primera letra del apellido (o vacío).
+  return `${a}${b}`.toUpperCase() || "A"; // Devuelve las iniciales en mayúsculas.
 };
 
+// Componente para animar un número al cambiar su valor.
 const AnimatedNumber = ({ to }: { to: number }) => {
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (latest) => Math.round(latest));
+  const count = useMotionValue(0); // Crea un valor animable, inicializado en 0.
+  const rounded = useTransform(count, (latest) => Math.round(latest)); // Transforma el valor animado a un número entero.
   useEffect(() => {
-    const controls = animate(count, to, { duration: 1.2, ease: "easeOut" });
-    return controls.stop;
+    // Cuando el valor 'to' o 'count' cambie, inicia una animación.
+    const controls = animate(count, to, { duration: 1.2, ease: "easeOut" }); // Anima 'count' desde su valor actual hasta 'to'.
+    return controls.stop; // Detiene la animación si el componente se desmonta.
   }, [to, count]);
-  return <motion.span>{rounded}</motion.span>;
+  return <motion.span>{rounded}</motion.span>; // Muestra el valor animado.
 };
 
+// Componente de tarjeta reutilizable con estilos de fondo "glassmorphism".
 const Card = ({
   className = "",
   children,
@@ -92,6 +113,7 @@ const Card = ({
   </div>
 );
 
+// Componente para un "badge" con diferentes tonalidades de color.
 const SoftBadge = ({
   children,
   tone = "slate",
@@ -100,6 +122,7 @@ const SoftBadge = ({
   tone?: "green" | "red" | "yellow" | "slate";
 }) => {
   const map: Record<string, string> = {
+    // Mapeo de tonos a clases de Tailwind CSS.
     green: "text-emerald-300 bg-emerald-400/10 border border-emerald-300/20",
     red: "text-rose-300 bg-rose-400/10 border border-rose-300/20",
     yellow: "text-amber-300 bg-amber-400/10 border border-amber-300/20",
@@ -114,8 +137,9 @@ const SoftBadge = ({
   );
 };
 
+// Tarjeta de métrica animada que usa el componente AnimatedNumber.
 const AnimatedMetricCard = ({ icon, title, value, unit }: MetricCardProps) => {
-  const isNumeric = typeof value === "number";
+  const isNumeric = typeof value === "number"; // Verifica si el valor es un número para animarlo.
   return (
     <Card className="p-4 flex items-center gap-3 hover:bg-white/10 transition-colors">
       <div className="p-2 rounded-xl bg-white/10 text-cyan-300">{icon}</div>
@@ -134,24 +158,29 @@ const AnimatedMetricCard = ({ icon, title, value, unit }: MetricCardProps) => {
   );
 };
 
+// Componente para renderizar la animación de Rive.
 const RiveCharacterAnimation = () => {
   const { RiveComponent } = useRive({
     src: CharacterAnimation,
-    stateMachines: "State Machine 1",
+    stateMachines: "State Machine 1", // Define la máquina de estados a usar.
     autoplay: true,
     layout: new Layout({ fit: Fit.Cover, alignment: Alignment.Center }),
   });
   return <RiveComponent className="w-full h-full" />;
 };
 
+// --- 4. Componentes de Gráficos y Tablas ---
+
+// Gráfico de rendimiento en forma de radar (polígono).
 const RadarPerformanceChart = ({
   performanceData,
 }: {
   performanceData: PerformanceData[];
 }) => {
-  const center = 50;
-  const radius = 40;
+  const center = 50; // Centro del SVG
+  const radius = 40; // Radio base para el gráfico
 
+  // Genera los puntos para el polígono del gráfico de radar.
   const getPolygonPoints = (numSides: number, r: number) => {
     const pts: string[] = [];
     const step = (Math.PI * 2) / numSides;
@@ -162,11 +191,12 @@ const RadarPerformanceChart = ({
     return pts.join(" ");
   };
 
+  // Usa useMemo para calcular los puntos de los datos solo cuando performanceData cambia.
   const dataPoints = useMemo(() => {
     const step = (Math.PI * 2) / performanceData.length;
     return performanceData
       .map((d, i) => {
-        const r = (d.value / 100) * radius;
+        const r = (d.value / 100) * radius; // Escala el valor al radio.
         const a = step * i - Math.PI / 2;
         return `${center + r * Math.cos(a)},${center + r * Math.sin(a)}`;
       })
@@ -180,6 +210,7 @@ const RadarPerformanceChart = ({
       </h3>
       <div className="relative w-full h-64">
         <svg viewBox="0 0 100 100" className="w-full h-full">
+          {/* Dibuja las capas de la cuadrícula del radar */}
           {[...Array(4)].map((_, i) => (
             <polygon
               key={i}
@@ -192,6 +223,7 @@ const RadarPerformanceChart = ({
               strokeWidth="0.6"
             />
           ))}
+          {/* Dibuja el polígono de los datos */}
           <polygon
             points={dataPoints}
             fill="rgba(34,211,238,0.35)"
@@ -199,6 +231,7 @@ const RadarPerformanceChart = ({
             strokeWidth="1"
           />
         </svg>
+        {/* Renderiza las etiquetas de cada materia */}
         {performanceData.map((item, i) => {
           const a = (Math.PI * 2 * i) / performanceData.length - Math.PI / 2;
           const r = radius + 10;
@@ -223,12 +256,14 @@ const RadarPerformanceChart = ({
   );
 };
 
+// Gráfico de barras horizontales para las calificaciones.
 const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
+  // Prepara y ordena los datos para el gráfico.
   const chartData = useMemo(
     () =>
       courses
-        .map((c) => ({ subject: c.name, score: c.averageGrade * 20 }))
-        .sort((a, b) => b.score - a.score),
+        .map((c) => ({ subject: c.name, score: c.averageGrade * 20 })) // Convierte la nota (0-5) a un porcentaje (0-100).
+        .sort((a, b) => b.score - a.score), // Ordena de mayor a menor puntuación.
     [courses]
   );
   return (
@@ -248,10 +283,11 @@ const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
               </span>
             </div>
             <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+              {/* Barra de progreso animada con Framer Motion */}
               <motion.div
                 className="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500"
                 initial={{ width: 0 }}
-                whileInView={{ width: `${it.score}%` }}
+                whileInView={{ width: `${it.score}%` }} // Anima la barra al entrar en el viewport.
                 viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
                 transition={{ duration: 0.8, ease: "easeOut" }}
               />
@@ -263,6 +299,7 @@ const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
   );
 };
 
+// Selector de semestre con animación de despliegue.
 const SemesterSelector = ({
   semesters,
   selected,
@@ -291,6 +328,7 @@ const SemesterSelector = ({
       </button>
       <AnimatePresence>
         {isOpen && (
+          // El menú se anima al entrar y salir usando AnimatePresence.
           <motion.ul
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -316,12 +354,15 @@ const SemesterSelector = ({
   );
 };
 
+// Tabla responsiva de cursos con selector de semestre.
 const ResponsiveCoursesTable = ({ allCourses }: CoursesTableProps) => {
-  const [selectedSemester, setSelectedSemester] = useState("3");
+  const [selectedSemester, setSelectedSemester] = useState("3"); // Estado local para el semestre seleccionado.
   const availableSemesters = Object.keys(allCourses);
   const courses = allCourses[selectedSemester] || [];
+  // Función para determinar el tono del badge según el estado del curso.
   const statusTone = (s: Course["status"]): "green" | "red" | "yellow" =>
     s === "Aprobado" ? "green" : s === "En riesgo" ? "red" : "yellow";
+  // Función para determinar el color de la barra de progreso.
   const barColor = (p: number) =>
     p < 40 ? "bg-rose-500" : p < 80 ? "bg-amber-400" : "bg-emerald-500";
 
@@ -399,23 +440,26 @@ const ResponsiveCoursesTable = ({ allCourses }: CoursesTableProps) => {
   );
 };
 
+// Carrusel de anuncios usando react-slick.
 const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
   const settings: Settings = {
-    dots: true,
-    infinite: true,
-    speed: 500,
-    slidesToShow: 1,
+    // Configuración del carrusel.
+    dots: true, // Habilitar puntos de navegación.
+    infinite: true, // Bucle infinito.
+    speed: 500, // Velocidad de la transición.
+    slidesToShow: 1, // Muestra un slide a la vez.
     slidesToScroll: 1,
-    autoplay: true,
-    arrows: false,
+    autoplay: true, // Reproducción automática.
+    arrows: false, // Oculta las flechas de navegación.
     appendDots: (dots) => (
+      // Personaliza la ubicación de los puntos.
       <div>
         <ul className="m-0 p-0 absolute bottom-4 w-full flex justify-center">
           {dots}
         </ul>
       </div>
     ),
-    customPaging: () => <div className="w-2 h-2 rounded-full bg-white/60" />,
+    customPaging: () => <div className="w-2 h-2 rounded-full bg-white/60" />, // Personaliza el estilo de los puntos.
   };
   return (
     <Card className="relative overflow-hidden">
@@ -428,6 +472,7 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
               alt={it.title}
               className="w-full h-full object-cover"
             />
+            {/* Capa de gradiente para mejorar la legibilidad del texto sobre la imagen. */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6">
               <h3 className="text-lg font-bold text-white mb-1">{it.title}</h3>
               <p className="text-sm text-slate-200">{it.description}</p>
@@ -439,7 +484,9 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
   );
 };
 
-// Componentes para estados de UI
+// --- 5. Componentes de Estado de UI ---
+
+// Indicador de carga.
 const LoadingSpinner = () => (
   <div className="flex flex-col items-center justify-center h-full w-full absolute inset-0">
     {" "}
@@ -447,6 +494,7 @@ const LoadingSpinner = () => (
     <p className="mt-4 text-white/80">Cargando progreso académico...</p>{" "}
   </div>
 );
+// Mensaje de error.
 const ErrorMessage = ({ message }: { message: string }) => (
   <div className="flex flex-col items-center justify-center h-full w-full absolute inset-0">
     {" "}
@@ -454,19 +502,21 @@ const ErrorMessage = ({ message }: { message: string }) => (
   </div>
 );
 
-// ---------- Componente Principal ----------
+// --- 6. Componente Principal `ProgressAcademic` ---
+
 const ProgressAcademic = () => {
-  const navigate = useNavigate();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [data, setData] = useState<AcademicDataResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate(); // Hook para la navegación.
+  const [isMenuOpen, setIsMenuOpen] = useState(false); // Estado para controlar el menú lateral.
+  const [data, setData] = useState<AcademicDataResponse | null>(null); // Estado para los datos del estudiante.
+  const [loading, setLoading] = useState(true); // Estado de carga.
+  const [error, setError] = useState<string | null>(null); // Estado de error.
 
   useEffect(() => {
+    // Hook para cargar los datos al montar el componente.
     const loadData = async () => {
       try {
         setLoading(true);
-        const result = await fetchAcademicData();
+        const result = await fetchAcademicData(); // Llama a la API simulada.
         setData(result);
         setError(null);
       } catch (err) {
@@ -479,12 +529,14 @@ const ProgressAcademic = () => {
     loadData();
   }, []);
 
+  // Usa useMemo para calcular las iniciales solo cuando los datos del estudiante cambian.
   const initials = useMemo(
     () => getInitials(data?.student.name, data?.student.lastName),
     [data]
   );
 
   useEffect(() => {
+    // Efecto para deshabilitar el scroll del cuerpo cuando el menú está abierto.
     if (isMenuOpen) {
       document.body.style.overflow = "hidden";
       return () => {
@@ -493,6 +545,7 @@ const ProgressAcademic = () => {
     }
   }, [isMenuOpen]);
 
+  // Función para renderizar el contenido según el estado de carga/error.
   const renderContent = () => {
     if (loading) return <LoadingSpinner />;
     if (error) return <ErrorMessage message={error} />;
@@ -502,9 +555,11 @@ const ProgressAcademic = () => {
         data;
       return (
         <>
+          {/* Encabezado del dashboard */}
           <header className="mb-8">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
+                {/* Botón para volver al dashboard, animado con Framer Motion */}
                 <motion.button
                   onClick={() => navigate("/dashboard")}
                   className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
@@ -515,6 +570,7 @@ const ProgressAcademic = () => {
                   <FiArrowLeft className="text-lg" />
                   <span className="font-medium">Volver</span>
                 </motion.button>
+                {/* Avatar del estudiante (generado dinámicamente) */}
                 <img
                   src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
                     student.fullName
@@ -531,6 +587,7 @@ const ProgressAcademic = () => {
                   </p>
                 </div>
               </div>
+              {/* Botón para abrir el menú lateral */}
               <button
                 className="p-2 rounded-xl hover:bg-white/10 transition-colors"
                 onClick={() => setIsMenuOpen(true)}
@@ -540,12 +597,15 @@ const ProgressAcademic = () => {
             </div>
           </header>
 
+          {/* Carrusel de anuncios */}
           <div className="mb-8">
             <AnnouncementsCarousel items={announcements} />
           </div>
 
+          {/* Sección principal de métricas y gráficos */}
           <div className="space-y-8">
             <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-12 gap-6">
+              {/* Tarjeta principal con el progreso general */}
               <div className="md:col-span-2 xl:col-span-4 relative overflow-hidden rounded-2xl">
                 <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-indigo-500/10 to-transparent" />
                 <div className="relative flex flex-col xl:flex-row items-center gap-6 h-full p-8 bg-white/5 backdrop-blur-xl border border-white/10">
@@ -564,19 +624,23 @@ const ProgressAcademic = () => {
                     <div>
                       <p className="text-slate-300 text-sm">Avance general</p>
                       <p className="text-4xl font-extrabold">
+                        {/* Número animado para el progreso general */}
                         <AnimatedNumber to={student.progress} />%
                       </p>
                     </div>
                   </div>
                 </div>
               </div>
+              {/* Animación de Rive (visible solo en pantallas grandes) */}
               <div className="hidden xl:flex xl:col-span-2 items-center justify-center min-h-[280px]">
                 <Card className="w-full h-full p-0 overflow-hidden">
                   <RiveCharacterAnimation />
                 </Card>
               </div>
+              {/* Sección de métricas y gráfico de radar */}
               <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-1 space-y-4">
+                  {/* Tarjetas de métricas animadas */}
                   <AnimatedMetricCard
                     icon={<FiCheckCircle size={18} />}
                     title="Materias aprobadas"
@@ -598,6 +662,7 @@ const ProgressAcademic = () => {
                 </div>
               </div>
             </div>
+            {/* Sección de tabla de cursos y gráfico de barras */}
             <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
               <div className="md:col-span-3">
                 <ResponsiveCoursesTable allCourses={coursesBySemester} />
@@ -620,9 +685,12 @@ const ProgressAcademic = () => {
         background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
       }}
     >
+      {/* Contenedor principal con fondo degradado y estilos globales. */}
+      {/* Animación del menú lateral con AnimatePresence */}
       <AnimatePresence>
         {isMenuOpen && data && (
           <div className="fixed inset-0 z-50 flex">
+            {/* Panel del menú lateral */}
             <motion.aside
               key="sidebar"
               initial={{ x: "-102%" }}
@@ -631,6 +699,7 @@ const ProgressAcademic = () => {
               transition={{ duration: 0.28, ease: "easeInOut" }}
               className="w-80 h-full bg-[#101432]/95 backdrop-blur-xl border-r border-white/10 p-6 flex flex-col justify-between"
             >
+              {/* Contenido del menú lateral */}
               <div>
                 <div className="flex justify-between items-center mb-6">
                   {" "}
@@ -661,6 +730,7 @@ const ProgressAcademic = () => {
                   ))}
                 </nav>
               </div>
+              {/* Sección inferior del menú con opciones y datos del usuario */}
               <div className="space-y-4">
                 <button className="flex items-center gap-3 text-sm font-medium text-rose-300/90 hover:text-rose-300">
                   <FiLogOut size={18} /> Cerrar sesión
@@ -675,6 +745,7 @@ const ProgressAcademic = () => {
                 </div>
               </div>
             </motion.aside>
+            {/* Capa de fondo semitransparente (overlay) */}
             <motion.div
               key="overlay"
               initial={{ opacity: 0 }}
@@ -687,6 +758,7 @@ const ProgressAcademic = () => {
         )}
       </AnimatePresence>
       <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 relative">
+        {/* Renderiza el contenido principal del dashboard o los estados de UI. */}
         {renderContent()}
       </main>
     </div>
