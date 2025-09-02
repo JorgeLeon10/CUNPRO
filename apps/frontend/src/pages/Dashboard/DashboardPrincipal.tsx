@@ -86,59 +86,8 @@ const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.06, delay
 
 /* ---------- Tiles y mensajes  ---------- */
 // Componente de tarjeta de acción con un ícono.
-const ActionTile = ({
-  title,
-  subtitle,
-  icon: Icon,
-  onClick,
-}: {
-  title: string;
-  subtitle?: string;
-  icon: React.ElementType;
-  onClick: () => void;
-}) => (
-  <motion.button
-    variants={fadeUp}
-    whileTap={{ scale: 0.98 }}
-    onClick={onClick}
-    className="group w-full rounded-xl border border-slate-200/70 bg-white p-5 shadow hover:shadow-md transition-colors text-left cursor-pointer border"
-  >
-    <div className="flex items-start gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[indigo-50] text-indigo-600 ring-1 ring-indigo-100">
-        <Icon size={20} />
-      </div>
-      <div className="min-w-0">
-        <h4 className="text-base font-semibold leading-tight text-slate-900">{title}</h4>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
-      </div>
-      <span className="ml-auto opacity-0 translate-x-1 text-slate-400 group-hover:opacity-100 group-hover:translate-x-0 transition">→</span>
-    </div>
-  </motion.button>
-);
 
-// Componente para la tarjeta de previsualización de mensajes.
-const MessagePreviewCard = ({ onOpen, unread = 3 }: { onOpen: () => void; unread?: number }) => (
-  <motion.div variants={fadeUp} className="rounded-xl border border-slate-200/70 bg-white text-slate-900 p-5 shadow hover:shadow-md transition">
-    <div className="flex items-start gap-3">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-[yellow-50] text-yellow-600 ring-1 ring-[yellow-100]">
-        <BiMessageRoundedDetail size={0} />
-        {unread > 0 && (
-          <span className="absolute -top-1 -right-1 h-4 min-w-4 px-1 rounded-full bg-red-500 text-[10px] font-bold text-white flex items-center justify-center">
-            {unread}
-          </span>
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h4 className="text-base font-semibold">Centro de mensajes</h4>
-        <p className="mt-0.5 text-xs text-slate-500 truncate">{unread > 0 ? `${unread} mensajes sin leer` : "Todo al día"}</p>
-      </div>
-      <button onClick={onOpen} className="rounded-lg bg-slate-900 text-white px-3 py-1.5 text-xs font-semibold hover:opacity-90 cursor-pointer">
-        Ver
-      </button>
-    </div>
-  </motion.div>
-);
-/* ----------------------------------------------------------------- */
+
 
 /* ---------- Slider de videos (igual tamaños, con fade-in) ---------- */
 type VideoItem = { src: string; poster?: string; title?: string };
@@ -405,7 +354,7 @@ const Dashboard = () => {
 
   // Funciones de navegación para los botones.
   const goToProgress = () => navigate('/dashboard/ProgressAcademic');
-  const goToStats = () => navigate('/dashboard/estadisticas');
+  const goToStats = () => navigate('/dashboard/ResultadosHomologacion');
   const goToMessages = () => navigate('/dashboard/mensajes');
 
   // Arreglo de videos para el slider.
@@ -483,10 +432,10 @@ const Dashboard = () => {
               className="
                 absolute right-2
                 top-25 sm:-top-6 md:-top-10 lg:-top-5
-                w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-65 lg:h-56
+                w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-65 lg:h-65
                 z-10
                 pointer-events-none md:pointer-events-auto
-                drop-shadow-[0_6px_5px_rgba(51,73,244,0.5)] 
+                drop-shadow-[0_6px_5px_rgba(51,73,244,0.6)] 
               "
             >
               <TrofeoComponent className="w-full h-full" />
@@ -515,19 +464,19 @@ const Dashboard = () => {
             <BotonAnimadoRive
               onClick = {goToProgress}
               riveSrc = {BotonProcesoAcademico}
-              aspectRatio = "aspect-[365/80]"
+              aspectRatio = "aspect-[365/72]"
             />
             
             <BotonAnimadoRive
-              onClick={goToProgress}
+              onClick={goToStats}
               riveSrc={BotonEstadisticasCurso}
-              aspectRatio="aspect-[365/80]"
+              aspectRatio="aspect-[365/72]"
             />
 
             <BotonAnimadoRive
               onClick={goToMessages}
               riveSrc={BotonCentroMensajeso}
-              aspectRatio="aspect-[365/80]"
+              aspectRatio="aspect-[365/72]"
               />
             
             

@@ -34,6 +34,7 @@ import { AudioProvider } from '../pages/audio/AudioProvider';
 import GlobalAudioBar from '../pages/audio/GlobalAudioBar';
 
 import CentroMensajes from '../pages/Dashboard/CentroMensajes';
+import ResultadosHomologacion from '../pages/Dashboard/ResultsButtons/ResultadosHomologacion';
 
 // --- No se necesitan cambios en este archivo, las rutas ya están correctas ---
 export default function AppRouter() {
@@ -77,6 +78,7 @@ export default function AppRouter() {
 
           <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
           <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
+          <Route path="/dashboard/ResultadosHomologacion" element={<ResultadosHomologacion />} />
           
         </Routes>
       </BrowserRouter>
