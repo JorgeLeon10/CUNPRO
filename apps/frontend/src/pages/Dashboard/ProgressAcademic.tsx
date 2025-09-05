@@ -139,7 +139,7 @@ const RiveCharacterAnimation = () => {
     src: CharacterAnimation,
     stateMachines: "State Machine 1",
     autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }), // <-- Cambia a Fit.Contain
+    layout: new Layout({ fit: Fit.Cover, alignment: Alignment.Center }),
   });
   return <RiveComponent className="w-full h-full" />;
 };
