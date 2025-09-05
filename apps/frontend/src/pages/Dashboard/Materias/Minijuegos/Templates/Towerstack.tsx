@@ -8,7 +8,11 @@ import React, {
 } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-type Props = { onTerminar?: () => void };
+type Props = {
+  onTerminar?: () => void;     // (no lo usamos aquí; el contenedor termina por tiempo)
+  onLoseLife?: () => void;     // 👈 nuevo: para descontar vidas en el contenedor
+};
+
 type Size = { w: number; h: number };
 type Block = { x: number; width: number; y: number; fixed: boolean };
 type ActiveBlock = { x: number; width: number; y: number; dir: 1 | -1 };
@@ -84,10 +88,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div
-          className="absolute inset-0"
-          style={{ animation: `starDrift ${starsDur} linear infinite` }}
-        />
+        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
       </div>
 
       <div
@@ -130,8 +131,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
 };
 
 /* ---------------------------------- Juego ---------------------------------- */
-const TowerStack: React.FC<Props> = ({ onTerminar }) => {
-  // Layout responsivo
+const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<Size>({ w: 800, h: 450 });
   useEffect(() => {
@@ -147,60 +147,46 @@ const TowerStack: React.FC<Props> = ({ onTerminar }) => {
     return () => window.removeEventListener("resize", rd);
   }, []);
 
-  // Config dependiente del tamaño
   const cfg = useMemo(() => {
-  const blockHeight = Math.max(18, Math.round(size.h * 0.06));
-  return {
-    blockHeight,
-    baseSpeed: Math.max(150, Math.round(size.w * 0.22)),
-    speedInc: 6,
-    minWidth: Math.max(6, Math.round(size.w * 0.02)), // ↓ antes 0.12; ahora ~4% del ancho
-    perfectTol: 6, 
-  };
-}, [size]);
+    const blockHeight = Math.max(18, Math.round(size.h * 0.06));
+    return {
+      blockHeight,
+      baseSpeed: Math.max(150, Math.round(size.w * 0.22)),
+      speedInc: 6,
+      minWidth: Math.max(6, Math.round(size.w * 0.02)),
+      perfectTol: 6,
+    };
+  }, [size]);
 
-  // Estado
-  const [gameState, setGameState] = useState<"ready" | "running" | "dead">(
-    "ready"
-  );
+  const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
   const [stack, setStack] = useState<Block[]>([]);
   const stackRef = useRef<Block[]>([]);
-    useEffect(() => {stackRef.current = stack;}, [stack]);
-  const isDroppingRef = useRef(false);  
+  useEffect(() => { stackRef.current = stack; }, [stack]);
+
+  const isDroppingRef = useRef(false);
   const [active, setActive] = useState<ActiveBlock | null>(null);
   const activeRef = useRef<ActiveBlock | null>(null);
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState<number>(() =>
-    Number(localStorage.getItem(LS_BEST_KEY) || 0)
-  );
+  const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
   const [perfectFlash, setPerfectFlash] = useState<{ x: number; y: number } | null>(null);
-
-  // NUEVO: fragmentos que caen al cortar
   const [fragments, setFragments] = useState<Fragment[]>([]);
   const fragIdRef = useRef(1);
 
   const tickRef = useRef<number | null>(null);
   const lastTRef = useRef<number | null>(null);
 
-  // Cámara: desplaza torre hacia abajo si crece
   const camOffset = useMemo(() => {
-    const level = stack.length; // incluye base
+    const level = stack.length;
     const targetY = level * cfg.blockHeight;
     const threshold = size.h * 0.55;
     return Math.max(0, targetY - threshold);
   }, [stack.length, cfg.blockHeight, size.h]);
 
-  // Inicializa base y primer bloque móvil
   const resetGame = () => {
     const baseW = Math.round(size.w * 0.6);
     const baseX = Math.round((size.w - baseW) / 2);
     const base: Block = { x: baseX, width: baseW, y: 0, fixed: true };
-
-    const firstY = cfg.blockHeight;
-    const firstW = baseW;
-    const startX = 0;
-    const first: ActiveBlock = { x: startX, width: firstW, y: firstY, dir: 1 };
-
+    const first: ActiveBlock = { x: 0, width: baseW, y: cfg.blockHeight, dir: 1 };
     setStack([base]);
     setActive(first);
     activeRef.current = first;
@@ -218,134 +204,114 @@ const TowerStack: React.FC<Props> = ({ onTerminar }) => {
 
   const speedForLevel = (lvl: number) => cfg.baseSpeed + cfg.speedInc * lvl;
 
-  // Soltar bloque (versión robusta)
-const drop = () => {
-  if (gameState === "dead") return;
-
-  // primer clic desde READY: solo arranca el juego
-  if (gameState === "ready") {
-    setGameState("running");
-    return;
-  }
-
-  // evita múltiples drops en el mismo frame
-  if (isDroppingRef.current) return;
-  isDroppingRef.current = true;
-
-  const cur = activeRef.current;
-  if (!cur) {
-    isDroppingRef.current = false;
-    return;
-  }
-
-  // ⚠️ USAR SIEMPRE EL STACK MÁS RECIENTE
-  const stackNow = stackRef.current;
-  const prev = stackNow[stackNow.length - 1];
-
-  const prevL = prev.x;
-  const prevR = prev.x + prev.width;
-  const curL  = cur.x;
-  const curR  = cur.x + cur.width;
-
-  // solape crudo
-  let overlapL = Math.max(prevL, curL);
-  let overlapR = Math.min(prevR, curR);
-
-  // tolerancia de “perfect” dependiente del ancho del bloque anterior
-  const prevWidth  = prev.width;
-  const perfectTol = Math.max(3, Math.round(Math.min(10, prevWidth * 0.12)));
-  const perfect =
-    Math.abs(prevL - curL) <= perfectTol &&
-    Math.abs(prevR - curR) <= perfectTol;
-
-  // si es perfect, no recortamos
-  if (perfect) {
-    overlapL = prevL;
-    overlapR = prevR;
-  }
-
-  // solape final (evita caer a 0 por redondeo)
-  const overlapW = Math.max(0, Math.floor((overlapR - overlapL) + 0.0001));
-
-  // derrota si no hay solape o es muy chico (solo si NO es perfect)
-  if (!perfect && (overlapW <= 0 || overlapW < cfg.minWidth)) {
+  // Derrota centralizada
+  const lose = () => {
     setGameState("dead");
     const nb = Math.max(best, score);
-    setBest(nb);
-    localStorage.setItem(LS_BEST_KEY, String(nb));
-    isDroppingRef.current = false;
-    return;
-  }
+    if (nb !== best) {
+      setBest(nb);
+      localStorage.setItem(LS_BEST_KEY, String(nb));
+    }
+    onLoseLife?.();  // 👈 notifica al contenedor para restar vida
+  };
 
-  // -------- Fragmentos visuales si hubo recorte (y no fue perfect) --------
-  if (!perfect && overlapW > 0 && overlapW < cur.width) {
-    const frags: Fragment[] = [];
+  // Soltar bloque
+  const drop = () => {
+    if (gameState === "dead") return;
 
-    if (curL < overlapL) {
-      const cutW = Math.min(overlapL - curL, cur.width);
-      if (cutW > 0) {
-        frags.push({
-          id: fragIdRef.current++,
-          x: curL,
-          width: cutW,
-          y: cur.y,
-          side: "left",
-        });
+    if (gameState === "ready") {
+      setGameState("running");
+      return;
+    }
+    if (isDroppingRef.current) return;
+    isDroppingRef.current = true;
+
+    const cur = activeRef.current;
+    if (!cur) {
+      isDroppingRef.current = false;
+      return;
+    }
+
+    const stackNow = stackRef.current;
+    const prev = stackNow[stackNow.length - 1];
+
+    const prevL = prev.x;
+    const prevR = prev.x + prev.width;
+    const curL  = cur.x;
+    const curR  = cur.x + cur.width;
+
+    let overlapL = Math.max(prevL, curL);
+    let overlapR = Math.min(prevR, curR);
+
+    const prevWidth  = prev.width;
+    const perfectTol = Math.max(3, Math.round(Math.min(10, prevWidth * 0.12)));
+    const perfect =
+      Math.abs(prevL - curL) <= perfectTol &&
+      Math.abs(prevR - curR) <= perfectTol;
+
+    if (perfect) {
+      overlapL = prevL;
+      overlapR = prevR;
+    }
+
+    const overlapW = Math.max(0, Math.floor((overlapR - overlapL) + 0.0001));
+
+    // 👇 derrota: sin solape o solape demasiado pequeño (y no es perfect)
+    if (!perfect && (overlapW <= 0 || overlapW < cfg.minWidth)) {
+      lose(); // 👈 llama a onLoseLife y muestra Game Over
+      isDroppingRef.current = false;
+      return;
+    }
+
+    // Fragmentos visuales
+    if (!perfect && overlapW > 0 && overlapW < cur.width) {
+      const frags: Fragment[] = [];
+      if (curL < overlapL) {
+        const cutW = Math.min(overlapL - curL, cur.width);
+        if (cutW > 0) {
+          frags.push({ id: fragIdRef.current++, x: curL, width: cutW, y: cur.y, side: "left" });
+        }
+      }
+      if (curR > overlapR) {
+        const cutW = Math.min(curR - overlapR, cur.width);
+        if (cutW > 0) {
+          frags.push({ id: fragIdRef.current++, x: overlapR, width: cutW, y: cur.y, side: "right" });
+        }
+      }
+      if (frags.length) {
+        setFragments((old) => [...old, ...frags]);
+        setTimeout(() => {
+          setFragments((old) => old.filter((f) => !frags.some((nf) => nf.id === f.id)));
+        }, 600);
       }
     }
-    if (curR > overlapR) {
-      const cutW = Math.min(curR - overlapR, cur.width);
-      if (cutW > 0) {
-        frags.push({
-          id: fragIdRef.current++,
-          x: overlapR,
-          width: cutW,
-          y: cur.y,
-          side: "right",
-        });
-      }
+
+    const fixedWidth = perfect ? prevWidth : overlapW;
+    const fixed: Block = { x: overlapL, width: fixedWidth, y: cur.y, fixed: true };
+    setStack((s) => [...s, fixed]);
+    stackRef.current = [...stackNow, fixed];
+
+    if (perfect) {
+      const centerX = overlapL + fixedWidth / 2;
+      setPerfectFlash({ x: centerX, y: cur.y });
+      setTimeout(() => setPerfectFlash(null), 600);
     }
 
-    if (frags.length) {
-      setFragments((old) => [...old, ...frags]);
-      setTimeout(() => {
-        setFragments((old) => old.filter((f) => !frags.some((nf) => nf.id === f.id)));
-      }, 600);
-    }
-  }
-  // -----------------------------------------------------------------------
+    const nextWidth = fixedWidth;
+    const nextY = cur.y + cfg.blockHeight;
+    const nextDir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
 
-  // fijar bloque (si fue perfect, conserva el ancho anterior)
-  const fixedWidth = perfect ? prevWidth : overlapW;
-  const fixed: Block = { x: overlapL, width: fixedWidth, y: cur.y, fixed: true };
+    let startX = nextDir === 1 ? 0 : Math.max(0, size.w - nextWidth);
+    if (perfect) startX = Math.max(0, Math.min(size.w - nextWidth, overlapL));
 
-  setStack((s) => [...s, fixed]); // estado
-  stackRef.current = [...stackNow, fixed]; // ref (inmediato)
+    const next: ActiveBlock = { x: startX, width: nextWidth, y: nextY, dir: nextDir };
+    activeRef.current = next;
+    setActive(next);
 
-  // “Perfect!” feedback
-  if (perfect) {
-    const centerX = overlapL + fixedWidth / 2;
-    setPerfectFlash({ x: centerX, y: cur.y });
-    setTimeout(() => setPerfectFlash(null), 600);
-  }
+    setScore((s) => s + 1);
 
-  // crear siguiente bloque activo
-  const nextWidth = fixedWidth;
-  const nextY = cur.y + cfg.blockHeight;
-  const nextDir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
-
-  let startX = nextDir === 1 ? 0 : Math.max(0, size.w - nextWidth);
-  if (perfect) startX = Math.max(0, Math.min(size.w - nextWidth, overlapL));
-
-  const next: ActiveBlock = { x: startX, width: nextWidth, y: nextY, dir: nextDir };
-  activeRef.current = next;
-  setActive(next);
-
-  setScore((s) => s + 1);
-
-  // libera el debounce al siguiente frame
-  requestAnimationFrame(() => { isDroppingRef.current = false; });
-};
+    requestAnimationFrame(() => { isDroppingRef.current = false; });
+  };
 
   // Controles
   const onPointerDown = () => drop();
@@ -357,15 +323,14 @@ const drop = () => {
       }
       if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
         e.preventDefault();
-        setGameState("ready");
+        setGameState("ready"); // Reintentar con teclado
       }
     };
     window.addEventListener("keydown", onKeyDown, { passive: false });
     return () => window.removeEventListener("keydown", onKeyDown);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState]);
 
-  // Bucle de animación (FIX: usar `w` en vez de `width` para evitar subrayado)
+  // Animación
   useEffect(() => {
     if (gameState === "dead") return;
 
@@ -381,9 +346,7 @@ const drop = () => {
           const v = speedForLevel(lvl);
 
           let x = cur.x;
-          // eslint-disable-next-line prefer-const
-          let w = cur.width;      
-          // eslint-disable-next-line prefer-const  
+          let w = cur.width;
           let y = cur.y;
           let dir: 1 | -1 = cur.dir;
 
@@ -406,12 +369,10 @@ const drop = () => {
       if (tickRef.current) cancelAnimationFrame(tickRef.current);
       lastTRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, size, stack.length]);
 
   const handleRestart = () => setGameState("ready");
 
-  // Render — cámara con offset POSITIVO (mantiene visible la parte alta)
   const viewTransform: CSSProperties = {
     transform: `translateY(${camOffset}px)`,
     transition: "transform 220ms ease-out",
@@ -423,10 +384,7 @@ const drop = () => {
       ref={wrapRef}
       className="w-full select-none"
       onMouseDown={onPointerDown}
-      onTouchStart={(e) => {
-        e.preventDefault();
-        onPointerDown();
-      }}
+      onTouchStart={(e) => { e.preventDefault(); onPointerDown(); }}
     >
       <div
         className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#040b1e] via-[#0a1b3d] to-[#050b1e] shadow-[0_0_60px_rgba(0,255,255,.1)]"
@@ -441,83 +399,49 @@ const drop = () => {
           Puntaje: <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-20 text-white/70 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Mejor:{" "}
-          <span className="font-semibold text-amber-300 text-lg">
-            {Math.max(best, score)}
-          </span>
+          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
         </div>
 
         {/* Torre */}
         <div className="absolute inset-0 z-10" style={viewTransform}>
-          {/* Bloques fijos */}
           {stack.map((b, i) => (
             <div
               key={`fixed-${i}`}
               className="absolute rounded-lg border-2 border-cyan-400/40 bg-gradient-to-b from-cyan-900/50 to-indigo-900/60 shadow-lg"
-              style={{
-                left: b.x,
-                bottom: b.y,
-                width: b.width,
-                height: cfg.blockHeight - 2,
-              }}
+              style={{ left: b.x, bottom: b.y, width: b.width, height: cfg.blockHeight - 2 }}
             />
           ))}
 
-          {/* Bloque activo */}
           {active && (
             <motion.div
               className="absolute rounded-lg border-2 border-cyan-400 bg-gradient-to-b from-cyan-400/60 to-indigo-400/70 shadow-2xl"
-              style={{
-                left: active.x,
-                bottom: active.y,
-                width: active.width,
-                height: cfg.blockHeight - 2,
-              }}
-              animate={{
-                boxShadow: [
-                  "0 0 8px rgba(0,255,255,.4)",
-                  "0 0 18px rgba(0,255,255,.6)",
-                  "0 0 8px rgba(0,255,255,.4)",
-                ],
-              }}
+              style={{ left: active.x, bottom: active.y, width: active.width, height: cfg.blockHeight - 2 }}
+              animate={{ boxShadow: ["0 0 8px rgba(0,255,255,.4)", "0 0 18px rgba(0,255,255,.6)", "0 0 8px rgba(0,255,255,.4)"] }}
               transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
             />
           )}
 
-          {/* NUEVO: Fragmentos que caen cuando hay recorte */}
+          {/* Fragmentos */}
           <AnimatePresence>
             {fragments.map((f) => (
               <motion.div
                 key={f.id}
                 className="absolute rounded-lg border-2 border-rose-400/60 bg-gradient-to-b from-rose-500/70 to-rose-700/70 shadow-xl"
-                style={{
-                  left: f.x,
-                  bottom: f.y,
-                  width: f.width,
-                  height: cfg.blockHeight - 2,
-                }}
+                style={{ left: f.x, bottom: f.y, width: f.width, height: cfg.blockHeight - 2 }}
                 initial={{ opacity: 1, y: 0, rotate: 0, filter: "blur(0px)" }}
-                animate={{
-                  opacity: 0,
-                  y: -60, // cae hacia abajo (con bottom + transform, un valor negativo sube visualmente; si lo prefieres, usa y: 60)
-                  rotate: f.side === "left" ? -10 : 10,
-                  filter: "blur(1px)",
-                }}
+                animate={{ opacity: 0, y: -60, rotate: f.side === "left" ? -10 : 10, filter: "blur(1px)" }}
                 transition={{ duration: 0.55, ease: "easeIn" }}
                 exit={{ opacity: 0 }}
               />
             ))}
           </AnimatePresence>
 
-          {/* Perfect Flash */}
+          {/* Perfect! */}
           <AnimatePresence>
             {perfectFlash && (
               <motion.div
                 className="absolute z-20 text-cyan-300 font-extrabold"
-                style={{
-                  left: perfectFlash.x - 30,
-                  bottom: perfectFlash.y + cfg.blockHeight + 8,
-                }}
+                style={{ left: perfectFlash.x - 30, bottom: perfectFlash.y + cfg.blockHeight + 8 }}
                 initial={{ opacity: 0, y: 6, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
@@ -529,7 +453,7 @@ const drop = () => {
           </AnimatePresence>
         </div>
 
-        {/* Línea base sutil */}
+        {/* Línea base */}
         <div className="absolute bottom-0 left-0 right-0 h-3 bg-gradient-to-b from-transparent to-white/10" />
 
         {/* Overlays */}
@@ -543,12 +467,8 @@ const drop = () => {
             >
               {gameState === "ready" ? (
                 <div className="text-center">
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
-                    Toca para soltar
-                  </h2>
-                  <p className="text-white/80 text-sm">
-                    Click/Touch/Space/Enter para apilar
-                  </p>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">Toca para soltar</h2>
+                  <p className="text-white/80 text-sm">Click/Touch/Space/Enter para apilar</p>
                 </div>
               ) : (
                 <motion.div
@@ -556,16 +476,10 @@ const drop = () => {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">
-                    Game Over
-                  </h2>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
                   <div className="text-white/80 mb-6 text-lg">
-                    Puntaje:{" "}
-                    <span className="text-cyan-300 font-bold">{score}</span> ·
-                    Mejor:{" "}
-                    <span className="text-amber-300 font-bold">
-                      {Math.max(best, score)}
-                    </span>
+                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> ·
+                    Mejor: <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
                   </div>
                   <div className="flex gap-4 justify-center">
                     <button
@@ -574,14 +488,7 @@ const drop = () => {
                     >
                       Reintentar
                     </button>
-                    {onTerminar && (
-                      <button
-                        onClick={onTerminar}
-                        className="px-6 py-2 rounded-md font-semibold bg-green-500 hover:bg-green-600 text-white transition"
-                      >
-                        Continuar
-                      </button>
-                    )}
+                    {/* 👇 Quitado el botón Continuar */}
                   </div>
                 </motion.div>
               )}

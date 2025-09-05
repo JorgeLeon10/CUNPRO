@@ -17,7 +17,7 @@ import PerfilUsuario from '../pages/Tutorial/PerfilUsuario';
 // --- Vistas del Dashboard del Estudiante ---
 import Dashboard from '../pages/Dashboard/DashboardPrincipal';
 import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
-import MateriaView from '../pages/Dashboard/Materias/MateriasView/MateriaView';
+import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 
 // --- Vistas del Panel de Administración ---
 import DashboardAdmin from '../pages/Admin/Pages/dashboardAdmin';

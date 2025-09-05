@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres-db
+    env_file:
+      - ./apps/backend/.env.docker
+    environment:
+      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@postgres-db:5432/cun_platform_db?schema=public
+      - JWT_SECRET=dev_secret
+      - PORT=3000
+
+  postgres-db:
+    image: postgres:15
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: cun_platform_db
+      POSTGRES_USER: fabricadev
+      POSTGRES_PASSWORD: CunPlatformDev2025
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
