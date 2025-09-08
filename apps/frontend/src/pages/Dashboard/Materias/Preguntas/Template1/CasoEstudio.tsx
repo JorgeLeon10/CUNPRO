@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import Personaje from '@/assets/images/Personaje2.svg';
 import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
-import Alejito from '@/assets/Rive/RiveTransversal/06_alejito_template1_opcionmultiple.riv';
 
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
 import IconRegistry from '@/components/Ui/IconRegistry';
@@ -21,18 +20,6 @@ type Props = {
 
 const RIVE_STATE_MACHINE = 'State Machine 1';
 const RIVE_PROGRESS_INPUT = 'progress';
-
-const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachine: string }) => {
-  const { RiveComponent } = useRive({
-    src,
-    stateMachines: stateMachine,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
-  // Asegúrate de que este div contenedor tenga un tamaño definido en el layout principal.
-  // Por ejemplo, className="w-48 h-48" o lo que necesites.
-  return <RiveComponent className="w-full h-full" />;
-};
 
 // CAMBIO: Se actualiza la firma del componente
 export default function CasoEstudio({
@@ -92,9 +79,14 @@ export default function CasoEstudio({
 
           {/* 2) Personaje + contexto */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
-            <div className="w-48 h-48">
-            <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
-        </div>
+            <motion.img
+              src={Personaje}
+              alt="Personaje"
+              className="w-24 md:w-28 drop-shadow-lg shrink-0"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            />
             <motion.div
               className="relative max-w-[720px] w-full bg-white/10 backdrop-blur-sm text-white font-medium p-4 md:p-5 rounded-2xl shadow-lg border border-white/10"
               initial={{ opacity: 0, y: 20 }}
