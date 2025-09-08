@@ -25,7 +25,7 @@ import type { Subject } from '../../types/entities';
 import { useAudio } from '../audio/useAudio';
 
 import { useRive, useStateMachineInput } from '@rive-app/react-canvas';
-import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejito_Interactive_dashboard.riv";
+import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejito_animation_dashboard.riv";
 
 /* ================= helpers ================= */
 const generateSlug = (text: string) =>
@@ -343,8 +343,8 @@ const DashboardSemestre = () => {
           <div
             onClick={handleClick}
             className="absolute right-2
-                top-50 sm:-top-8 md:-top-10 lg:-top-22
-                w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-65 lg:h-65
+                top-10 sm:-top-8 md:-top-10 lg:-top-22
+                w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-56 lg:h-56
                 z-10
                 pointer-events-none md:pointer-events-auto
                 drop-shadow-[0_6px_16px_rgba(0,0,0,0.25)]"
