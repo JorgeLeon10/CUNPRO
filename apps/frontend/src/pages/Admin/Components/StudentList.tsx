@@ -1,22 +1,29 @@
 // src/pages/Admin/Components/StudentList.tsx
+// Importa React y el hook `useNavigate` para la navegación.
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+// Importa `motion` de Framer Motion para animaciones.
 import { motion } from 'framer-motion';
+// Importa los íconos para los botones.
 import { FiPlus, FiEdit3, FiTrash2 } from 'react-icons/fi';
 import { IoArrowBack } from 'react-icons/io5';
 
+// Importa los tipos de datos y los datos de prueba (`mockData`).
 import type { Estudiante, ProgramCode } from '../../../types/academico';
 import { PROGRAM_LABEL } from '../../../types/academico';
 import { admins, materias } from '../../../types/mockData';
+// Importa la función para calcular créditos.
 import { sumCreditsByMateriaId } from '@/types/credits';
 
+// Define las propiedades (`props`) que el componente recibirá de su padre.
 type Props = {
-  students: Estudiante[];
-  onEdit: (student: Estudiante) => void;
-  onAddNew: () => void;
-  onDelete: (studentId: string) => void;
+  students: Estudiante[]; // Array de estudiantes a mostrar.
+  onEdit: (student: Estudiante) => void; // Función para manejar la edición.
+  onAddNew: () => void; // Función para abrir el formulario de nuevo estudiante.
+  onDelete: (studentId: string) => void; // Función para eliminar un estudiante.
 };
 
+// Componente pequeño para mostrar la etiqueta del programa.
 const ProgramBadge: React.FC<{ code?: ProgramCode }> = ({ code }) => {
   if (!code) return <span className="opacity-60">—</span>;
   return (
@@ -27,6 +34,7 @@ const ProgramBadge: React.FC<{ code?: ProgramCode }> = ({ code }) => {
   );
 };
 
+// Función utilitaria para formatear una fecha ISO a una cadena legible.
 const formatDate = (iso?: string) => {
   if (!iso) return '—';
   try {
@@ -36,12 +44,15 @@ const formatDate = (iso?: string) => {
   }
 };
 
+// Componente principal de la lista de estudiantes.
 export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => {
   const navigate = useNavigate();
 
   return (
+    // Usa `motion.div` para una animación de entrada de desvanecimiento.
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="mb-8">
+        {/* Botón de volver */}
         <button
           onClick={() => navigate(-1)}
           className="group mb-6 flex items-center gap-2 text-slate-400 transition-colors hover:text-cyan-400"
@@ -50,6 +61,7 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
           <span>Volver</span>
         </button>
 
+        {/* Encabezado de la página */}
         <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-3xl font-bold text-white">Gestión de Casos de Equivalencia</h2>
@@ -58,6 +70,7 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
             </p>
           </div>
 
+          {/* Botón para registrar un nuevo caso */}
           <button
             onClick={onAddNew}
             className="group flex items-center gap-2 rounded-lg bg-cyan-500 px-5 py-2.5 font-semibold text-slate-900 shadow-lg shadow-cyan-500/20 transition-all duration-300 hover:bg-cyan-400"
@@ -68,6 +81,7 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
         </header>
       </div>
 
+      {/* Tabla de estudiantes */}
       <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/50">
         <table className="w-full text-left">
           <thead className="border-b border-slate-800 text-sm uppercase text-slate-400">
@@ -75,22 +89,23 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
               <th className="p-4">Nombre</th>
               <th className="p-4">Correo</th>
               <th className="p-4">Documento</th>
-              <th className="p-4">Programa</th>              {/* NUEVO */}
-              <th className="p-4">Créditos</th>              {/* NUEVO */}
-              <th className="p-4">Creado por</th>            {/* NUEVO */}
-              <th className="p-4">Fecha de creación</th>     {/* NUEVO */}
+              <th className="p-4">Programa</th>
+              <th className="p-4">Créditos</th>
+              <th className="p-4">Creado por</th>
+              <th className="p-4">Fecha de creación</th>
               <th className="p-4 text-center">Acciones</th>
             </tr>
           </thead>
 
           <tbody className="divide-y divide-slate-800">
+            {/* Mapea los estudiantes para crear las filas de la tabla */}
             {students.map((student) => {
-              // Créditos: uso el valor guardado o lo calculo por materiasAsignadas
+              // Calcula los créditos si no están ya guardados en el objeto del estudiante.
               const totalCredits =
                 student.totalCredits ??
                 sumCreditsByMateriaId(student.materiasAsignadas, materias);
 
-              // Creador: resuelvo nombre/correo desde el mock de admins
+              // Encuentra al administrador que creó el registro.
               const creator =
                 admins.find((a) => a.id === student.createdByUserId) || null;
 
@@ -102,27 +117,27 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
                   <td className="p-4 text-slate-300">{student.email}</td>
                   <td className="p-4 text-slate-300">{student.documento}</td>
 
-                  {/* Programa (badge con code + label) */}
+                  {/* Muestra la etiqueta del programa usando el componente `ProgramBadge`. */}
                   <td className="p-4">
                     <ProgramBadge code={student.programCode} />
                   </td>
 
-                  {/* Créditos totales */}
+                  {/* Muestra el total de créditos. */}
                   <td className="p-4">
                     <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
                       {totalCredits}
                     </span>
                   </td>
 
-                  {/* Creado por */}
+                  {/* Muestra el nombre y correo del creador. */}
                   <td className="p-4 text-slate-300">
                     {creator ? `${creator.name} • ${creator.email}` : '—'}
                   </td>
 
-                  {/* Fecha creación */}
+                  {/* Muestra la fecha de creación formateada. */}
                   <td className="p-4 text-slate-300">{formatDate(student.createdAt)}</td>
 
-                  {/* Acciones */}
+                  {/* Botones de acción (Editar y Eliminar). */}
                   <td className="p-4">
                     <div className="flex items-center justify-center gap-4">
                       <button
@@ -145,6 +160,7 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
               );
             })}
 
+            {/* Mensaje si la lista de estudiantes está vacía. */}
             {students.length === 0 && (
               <tr>
                 <td colSpan={8} className="p-6 text-center text-slate-400">

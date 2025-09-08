@@ -20,7 +20,7 @@ import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
 import MateriaView from '../pages/Dashboard/Materias/MateriaView';
 
 // --- Vistas del Panel de Administración ---
-import DashboardAdmin from '../pages/Admin/Pages/dashboardAdmin';
+import DashboardAdmin from '../pages/Admin/Pages/ProgramsAdmin';
 import SchoolsAdmin from '../pages/Admin/Pages/SchoolsAdmin';
 import SubjectsAdmin from '../pages/Admin/Pages/SubjectsAdmin';
 import StudentsAdmin from '../pages/Admin/Pages/StudentsAdmin';
