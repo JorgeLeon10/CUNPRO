@@ -95,6 +95,7 @@ export default function OpcionMultipleV3({
   const handlePrevOption = () => setCurrentOptionIndex(prev => (prev - 1 + opciones.length) % opciones.length);
   const handleSendAnswer = () => setSentAnswer(opciones[currentOptionIndex]);
   const handleEditAnswer = () => setSentAnswer(null);
+  
 
   return (
     <div className="w-full h-full p-4 flex items-center justify-center">
@@ -111,7 +112,7 @@ export default function OpcionMultipleV3({
         </div>
 
           {/* Burbujas de Chat */}
-          <div className="flex-grow flex flex-col gap-5">
+          <div className="flex-grow flex flex-col gap-5 ">
             <AnimatePresence>
               {chatMessages.map((msg, index) => (
                 <ChatBubble key={index} text={msg.text} from={msg.from} />
@@ -176,7 +177,7 @@ export default function OpcionMultipleV3({
                 exit={{ opacity: 0, scale: 0.9 }}
                 className="flex items-center justify-between gap-4 h-24"
               >
-                <motion.button whileTap={{scale: 0.9}} onClick={handlePrevOption} className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-colors">
+                <motion.button whileTap={{scale: 0.9}} onClick={handlePrevOption} className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition-aleji">
                   <IconRegistry name="FaChevronLeft" className="text-2xl" />
                 </motion.button>
                 

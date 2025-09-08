@@ -1,6 +1,7 @@
 // src/types/academico.ts
 import type { ElementType } from 'react';
 
+
 /**
  * Representa una Escuela o Facultad.
  */
@@ -21,65 +22,36 @@ export type Programa = {
 
 /**
  * Representa una Materia, que pertenece a un Programa y un Semestre.
- * Nota: mantenemos tu estructura (id, malla: number, codigo, creditos, etc.)
  */
 export type Materia = {
   id: string;
   programaId: number;
   semestre: number;
   nombre: string;
-  malla: number;   // código de malla (en tu Excel se vería como "1036", aquí lo tienes numérico; está bien)
-  codigo: string;  // p.ej. "AED05"
+  malla: number;
+  codigo: string;
   creditos: number;
   preguntas: number;
 };
 
 /**
- * Códigos de programa por nivel: Técnico, Tecnólogo, Profesional.
- */
-export type ProgramCode = '1TC01' | '1GC01' | '1PC01';
-
-export const PROGRAM_LABEL: Record<ProgramCode, string> = {
-  '1TC01': 'Técnico',
-  '1GC01': 'Tecnólogo',
-  '1PC01': 'Profesional',
-};
-
-/**
- * Usuario administrador (quien crea registros).
- */
-export type AdminUser = {
-  id: string;
-  name: string;
-  email: string;
-};
-
-/**
- * Representa a un Estudiante (estructura definitiva).
- * Extendemos tu modelo con programCode y auditoría.
+ * Representa a un Estudiante. Esta es la ESTRUCTURA DEFINITIVA que usaremos.
  */
 export type Estudiante = {
-  id: string;
+  id: string; // Usaremos string como en tus datos
   nombre: string;
-  apellido: string;
-  email: string;
-  documento: string;
+  apellido: string; // Campo necesario para el formulario
+  email: string; // Estandarizamos a 'email' en lugar de 'correo'
+  documento: string; // Campo necesario para el formulario
   escuelaId: number;
   programaId: number;
   semestre: number;
-  materiasAsignadas: string[];   // IDs de Materia (coinciden con Materia.id)
-  // NUEVOS
-  programCode?: ProgramCode;     // '1TC01' | '1GC01' | '1PC01'
-  createdByUserId?: string;      // AdminUser.id
-  createdAt?: string;            // ISO string
-  totalCredits?: number; 
-  creditosPorSemestre?: Record<number, number>;       
+  materiasAsignadas: string[]; // El array de IDs de materias que el admin asignará
 };
-
-/** Resultado simple por materia (tu modelo actual) */
+/* Representa el resultado de un Estudiante en una Materia específica.*/
 export type Resultado = {
-  id: string;         // ID único del resultado
-  studentId: string;  // Estudiante.id
-  materiaId: string;  // Materia.id
-  nota: number;       // Calificación (mantén tu escala)
+  id: string; // ID único del resultado
+  studentId: string; // ID del estudiante
+  materiaId: string; // ID de la materia
+  nota: number; // Calificación numérica (ej. sobre 100)
 };

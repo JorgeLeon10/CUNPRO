@@ -2,10 +2,9 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
-
-import Personaje from '@/assets/images/Personaje2.svg';
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
 import IconRegistry from '@/components/Ui/IconRegistry';
+import Alejito from '@/assets/Rive/RiveTransversal/06_alejito_template1_opcionmultiple.riv';
 
 type Props = {
   enunciado: string;
@@ -19,6 +18,20 @@ const RIVE_STATE_MACHINE = 'State Machine 1';
 const RIVE_PROGRESS_INPUT = 'progress';
 const DURATION_SECONDS = 60;
 
+// ✅ PASO 1: Mover el componente de Rive FUERA del componente principal.
+// Ahora tiene una identidad estable y no se recreará en cada render.
+const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachine: string }) => {
+  const { RiveComponent } = useRive({
+    src,
+    stateMachines: stateMachine,
+    autoplay: true,
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+  });
+  // Asegúrate de que este div contenedor tenga un tamaño definido en el layout principal.
+  // Por ejemplo, className="w-48 h-48" o lo que necesites.
+  return <RiveComponent className="w-full h-full" />;
+};
+
 export default function Opcionmultiple({
   enunciado,
   contexto,
@@ -29,12 +42,14 @@ export default function Opcionmultiple({
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
   // Barra de tiempo con Rive (igual a CasoEstudio)
-  const { RiveComponent, rive } = useRive({
+  const { RiveComponent: ProgressBarComponent, rive } = useRive({
     src: barraTiempoRiv,
     stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
+
+  
   const progressInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, RIVE_PROGRESS_INPUT, 100);
 
   useEffect(() => {
@@ -62,20 +77,15 @@ export default function Opcionmultiple({
       {/* 1) Barra de progreso */}
       <div className="w-full max-w-6xl mx-auto h-8 mt-4 mb-2 px-4 md:px-0">
         <div className="w-full max-w-xl mx-auto h-full overflow-hidden">
-          <RiveComponent className="w-full h-full" />
+          <ProgressBarComponent className="w-full h-full" />
         </div>
       </div>
 
       {/* 2) Personaje + burbuja de contexto*/}
       <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 px-4 md:px-0">
-        <motion.img
-          src={Personaje}
-          alt="Personaje"
-          className="w-20 md:w-24 drop-shadow-lg"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        />
+        <div className="w-48 h-48">
+            <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
+        </div>
         {contexto && (
           <motion.div
             className="relative max-w-[720px] w-full bg-white/10 backdrop-blur-sm text-white font-medium p-4 md:p-5 rounded-2xl shadow-lg border border-white/10"

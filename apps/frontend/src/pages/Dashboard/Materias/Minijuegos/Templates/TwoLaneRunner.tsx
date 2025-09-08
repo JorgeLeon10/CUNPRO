@@ -1,12 +1,8 @@
-// src/pages/Dashboard/Materias/Minijuegos/templates/TwoLaneRunner.tsx
 import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 /* ====================== Tipos & Constantes ====================== */
-type Props = {
-  onTerminar?: () => void;        // se mantiene por compatibilidad, pero ya no se usa aquí
-  onLoseLife?: () => void;        // NUEVO: integra vidas globales
-};
+type Props = { onTerminar?: () => void };
 type Size = { w: number; h: number };
 type Lane = "left" | "right";
 type Obstacle = { id: number; lane: Lane; y: number; h: number };
@@ -65,7 +61,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
 };
 
 /* ====================== Juego ====================== */
-const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
+const TwoLaneRunner: React.FC<Props> = ({ onTerminar }) => {
   /* ----- Layout responsivo ----- */
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<Size>({ w: 800, h: 450 });
@@ -88,7 +84,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
     const laneXLeft  = Math.round(size.w * 0.32);
     const laneXRight = Math.round(size.w * 0.68);
     const playerR    = Math.round(size.h * 0.035);
-    const playerY    = Math.round(size.h * 0.14);
+    const playerY    = Math.round(size.h * 0.14);     // jugador en el 14% inferior
     const obstacleW  = Math.max(56, Math.round(size.w * 0.22));
     return {
       laneXLeft,
@@ -96,19 +92,19 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
       playerR,
       playerY,
       obstacleW,
-      baseSpeed: Math.max(220, Math.round(size.h * 0.55)),
-      speedInc: 4.5,
-      spawnEveryBase: 880,
-      spawnEveryMin: 420,
-      spawnBufferTop: Math.round(size.h * 0.35),
+      baseSpeed: Math.max(220, Math.round(size.h * 0.55)),   // px/s
+      speedInc: 4.5,                                         // por punto
+      spawnEveryBase: 880,                                   // ms
+      spawnEveryMin: 420,                                    // ms
+      spawnBufferTop: Math.round(size.h * 0.35),             // distancia segura al iniciar
       obstacleHMin: Math.max(22, Math.round(size.h * 0.045)),
       obstacleHMax: Math.max(34, Math.round(size.h * 0.07)),
-      hitTolX: Math.round(size.w * 0.02),
+      hitTolX: Math.round(size.w * 0.02),                    // tolerancia horizontal
     };
   }, [size]);
 
   /* ----- Estado y refs ----- */
-  const [gameState, setGameState] = useState<"ready" | "running">("ready"); // <-- sin 'dead'
+  const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
   const [score, setScore] = useState(0);
   const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
 
@@ -117,12 +113,12 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
 
   const [obstacles, setObstacles] = useState<Obstacle[]>([]);
   const obstaclesRef = useRef<Obstacle[]>([]);
-  const lastSpawnRef = useRef<number>(0);
+  const lastSpawnRef = useRef<number>(0);  // tiempo en ms del rAF (t)
   const spawnIdRef = useRef<number>(1);
 
   const rafRef = useRef<number | null>(null);
   const lastTRef = useRef<number | null>(null);
-  const invulnUntilRef = useRef<number>(0);
+  const invulnUntilRef = useRef<number>(0); // en ms (performance.now)
 
   /* ----- Helpers ----- */
   const resetGame = () => {
@@ -130,6 +126,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
     laneRef.current = "left";
     setScore(0);
 
+    // Obstáculo inicial (apenas arriba de pantalla, aparecerá a los ~1-2s)
     const h0 = Math.round((cfg.obstacleHMin + cfg.obstacleHMax) / 2);
     const first: Obstacle = {
       id: spawnIdRef.current++,
@@ -140,7 +137,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
     obstaclesRef.current = [first];
     setObstacles([first]);
 
-    lastSpawnRef.current = -1e9;
+    lastSpawnRef.current = -1e9; // forzar que el primer spawn ocurra pronto usando el reloj del rAF
     invulnUntilRef.current = performance.now() + INVULN_ON_START_MS;
     lastTRef.current = null;
   };
@@ -152,11 +149,15 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
   }, [gameState, size]);
 
   const toggleLane = () => {
+    if (gameState === "dead") return;
     if (gameState === "ready") setGameState("running");
+
     const next: Lane = laneRef.current === "left" ? "right" : "left";
     laneRef.current = next;
     setLane(next);
     setScore((s) => s + 1);
+
+    // micro invulnerabilidad al cambiar de carril
     invulnUntilRef.current = Math.max(invulnUntilRef.current, performance.now() + 120);
   };
 
@@ -167,13 +168,19 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
         e.preventDefault();
         toggleLane();
       }
+      if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
+        e.preventDefault();
+        setGameState("ready");
+      }
     };
     window.addEventListener("keydown", onKey, { passive: false });
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [gameState]);
 
   /* ----- Loop principal ----- */
   useEffect(() => {
+    if (gameState === "dead") return;
+
     const loop = (t: number) => {
       const last = lastTRef.current ?? t;
       const dt = Math.min(40, t - last) / 1000;
@@ -182,6 +189,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
       if (gameState === "running") {
         const v = cfg.baseSpeed + cfg.speedInc * score;
 
+        // mover obstáculos (fuente de verdad en ref)
         const moved = obstaclesRef.current
           .map((o) => ({ ...o, y: o.y - v * dt }))
           .filter((o) => o.y + o.h > 0);
@@ -189,6 +197,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
         obstaclesRef.current = moved;
         setObstacles(moved);
 
+        // spawns usando el mismo reloj del rAF (t)
         const spawnEvery = Math.max(cfg.spawnEveryMin, cfg.spawnEveryBase - score * 10);
         if (t - lastSpawnRef.current >= spawnEvery) {
           lastSpawnRef.current = t;
@@ -201,7 +210,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
           setObstacles(arr);
         }
 
-        // colisiones
+        // colisiones (si no invulnerable)
         const now = performance.now();
         if (now >= invulnUntilRef.current) {
           const myX = laneRef.current === "left" ? cfg.laneXLeft : cfg.laneXRight;
@@ -221,16 +230,12 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
           });
 
           if (hit) {
-            // guarda mejor puntaje
+            setGameState("dead");
             const nb = Math.max(best, score);
-            if (nb !== best) {
-              setBest(nb);
-              localStorage.setItem(LS_BEST_KEY, String(nb));
-            }
-            // ⚠️ vidas globales + reinicio suave
-            onLoseLife?.();
-            setGameState("ready");
-            lastTRef.current = null;
+            setBest(nb);
+            localStorage.setItem(LS_BEST_KEY, String(nb));
+            if (rafRef.current) cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
             return;
           }
         }
@@ -244,7 +249,9 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
       lastTRef.current = null;
     };
-  }, [gameState, size, cfg, score, best, onLoseLife]);
+  }, [gameState, size, cfg, score, best]);
+
+
 
   /* ----- Render ----- */
   const playerX = lane === "left" ? cfg.laneXLeft : cfg.laneXRight;
@@ -281,25 +288,32 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
 
         {/* Carriles */}
         <div style={lanesStyle} className="z-10">
-          <div className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30" style={{ left: cfg.laneXLeft }} />
-          <div className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30" style={{ left: cfg.laneXRight }} />
+          {/* guías visuales de carriles */}
+          <div
+            className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30"
+            style={{ left: cfg.laneXLeft }}
+          />
+          <div
+            className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30"
+            style={{ left: cfg.laneXRight }}
+          />
 
-          {/* Obstáculos */}
-          {obstacles.map((o) => {
-            const x = o.lane === "left" ? cfg.laneXLeft : cfg.laneXRight;
-            return (
-              <div
-                key={o.id}
-                className="absolute rounded-lg border-2 border-rose-300/70 bg-rose-500/60 shadow-[0_0_16px_rgba(244,63,94,.5)]"
-                style={{
-                  width: cfg.obstacleW,
-                  height: o.h,
-                  left: x - cfg.obstacleW / 2,
-                  bottom: o.y - o.h,
-                }}
-              />
-            );
-          })}
+        {/* Obstáculos (más visibles) */}
+        {obstacles.map((o) => {
+          const x = o.lane === "left" ? cfg.laneXLeft : cfg.laneXRight;
+          return (
+            <div
+              key={o.id}
+              className="absolute rounded-lg border-2 border-rose-300/70 bg-rose-500/60 shadow-[0_0_16px_rgba(244,63,94,.5)]"
+              style={{
+                width: cfg.obstacleW,
+                height: o.h,
+                left: x - cfg.obstacleW / 2,
+                bottom: o.y - o.h,
+              }}
+            />
+          );
+        })}
 
           {/* Jugador */}
           <motion.div
@@ -315,7 +329,7 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
           />
         </div>
 
-        {/* Overlay (solo READY) */}
+        {/* Overlay */}
         <AnimatePresence>
           {gameState !== "running" && (
             <motion.div
@@ -324,12 +338,42 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <div className="text-center">
-                <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
-                  ¡Toca o presiona Space para cambiar de carril!
-                </h2>
-                <p className="text-white/80 text-sm">Evita los bloques que bajan. Cada cambio suma 1 punto.</p>
-              </div>
+              {gameState === "ready" ? (
+                <div className="text-center">
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
+                    ¡Toca o presiona Space para cambiar de carril!
+                  </h2>
+                  <p className="text-white/80 text-sm">Evita los bloques que bajan. Cada cambio suma 1 punto.</p>
+                </div>
+              ) : (
+                <motion.div
+                  className="text-center bg-slate-900/50 border border-white/10 rounded-2xl p-8 shadow-2xl"
+                  initial={{ scale: 0.9, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                >
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
+                  <div className="text-white/80 mb-6 text-lg">
+                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> · Mejor:{" "}
+                    <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
+                  </div>
+                  <div className="flex gap-4 justify-center">
+                    <button
+                      onClick={() => setGameState("ready")}
+                      className="px-6 py-2 rounded-md font-semibold border-2 border-cyan-400 text-cyan-300 hover:bg-cyan-400/10 transition"
+                    >
+                      Reintentar
+                    </button>
+                    {onTerminar && (
+                      <button
+                        onClick={onTerminar}
+                        className="px-6 py-2 rounded-md font-semibold bg-green-500 hover:bg-green-600 text-white transition"
+                      >
+                        Continuar
+                      </button>
+                    )}
+                  </div>
+                </motion.div>
+              )}
             </motion.div>
           )}
         </AnimatePresence>

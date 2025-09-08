@@ -7,11 +7,11 @@ import {
   Alignment,
 } from "@rive-app/react-canvas";
 import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
-import IconRegistry from "@/components/Ui/IconRegistry";
+import IconRegistry, { type IconName } from "@/components/Ui/IconRegistry";
 import Lottie from "lottie-react";
 import animationData from "@/assets/Animations/mascota_cun_mover.json";
 
-type Opcion = { id: string; label: string; icon: string };
+type Opcion = { id: string; label: string; icon: IconName};
 
 // CAMBIO: Se actualizan las Props a la estructura estandarizada
 type InteractivaProps = {

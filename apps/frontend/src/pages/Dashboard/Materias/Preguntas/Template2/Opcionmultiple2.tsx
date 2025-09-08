@@ -1,9 +1,9 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/OpcionMultipleV2.tsx
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import Personaje from '@/assets/images/Personaje2.svg';
 import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
 import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
+import alejito from '@/assets/Rive/RiveTransversal/07_alejito_template2_casoEstudio.riv.riv'
 
 // CAMBIO: Se añade 'enunciado' a las props
 type Props = {
@@ -26,12 +26,29 @@ export default function OpcionMultipleV2({
 }: Props) {
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
-  const { RiveComponent } = useRive({
+  const { RiveComponent: RiveBarraTiempo } = useRive({
     src: barraTiempoRiv,
     stateMachines: 'State Machine 1',
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
+  const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive({
+    src: alejito,
+    stateMachines: 'State Machine 1', // El nombre de tu máquina de estados
+    autoplay: true, // Para que la animación de 'Intro' se reproduzca al cargar
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+  });
+
+  const handleClickPersonaje = () => {
+    // Buscamos los inputs de nuestra máquina de estados
+    const inputs = rivePersonajeInstance?.stateMachineInputs('State Machine 1');
+    if (inputs) {
+      // Encontramos el trigger específico por su nombre ('Click')
+      const trigger = inputs.find((input) => input.name === 'Click');
+      // ¡Lo disparamos!
+      trigger?.fire();
+    }
+  };
 
   useEffect(() => {
     onChange(seleccion);
@@ -45,7 +62,7 @@ export default function OpcionMultipleV2({
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
       {/* 1. Barra de Progreso Rive */}
       <div className="w-full max-w-2xl mx-auto h-6 mb-6">
-        <RiveComponent />
+        <RiveBarraTiempo />
       </div>
 
       {/* CAMBIO: Se añade el enunciado como título principal */}
@@ -109,12 +126,14 @@ export default function OpcionMultipleV2({
 
         {/* Personaje Central (oculto en móvil) */}
         <motion.div
-          className="hidden md:flex items-center justify-center"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
+          
         >
-          <img src={Personaje} alt="Personaje" className="w-40 h-auto" />
+          <div 
+            className="w-40 h-80 cursor-pointer" // Añadimos cursor-pointer para feedback visual
+            onClick={handleClickPersonaje}
+          >
+            <RivePersonaje />
+          </div>
         </motion.div>
 
         {/* Columna Derecha de Respuestas */}

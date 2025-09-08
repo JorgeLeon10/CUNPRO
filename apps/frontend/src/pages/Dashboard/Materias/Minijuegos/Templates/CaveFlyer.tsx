@@ -2,16 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Personaje from "@/assets/images/PersonajePose2.svg"; 
 
-type Props = { 
-  onTerminar?: () => void;   // legacy (adapter)
-  onLoseLife?: () => void;   // descuenta vida en el contenedor
-};
+type Props = { onTerminar?: () => void };
 type Size = { w: number; h: number };
 
 const LS_BEST_KEY = "caveflyer_best";
 
 /* -------------------- Fondo (Aurora + Estrellas + Nubes/Colinas) -------------------- */
 const ParallaxBackground = ({ speed }: { speed: number }) => {
+  // Inyecta keyframes una única vez
   useEffect(() => {
     const id = "caveflyer-kf";
     if (!document.getElementById(id)) {
@@ -45,9 +43,11 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
 
   return (
     <div className="absolute inset-0 pointer-events-none">
+      {/* Glow esquinas */}
       <div className="absolute -top-24 -left-24 w-80 h-80 bg-cyan-400/20 blur-3xl rounded-full" />
       <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-purple-400/20 blur-3xl rounded-full" />
 
+      {/* Aurora */}
       <div
         className="absolute inset-0 opacity-70"
         style={{
@@ -67,6 +67,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
         }}
       />
 
+      {/* Estrellas */}
       <div
         className="absolute inset-0 opacity-30"
         style={{
@@ -81,6 +82,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
         <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
       </div>
 
+      {/* Nubes (scroll sutil) */}
       <div
         className="absolute inset-x-0 top-0 h-2/3 opacity-25"
         style={{
@@ -104,6 +106,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
         }}
       />
 
+      {/* Colinas (parallax) */}
       <div
         className="absolute inset-x-0 bottom-0 h-1/3 opacity-35"
         style={{
@@ -122,10 +125,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
 };
 
 /* ---------------------------------- Juego ---------------------------------- */
-const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
+const CaveFlyer: React.FC<Props> = ({ onTerminar }) => {
+  // Layout responsivo
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<Size>({ w: 800, h: 450 });
-
   useEffect(() => {
     const rd = () => {
       const el = wrapRef.current;
@@ -139,21 +142,23 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
     return () => window.removeEventListener("resize", rd);
   }, []);
 
+  // Config dependiente del tamaño
   const cfg = useMemo(() => {
     return {
-      slice: Math.max(10, Math.round(size.w * 0.02)),
-      gravity: 1800,
-      liftAcc: 2400,
-      baseSpeed: 240,
+      slice: Math.max(10, Math.round(size.w * 0.02)),           // separación entre columnas de cueva
+      gravity: 1800,                                            // px/s^2
+      liftAcc: 2400,                                            // px/s^2 cuando mantienes pulsado
+      baseSpeed: 240,                                           // px/s
       baseGap: Math.max(160, Math.min(260, Math.round(size.h * 0.40))),
       minGap: Math.max(100, Math.round(size.h * 0.22)),
-      margin: Math.round(size.h * 0.12),
+      margin: Math.round(size.h * 0.12),                        // margen mínimo de cueva a pantalla
       birdRadius: Math.max(18, Math.min(24, Math.round(size.h * 0.05))),
       hTol: 1.5,
       idxAt: (x: number) => Math.max(0, Math.min(Math.floor(x / Math.max(1, Math.round(size.w * 0.02))), 9999)),
     };
   }, [size]);
 
+  // Estado principal
   const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
   const [score, setScore] = useState(0);
   const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
@@ -162,15 +167,17 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
   const birdVel = useRef(0);
   const inputActive = useRef(false);
 
+  // Cueva (centros de gap por columna)
   const centersRef = useRef<number[]>([]);
-  const scrollXRef = useRef(0);
-  const distanceRef = useRef(0);
+  const scrollXRef = useRef(0);       // desplazamiento dentro de una celda [0 .. slice)
+  const distanceRef = useRef(0);      // para score por distancia
   const phaseRef = useRef(Math.random() * Math.PI * 2);
   const tickRef = useRef<number | null>(null);
   const lastTRef = useRef<number | null>(null);
 
+  // Inicializa cueva
   const initCave = () => {
-    const N = Math.ceil(size.w / cfg.slice) + 6;
+    const N = Math.ceil(size.w / cfg.slice) + 6; // columnas visibles + buffer
     centersRef.current = [];
     phaseRef.current = Math.random() * Math.PI * 2;
     const gap0 = cfg.baseGap;
@@ -181,20 +188,22 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
     distanceRef.current = 0;
   };
 
+  // Genera siguiente centro de gap suavemente (suma de ondas + leve ruido)
   const genNextCenter = (prev: number, gap: number) => {
-    const p = (phaseRef.current += 0.22);
+    const p = (phaseRef.current += 0.22); // paso de fase (suave)
     const amp = size.h * 0.22;
     const base =
       size.h / 2 +
       Math.sin(p * 0.8) * amp * 0.35 +
       Math.sin(p * 0.37 + 1.3) * amp * 0.18 +
       (Math.random() - 0.5) * amp * 0.05;
-    const blended = prev * 0.85 + base * 0.15;
+    const blended = prev * 0.85 + base * 0.15; // continuidad
     const minC = cfg.margin + gap / 2;
     const maxC = size.h - cfg.margin - gap / 2;
     return Math.max(minC, Math.min(maxC, blended));
   };
 
+  // Reset cuando entras a READY o cambia tamaño
   useEffect(() => {
     if (gameState !== "ready") return;
     const y0 = size.h / 2;
@@ -206,85 +215,86 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
     lastTRef.current = null;
   }, [gameState, size]); // eslint-disable-line
 
-  // Controles
+  // Controles de input (hold-to-fly)
   useEffect(() => {
-    const pressStart = () => {
-      if (gameState === "dead") return;
-      if (gameState === "ready") setGameState("running");
-      inputActive.current = true;
-    };
-    const pressEnd = () => {
-      inputActive.current = false;
-    };
+  const pressStart = () => {
+    if (gameState === "dead") return;
+    if (gameState === "ready") setGameState("running");
+    inputActive.current = true;
+  };
+  const pressEnd = () => {
+    inputActive.current = false;
+  };
 
-    const onMouseDown = (e: MouseEvent) => { e.preventDefault(); pressStart(); };
-    const onMouseUp = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
-    const onMouseLeave = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
+  // Handlers tipados
+      const onMouseDown = (e: MouseEvent) => { e.preventDefault(); pressStart(); };
+      const onMouseUp = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
+      const onMouseLeave = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
 
-    const onTouchStart = (e: TouchEvent) => { e.preventDefault(); pressStart(); };
-    const onTouchEnd = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
-    const onTouchCancel = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
+      const onTouchStart = (e: TouchEvent) => { e.preventDefault(); pressStart(); };
+      const onTouchEnd = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
+      const onTouchCancel = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
 
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp") {
-        e.preventDefault();
-        pressStart();
-      }
-      if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
-        e.preventDefault();
-        restart();
-      }
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp") {
-        e.preventDefault();
-        pressEnd();
-      }
-    };
+      const onKeyDown = (e: KeyboardEvent) => {
+        if (e.code === "Space" || e.code === "ArrowUp") {
+          e.preventDefault();
+          pressStart();
+        }
+        if (gameState === "dead" && (e.code === "Enter" || e.code === "Space")) {
+          e.preventDefault();
+          restart();
+        }
+      };
+      const onKeyUp = (e: KeyboardEvent) => {
+        if (e.code === "Space" || e.code === "ArrowUp") {
+          e.preventDefault();
+          pressEnd();
+        }
+      };
 
-    const wrap = wrapRef.current;
-    if (!wrap) return;
+      const wrap = wrapRef.current;
+      if (!wrap) return;
 
-    wrap.addEventListener("mousedown", onMouseDown, { passive: false });
-    wrap.addEventListener("mouseup", onMouseUp, { passive: false });
-    wrap.addEventListener("mouseleave", onMouseLeave, { passive: false });
-    wrap.addEventListener("touchstart", onTouchStart, { passive: false });
-    wrap.addEventListener("touchend", onTouchEnd, { passive: false });
-    wrap.addEventListener("touchcancel", onTouchCancel, { passive: false });
-    window.addEventListener("keydown", onKeyDown, { passive: false });
-    window.addEventListener("keyup", onKeyUp, { passive: false });
+      // ⬇️ sin any, con tipos correctos
+      wrap.addEventListener("mousedown", onMouseDown, { passive: false });
+      wrap.addEventListener("mouseup", onMouseUp, { passive: false });
+      wrap.addEventListener("mouseleave", onMouseLeave, { passive: false });
+      wrap.addEventListener("touchstart", onTouchStart, { passive: false });
+      wrap.addEventListener("touchend", onTouchEnd, { passive: false });
+      wrap.addEventListener("touchcancel", onTouchCancel, { passive: false });
+      window.addEventListener("keydown", onKeyDown, { passive: false });
+      window.addEventListener("keyup", onKeyUp, { passive: false });
 
-    return () => {
-      wrap.removeEventListener("mousedown", onMouseDown);
-      wrap.removeEventListener("mouseup", onMouseUp);
-      wrap.removeEventListener("mouseleave", onMouseLeave);
-      wrap.removeEventListener("touchstart", onTouchStart);
-      wrap.removeEventListener("touchend", onTouchEnd);
-      wrap.removeEventListener("touchcancel", onTouchCancel);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  }, [gameState]);
+      return () => {
+        wrap.removeEventListener("mousedown", onMouseDown);
+        wrap.removeEventListener("mouseup", onMouseUp);
+        wrap.removeEventListener("mouseleave", onMouseLeave);
+        wrap.removeEventListener("touchstart", onTouchStart);
+        wrap.removeEventListener("touchend", onTouchEnd);
+        wrap.removeEventListener("touchcancel", onTouchCancel);
+        window.removeEventListener("keydown", onKeyDown);
+        window.removeEventListener("keyup", onKeyUp);
+      };
+    }, [gameState]);
 
+  // Restart / kill
   const restart = () => setGameState("ready");
-
-  // 🔴 Morir: avisa al contenedor y muestra overlay (dead)
   const kill = () => {
-    onLoseLife?.();
     setGameState("dead");
     const nb = Math.max(best, score);
-    setBest(nb);
     localStorage.setItem(LS_BEST_KEY, String(nb));
+    setBest(nb);
   };
 
-  // Dificultad
-  const gapForScore = (s: number) => {
-    const introBonus = Math.max(0, 10 - s) * 6;
-    return Math.max(cfg.minGap, cfg.baseGap + introBonus - s * 2.2);
-  };
+  // Gap y velocidad dinámicos por score
+  // Gap con "bono de arranque": +60px al inicio, se reduce 6px por punto durante los primeros 10 puntos
+    const gapForScore = (s: number) => {
+  const introBonus = Math.max(0, 10 - s) * 6; // 60px extra al empezar
+  return Math.max(cfg.minGap, cfg.baseGap + introBonus - s * 2.2);
+    };
   const speedForScore = (s: number) => cfg.baseSpeed + s * 1.6;
 
-  // Loop
+  // Bucle principal
   useEffect(() => {
     if (gameState === "dead") return;
 
@@ -297,25 +307,29 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
         const dt = dtMs / 1000;
         const r = cfg.birdRadius;
 
+        // Física: hold-to-fly (aceleración hacia arriba mientras mantienes)
         const acc = inputActive.current ? -cfg.liftAcc : cfg.gravity;
         birdVel.current += acc * dt;
-
+        // Limita velocidad para no marear
         const maxVy = size.h * 2.2;
         birdVel.current = Math.max(-maxVy, Math.min(maxVy, birdVel.current));
 
         let y = birdYRef.current + birdVel.current * dt;
 
+        // techo/suelo
         if (y - r <= 0) { y = r; birdVel.current = 0; }
         if (y + r >= size.h) { y = size.h - r; setBirdY(y); birdYRef.current = y; kill(); }
         birdYRef.current = y;
         setBirdY(y);
 
+        // Avance de scroll y cueva
         const v = speedForScore(score);
         scrollXRef.current += v * dt;
         distanceRef.current += v * dt;
-        const newScore = Math.floor(distanceRef.current / 80);
+        const newScore = Math.floor(distanceRef.current / 80); // 1 punto cada 80px
         if (newScore !== score) setScore(newScore);
 
+        // Cuando pasamos un "slice", corremos columnas y generamos nuevas
         while (scrollXRef.current >= cfg.slice) {
           scrollXRef.current -= cfg.slice;
           const gap = gapForScore(score);
@@ -324,11 +338,9 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
           centersRef.current.push(genNextCenter(lastCenter, gap));
         }
 
-        const birdX = size.w * 0.22;
-        const columnIndex = Math.max(
-          0,
-          Math.min(centersRef.current.length - 1, Math.floor((birdX + scrollXRef.current) / cfg.slice))
-        );
+        // Colisión con paredes de cueva en la posición del pájaro
+        const birdX = size.w * 0.22; // un poco a la izquierda
+        const columnIndex = Math.max(0, Math.min(centersRef.current.length - 1, Math.floor((birdX + scrollXRef.current) / cfg.slice)));
         const center = centersRef.current[columnIndex] ?? size.h / 2;
         const gapNow = gapForScore(score);
         const topWall = center - gapNow / 2;
@@ -356,6 +368,8 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
   const birdX = size.w * 0.22;
   const birdRotation = Math.max(-35, Math.min(60, birdVel.current * 0.06));
   const gapNow = gapForScore(score);
+
+  // Numero de columnas visibles para pintar
   const visibleCols = Math.ceil(size.w / cfg.slice) + 2;
 
   return (
@@ -376,9 +390,10 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
           Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
         </div>
 
-        {/* Paredes */}
+        {/* Paredes de la cueva (columnas) */}
         <div className="absolute inset-0 z-10">
           {Array.from({ length: visibleCols }).map((_, i) => {
+            // x real en pantalla para esta columna
             const x = i * cfg.slice - scrollXRef.current;
             const idx = i;
             const center = centersRef.current[idx] ?? size.h / 2;
@@ -386,10 +401,12 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
             const botH = Math.max(0, size.h - (center + gapNow / 2));
             return (
               <React.Fragment key={i}>
+                {/* techo */}
                 <div
                   className="absolute top-0 rounded-b-xl border-2 border-cyan-400/30 bg-gradient-to-b from-cyan-900/40 to-indigo-900/50"
                   style={{ left: x, width: cfg.slice + 1, height: topH }}
                 />
+                {/* piso */}
                 <div
                   className="absolute bottom-0 rounded-t-xl border-2 border-cyan-400/30 bg-gradient-to-t from-cyan-900/40 to-indigo-900/50"
                   style={{ left: x, width: cfg.slice + 1, height: botH }}
@@ -444,7 +461,6 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
                     Puntaje: <span className="text-cyan-300 font-bold">{score}</span> · Mejor:{" "}
                     <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
                   </div>
-                  {/* ✅ Solo Reintentar */}
                   <div className="flex gap-4 justify-center">
                     <button
                       onClick={restart}
@@ -452,6 +468,14 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
                     >
                       Reintentar
                     </button>
+                    {onTerminar && (
+                      <button
+                        onClick={onTerminar}
+                        className="px-6 py-2 rounded-md font-semibold bg-green-500 hover:bg-green-600 text-white transition"
+                      >
+                        Continuar
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               )}
