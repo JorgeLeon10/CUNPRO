@@ -11,7 +11,7 @@ import IconRegistry, { type IconName } from "@/components/Ui/IconRegistry";
 import Lottie from "lottie-react";
 import animationData from "@/assets/Animations/mascota_cun_mover.json";
 
-type Opcion = { id: string; label: string; icon: IconName};
+type Opcion = { id: string; label: string; icon: IconName };
 
 // CAMBIO: Se actualizan las Props a la estructura estandarizada
 type InteractivaProps = {
@@ -150,7 +150,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
               <div
                 onDrop={(e) => handleDrop(idx, e)}
                 onDragOver={handleDragOver}
-                className={`w-32 h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 relative ${
+                className={`w-32 h-32 md:w-36 md:h-35 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 relative ${
                   isDraggingOver
                     ? "border-blue-500 bg-blue-500/10 scale-105"
                     : "border-white/20"
