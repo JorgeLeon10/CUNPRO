@@ -41,4 +41,4 @@ export const apiService = {
   },
 };
 
-export default apiService;
+export default api;
