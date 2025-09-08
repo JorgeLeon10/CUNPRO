@@ -1,15 +1,15 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/OpcionMultipleV2.tsx
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
-import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import alejito from '@/assets/Rive/RiveTransversal/07_alejito_template2_casoEstudio.riv.riv'
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+import alejito from "@/assets/Rive/RiveTransversal/07_alejito_template2_casoEstudio.riv.riv";
 
 // CAMBIO: Se añade 'enunciado' a las props
 type Props = {
   enunciado: string; // Título principal
-  contexto: string;  // Descripción larga
-  pregunta: string;  // Pregunta directa
+  contexto: string; // Descripción larga
+  pregunta: string; // Pregunta directa
   opciones: string[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
@@ -28,23 +28,25 @@ export default function OpcionMultipleV2({
 
   const { RiveComponent: RiveBarraTiempo } = useRive({
     src: barraTiempoRiv,
-    stateMachines: 'State Machine 1',
+    stateMachines: "State Machine 1",
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive({
-    src: alejito,
-    stateMachines: 'State Machine 1', // El nombre de tu máquina de estados
-    autoplay: true, // Para que la animación de 'Intro' se reproduzca al cargar
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
+  const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive(
+    {
+      src: alejito,
+      stateMachines: "State Machine 1", // El nombre de tu máquina de estados
+      autoplay: true, // Para que la animación de 'Intro' se reproduzca al cargar
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+    }
+  );
 
   const handleClickPersonaje = () => {
     // Buscamos los inputs de nuestra máquina de estados
-    const inputs = rivePersonajeInstance?.stateMachineInputs('State Machine 1');
+    const inputs = rivePersonajeInstance?.stateMachineInputs("State Machine 1");
     if (inputs) {
       // Encontramos el trigger específico por su nombre ('Click')
-      const trigger = inputs.find((input) => input.name === 'Click');
+      const trigger = inputs.find((input) => input.name === "Click");
       // ¡Lo disparamos!
       trigger?.fire();
     }
@@ -66,7 +68,7 @@ export default function OpcionMultipleV2({
       </div>
 
       {/* CAMBIO: Se añade el enunciado como título principal */}
-      <motion.h1 
+      <motion.h1
         className="text-2xl md:text-4xl font-bold text-center mb-6 text-balance"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -109,8 +111,8 @@ export default function OpcionMultipleV2({
                 onClick={() => setSeleccion(op)}
                 className={`relative flex-1 flex items-center justify-center rounded-xl p-4 text-center font-semibold border-2 transition-all duration-300 w-full text-sm ${
                   isSelected
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30'
-                    : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
+                    : "bg-white/5 border-white/10 text-white hover:bg-white/10"
                 }`}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
@@ -125,10 +127,8 @@ export default function OpcionMultipleV2({
         </div>
 
         {/* Personaje Central (oculto en móvil) */}
-        <motion.div
-          
-        >
-          <div 
+        <motion.div>
+          <div
             className="w-40 h-80 cursor-pointer" // Añadimos cursor-pointer para feedback visual
             onClick={handleClickPersonaje}
           >
@@ -146,8 +146,8 @@ export default function OpcionMultipleV2({
                 onClick={() => setSeleccion(op)}
                 className={`relative flex-1 flex items-center justify-center rounded-xl p-4 text-center font-semibold border-2 transition-all duration-300 w-full text-sm ${
                   isSelected
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30'
-                    : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
+                    : "bg-white/5 border-white/10 text-white hover:bg-white/10"
                 }`}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
