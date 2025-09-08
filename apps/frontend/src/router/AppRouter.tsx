@@ -38,9 +38,10 @@ import CentroMensajes from '../pages/Dashboard/CentroMensajes';
 // --- No se necesitan cambios en este archivo, las rutas ya están correctas ---
 export default function AppRouter() {
   return (
-    <AudioProvider>
-      <GlobalAudioBar />
-      <BrowserRouter>
+    <BrowserRouter>
+      {/* Envuelve las rutas con el AudioProvider */}
+      <AudioProvider>
+        <GlobalAudioBar />
         <Routes>
           {/* === RUTAS PÚBLICAS Y DE ONBOARDING === */}
           <Route path="/" element={<Login />} />
@@ -73,13 +74,10 @@ export default function AppRouter() {
           <Route path="/admin/student/:idEstudiante" element={<StudentDetailAdmin />} />
           <Route path="/admin/search-students" element={<StudentSearchAdmin />} />
           
-
-
           <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
           <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
-          
         </Routes>
-      </BrowserRouter>
-    </AudioProvider>
+      </AudioProvider>
+    </BrowserRouter>
   );
 }

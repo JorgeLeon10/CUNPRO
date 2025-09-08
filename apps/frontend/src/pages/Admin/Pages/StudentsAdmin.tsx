@@ -1,150 +1,170 @@
 // src/pages/Admin/Paginas/StudentsAdmin.tsx
-// Importa hooks de React. `useState` para el estado local y `useEffect` para efectos secundarios.
-import React, { useState, useEffect } from 'react';
-// Importa `AnimatePresence` de Framer Motion para animar componentes que se montan/desmontan.
+
+import React, { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
 
-// Importa los componentes hijos de presentación.
+// Importa los componentes hijos
 import { StudentList } from '../Components/StudentList';
 import { StudentForm } from '../Components/StudentForm';
 
-// Importa los datos de prueba y el tipo `Estudiante`.
-import { estudiantes as initialEstudiantes, materias } from '../../../types/mockData';
-import type { Estudiante } from '../../../types/academico';
+// Importa los datos de prueba y la API
+import { estudiantes, escuelas, programas, materias, admins } from '../../../types/mockData';
+import { apiService } from '@/services/api';
 
-// Importa funciones utilitarias para el cálculo de créditos.
+// Importa tipos de datos y utilitarios
+import type { Estudiante } from '@/types/academico';
 import { sumCreditsByMateriaId, sumCreditsBySemester } from '@/types/credits';
 
-// Clave para guardar los datos en `localStorage`.
-const DB_KEY = 'homologacion_estudiantes_db';
-
-// ID del administrador actual. En una aplicación real, esto vendría del estado de autenticación.
 const CURRENT_ADMIN_ID = 'a1';
+type NewStudentData = Omit<Estudiante, 'id' | 'createdAt' | 'createdByUserId' | 'totalCredits' | 'creditosPorSemestre'>;
+const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === 'true';
 
-// Función para normalizar los datos de los estudiantes.
-// Si un estudiante no tiene `totalCredits` o `creditosPorSemestre`, los calcula y los agrega.
-function normalizeStudents(list: Estudiante[]): Estudiante[] {
-  return list.map((s) => {
-    // Calcula los créditos totales si no existen.
-    const totalCredits = typeof s.totalCredits === 'number'
-      ? s.totalCredits
-      : sumCreditsByMateriaId(s.materiasAsignadas ?? [], materias);
+const StudentsAdmin: React.FC = () => {
+    const queryClient = useQueryClient();
+    const [view, setView] = useState<'list' | 'form'>('list');
+    const [selectedStudent, setSelectedStudent] = useState<Estudiante | null>(null);
 
-    // Calcula los créditos por semestre si no existen.
-    const creditosPorSemestre = s.creditosPorSemestre && Object.keys(s.creditosPorSemestre).length > 0
-      ? s.creditosPorSemestre
-      : sumCreditsBySemester(s.materiasAsignadas ?? [], materias);
-
-    // Retorna el objeto del estudiante con los nuevos campos normalizados.
-    return {
-      ...s,
-      totalCredits,
-      creditosPorSemestre,
-      // Asigna un ID de administrador y fecha de creación si no existen (simula un nuevo registro).
-      createdByUserId: s.createdByUserId ?? 'a1',
-      createdAt: s.createdAt ?? new Date().toISOString(),
-      // El código de programa se mantiene sin cambios.
-      programCode: s.programCode,
-    };
-  });
-}
-
-// Componente principal `StudentsAdmin`.
-const StudentsAdmin = () => {
-  // `useState` para el estado de la lista de estudiantes.
-  // La función de inicialización carga los datos de `localStorage` o de los datos de prueba.
-  const [estudiantes, setEstudiantes] = useState<Estudiante[]>(() => {
-    const stored = window.localStorage.getItem(DB_KEY);
-    const raw: Estudiante[] = stored ? JSON.parse(stored) : (initialEstudiantes as Estudiante[]);
-    return normalizeStudents(raw); // Normaliza los datos al cargar.
-  });
-
-  // `useState` para controlar la vista actual: `list` (la tabla) o `form` (el formulario).
-  const [view, setView] = useState<'list' | 'form'>('list');
-  // `useState` para guardar el estudiante seleccionado para editar.
-  const [selectedStudent, setSelectedStudent] = useState<Estudiante | null>(null);
-
-  // `useEffect` para persistir los datos en `localStorage` cada vez que la lista de estudiantes cambia.
-  // Simula la persistencia en una base de datos real.
-  useEffect(() => {
-    window.localStorage.setItem(DB_KEY, JSON.stringify(estudiantes));
-  }, [estudiantes]); // Se ejecuta cada vez que el array `estudiantes` cambia.
-
-  // Funciones para manejar las acciones CRUD.
-
-  // Abre el formulario para crear un nuevo estudiante.
-  const handleAddNew = () => {
-    setSelectedStudent(null);
-    setView('form');
-  };
-
-  // Abre el formulario para editar un estudiante existente.
-  const handleEdit = (student: Estudiante) => {
-    setSelectedStudent(student);
-    setView('form');
-  };
-
-  // Cierra el formulario y vuelve a la vista de la lista.
-  const handleCancel = () => {
-    setView('list');
-    setSelectedStudent(null);
-  };
-
-  // Elimina un estudiante de la lista. Pide confirmación.
-  const handleDelete = (studentId: string) => {
-    if (window.confirm('¿Estás seguro? Esta acción es irreversible.')) {
-      setEstudiantes((prev) => prev.filter((s) => s.id !== studentId));
-    }
-  };
-
-  // Guarda un estudiante (crea uno nuevo o edita uno existente).
-  const handleSave = (studentData: Estudiante) => {
-    // Normaliza los datos del formulario antes de guardarlos.
-    const normalized = normalizeStudents([studentData])[0];
-
-    setEstudiantes((prev) => {
-      // Verifica si el estudiante ya existe en la lista.
-      const exists = prev.some((e) => e.id === normalized.id);
-      return exists
-        // Si existe, lo actualiza.
-        ? prev.map((e) => (e.id === normalized.id ? normalized : e))
-        // Si no existe, lo agrega al final.
-        : [...prev, normalized];
+    // LÓGICA DE LECTURA (siempre usa useQuery)
+    const { data: students, isLoading, isError } = useQuery({
+        queryKey: ['students'],
+        queryFn: () => {
+            if (USE_MOCK_DATA) {
+                return Promise.resolve(estudiantes as Estudiante[]);
+            }
+            return apiService.getStudents();
+        },
+        staleTime: USE_MOCK_DATA ? Infinity : 0,
     });
 
-    // Vuelve a la vista de la lista y limpia la selección.
-    setView('list');
-    setSelectedStudent(null);
+    // MUTACIÓN DE GUARDADO (siempre declarada)
+    const saveMutation = useMutation({
+        mutationFn: (student: Estudiante | NewStudentData) => {
+            if (USE_MOCK_DATA) {
+                console.log('Simulando guardado/actualización del estudiante:', student);
+                return Promise.resolve(student as Estudiante);
+            }
+            if ((student as Estudiante).id) {
+                return apiService.updateStudent((student as Estudiante).id, student as Estudiante);
+            }
+            return apiService.createStudent(student as NewStudentData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['students'] });
+            setView('list');
+            setSelectedStudent(null);
+        },
+    });
+
+    // MUTACIÓN DE ELIMINACIÓN (siempre declarada)
+    const deleteMutation = useMutation({
+        mutationFn: (studentId: string) => {
+            if (USE_MOCK_DATA) {
+                console.log(`Simulando eliminación del estudiante: ${studentId}`);
+                return Promise.resolve();
+            }
+            return apiService.deleteStudent(studentId);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['students'] });
+        },
+    });
+
+    // Funciones que llaman a las mutaciones
+    const handleAddNew = () => {
+        setSelectedStudent(null);
+        setView('form');
+    };
+
+    const handleEdit = (student: Estudiante) => {
+        setSelectedStudent(student);
+        setView('form');
+    };
+
+    const handleCancel = () => {
+        setView('list');
+        setSelectedStudent(null);
+    };
+
+    const handleDelete = (studentId: string) => {
+        if (window.confirm('¿Estás seguro? Esta acción es irreversible.')) {
+            deleteMutation.mutate(studentId);
+        }
+    };
+
+    const handleSave = (studentData: Estudiante | NewStudentData) => {
+  // Narrowing seguro: solo leemos props si existen en el tipo actual
+  const createdByUserId =
+    'createdByUserId' in studentData && studentData.createdByUserId
+      ? studentData.createdByUserId
+      : CURRENT_ADMIN_ID;
+
+  const createdAt =
+    'createdAt' in studentData && studentData.createdAt
+      ? studentData.createdAt
+      : new Date().toISOString();
+
+  const normalized: Estudiante = {
+    // Conserva todo lo que venga del form (id si existe, etc.)
+    ...(studentData as Estudiante),
+    // Calculados
+    totalCredits: sumCreditsByMateriaId(studentData.materiasAsignadas ?? [], materias),
+    creditosPorSemestre: sumCreditsBySemester(studentData.materiasAsignadas ?? [], materias),
+    // Metadatos normalizados
+    createdByUserId,
+    createdAt,
   };
 
-  // El componente retorna el JSX.
-  return (
-    <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#02013A] to-[#000085] p-4 text-white">
-      <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">
-        {/* AnimatePresence para animar la transición entre las vistas `list` y `form`. */}
-        <AnimatePresence mode="wait">
-          {/* Renderizado condicional basado en el estado `view`. */}
-          {view === 'list' ? (
-            <StudentList
-              key="list" // La `key` es necesaria para que `AnimatePresence` funcione.
-              students={estudiantes}
-              onEdit={handleEdit}
-              onAddNew={handleAddNew}
-              onDelete={handleDelete}
-            />
-          ) : (
-            <StudentForm
-              key="form" // La `key` es necesaria para que `AnimatePresence` funcione.
-              studentToEdit={selectedStudent}
-              onSave={handleSave}
-              onCancel={handleCancel}
-              currentAdminId={CURRENT_ADMIN_ID}
-            />
-          )}
-        </AnimatePresence>
-      </div>
-    </div>
-  );
+  // Tu mutación sigue igual: decidirá POST/PUT según tenga id
+  saveMutation.mutate(normalized);
+};
+
+
+    if (isLoading) {
+        return (
+            <div className="p-6 text-center text-slate-400">
+                Cargando estudiantes...
+            </div>
+        );
+    }
+
+    if (isError) {
+        return (
+            <div className="p-6 text-center text-red-400">
+                Error al cargar los datos. Por favor, inténtalo de nuevo.
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#02013A] to-[#000085] p-4 text-white">
+            <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">
+                <AnimatePresence mode="wait">
+                    {view === 'list' ? (
+                        <StudentList
+                            key="list"
+                            students={students || []}
+                            onEdit={handleEdit}
+                            onAddNew={handleAddNew}
+                            onDelete={handleDelete}
+                        />
+                    ) : (
+                        <StudentForm
+                            key="form"
+                            studentToEdit={selectedStudent}
+                            onSave={handleSave}
+                            onCancel={handleCancel}
+                            currentAdminId={CURRENT_ADMIN_ID}
+                            escuelas={escuelas}
+                            programas={programas}
+                            materias={materias}
+                            admins={admins}
+                        />
+                    )}
+                </AnimatePresence>
+            </div>
+        </div>
+    );
 };
 
 export default StudentsAdmin;

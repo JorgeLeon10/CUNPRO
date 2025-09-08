@@ -7,8 +7,8 @@ import { motion } from 'framer-motion';
 import { FiX } from 'react-icons/fi';
 
 // Importa los datos de prueba y los tipos de datos necesarios.
-import { escuelas, programas, materias, admins } from '../../../types/mockData';
-import type { Estudiante } from '../../../types/academico';
+
+import type { Estudiante, Escuela, Programa, Materia, AdminUser } from '../../../types/academico';
 
 // Importa las funciones utilitarias para calcular créditos.
 import { sumCreditsByMateriaId, sumCreditsBySemester } from '@/types/credits';
@@ -19,10 +19,14 @@ type Props = {
   onSave: (student: Estudiante) => void; // Función para guardar los cambios.
   onCancel: () => void; // Función para cancelar el formulario.
   currentAdminId?: string; // ID del administrador actual.
+  escuelas: Escuela[];
+  programas: Programa[];
+  materias: Materia[];
+  admins: AdminUser[];
 };
 
 // Componente principal del formulario.
-export const StudentForm = ({ studentToEdit, onSave, onCancel, currentAdminId }: Props) => {
+export const StudentForm = ({ studentToEdit, onSave, onCancel, currentAdminId, escuelas, programas, materias, admins }: Props) => {
   // Estado que gestiona los datos del formulario.
   // Se inicializa con los datos del estudiante a editar o con valores vacíos para uno nuevo.
   const [formData, setFormData] = useState<Estudiante>(
@@ -41,6 +45,7 @@ export const StudentForm = ({ studentToEdit, onSave, onCancel, currentAdminId }:
       createdAt: undefined,
       totalCredits: undefined,
       creditosPorSemestre: undefined,
+      
     }
   );
 

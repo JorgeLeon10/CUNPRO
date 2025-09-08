@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 // Importa el hook useNavigate de react-router-dom para la navegación programática.
 import { useNavigate } from 'react-router-dom';
 // Importa los íconos necesarios de react-icons.
-import { FiMenu } from 'react-icons/fi';
 import { FaBriefcase, FaPalette, FaCog, FaBalanceScale } from 'react-icons/fa';
 // Importa la imagen del asistente Kun.
 import Kun from '../../../assets/images/Feliz.svg';
@@ -118,10 +117,6 @@ const DashboardAdmin = () => {
               <h1 className="text-lg font-semibold text-white">{userName}</h1>
             </div>
           </div>
-          {/* Botón del menú (sin funcionalidad definida). */}
-          <button className="rounded-full p-2 text-gray-400 transition-colors hover:bg-slate-800 hover:text-white">
-            <FiMenu size={28} />
-          </button>
         </header>
 
         {/* Sección principal del contenido. */}
