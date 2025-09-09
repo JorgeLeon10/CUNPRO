@@ -1,0 +1,85 @@
+// src/types/academico.ts
+import type { ElementType } from 'react';
+
+/**
+ * Representa una Escuela o Facultad.
+ */
+export type Escuela = { 
+  id: number; 
+  nombre: string; 
+  icono: ElementType; 
+};
+
+/**
+ * Representa un Programa académico que pertenece a una Escuela.
+ */
+export type Programa = {
+  id: number;
+  escuelaId: number;
+  nombre: string;
+};
+
+/**
+ * Representa una Materia, que pertenece a un Programa y un Semestre.
+ * Nota: mantenemos tu estructura (id, malla: number, codigo, creditos, etc.)
+ */
+export type Materia = {
+  id: string;
+  programaId: number;
+  semestre: number;
+  nombre: string;
+  malla: number;   // código de malla (en tu Excel se vería como "1036", aquí lo tienes numérico; está bien)
+  codigo: string;  // p.ej. "AED05"
+  creditos: number;
+  preguntas: number;
+};
+
+/**
+ * Códigos de programa por nivel: Técnico, Tecnólogo, Profesional.
+ */
+export type ProgramCode = '1TC01' | '1GC01' | '1PC01';
+
+export const PROGRAM_LABEL: Record<ProgramCode, string> = {
+  '1TC01': 'Técnico',
+  '1GC01': 'Tecnólogo',
+  '1PC01': 'Profesional',
+};
+
+/**
+ * Usuario administrador (quien crea registros).
+ */
+export type AdminUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+/**
+ * Representa a un Estudiante (estructura definitiva).
+ * Extendemos tu modelo con programCode y auditoría.
+ */
+export type Estudiante = {
+  id: string;
+  nombre: string;
+  apellido: string;
+  email: string;
+  documento: string;
+  escuelaId: number;
+  programaId: number;
+  semestre: number;
+  materiasAsignadas: string[];   // IDs de Materia (coinciden con Materia.id)
+  // NUEVOS
+  programCode?: ProgramCode;     // '1TC01' | '1GC01' | '1PC01'
+  createdByUserId?: string;      // AdminUser.id
+  createdAt?: string;            // ISO string
+  totalCredits?: number; 
+  creditosPorSemestre?: Record<number, number>;       
+};
+
+/** Resultado simple por materia (tu modelo actual) */
+export type Resultado = {
+  id: string;         // ID único del resultado
+  studentId: string;  // Estudiante.id
+  materiaId: string;  // Materia.id
+  nota: number;       // Calificación (mantén tu escala)
+};

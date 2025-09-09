@@ -38,4 +38,33 @@
     color: #747bff;
   }
 
+  @layer components {
+  .input-style {
+    @apply w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-slate-300 placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500;
+  }
+}
+
+}
+/* Fullscreen “real” del contenedor del slider */
+.fs-container:fullscreen,
+.fs-container:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  border-radius: 0 !important;
+}
+
+/* Asegura que el <video> llene la pantalla */
+.fs-container:fullscreen video,
+.fs-container:-webkit-full-screen video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;   /* usa "contain" si prefieres sin recorte */
+  background: #000;
+}
+
+/* Opcional: que los botones se vean arriba a la derecha en fullscreen */
+.fs-container:fullscreen .fs-controls,
+.fs-container:-webkit-full-screen .fs-controls {
+  top: 1rem !important;
+  right: 1rem !important;
 }
