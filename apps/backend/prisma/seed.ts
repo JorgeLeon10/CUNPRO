@@ -18,18 +18,43 @@ const SEM1_SUBJECTS: Array<{
   semester: number;
 }> = [
   { name: 'Fundamentos de Mercadeo', code: 'AED04', credits: 3, semester: 1 },
-  { name: 'Lógica para Ciencias Administrativas', code: 'AEE01', credits: 3, semester: 1 },
-  { name: 'Fundamentos de Administración', code: 'AED01', credits: 2, semester: 1 },
-  { name: 'Lógica para Ciencias Administrativas', code: 'AE009', credits: 2, semester: 1 },
+  {
+    name: 'Lógica para Ciencias Administrativas',
+    code: 'AEE01',
+    credits: 3,
+    semester: 1,
+  },
+  {
+    name: 'Fundamentos de Administración',
+    code: 'AED01',
+    credits: 2,
+    semester: 1,
+  },
+  {
+    name: 'Lógica para Ciencias Administrativas',
+    code: 'AE009',
+    credits: 2,
+    semester: 1,
+  },
   { name: 'Contabilidad Básica', code: 'AED02', credits: 2, semester: 1 },
   { name: 'Fundamentos de Economía', code: 'AED03', credits: 2, semester: 1 },
-  { name: 'Informática y Convergencia Tecnológica', code: 'TI010', credits: 2, semester: 1 },
+  {
+    name: 'Informática y Convergencia Tecnológica',
+    code: 'TI010',
+    credits: 2,
+    semester: 1,
+  },
   { name: 'Habilidades Comunicativas', code: 'TI008', credits: 2, semester: 1 },
   { name: 'Proyecto de Vida', code: 'TI004', credits: 2, semester: 1 },
 ];
 
 // ---------- Utilidades para preguntas ----------
-type Distribution = { interactive: number; multiple: number; cases: number; blocks: number };
+type Distribution = {
+  interactive: number;
+  multiple: number;
+  cases: number;
+  blocks: number;
+};
 
 function getDistributionForCredits(credits: number): Distribution {
   if (credits === 3) {
@@ -51,7 +76,8 @@ function buildQuestionsForSubject(
   subjectName: string,
   credits: number,
 ): Prisma.QuestionCreateManyInput[] {
-  const { interactive, multiple, cases, blocks } = getDistributionForCredits(credits);
+  const { interactive, multiple, cases, blocks } =
+    getDistributionForCredits(credits);
 
   const perBlockInteractive = spreadCountsEvenly(interactive, blocks);
   const perBlockMultiple = spreadCountsEvenly(multiple, blocks);
@@ -66,7 +92,9 @@ function buildQuestionsForSubject(
         text: `[${subjectName}] Interactiva #${i + 1} (Bloque ${b})`,
         type: 'INTERACTIVE',
         block: b,
-        options: { instruction: 'Arrastra/relaciona/ordena elementos (demo)' } as Prisma.InputJsonValue,
+        options: {
+          instruction: 'Arrastra/relaciona/ordena elementos (demo)',
+        } as Prisma.InputJsonValue,
         answer: 'respuesta interactiva',
         subjectId,
       });
@@ -77,7 +105,12 @@ function buildQuestionsForSubject(
         text: `[${subjectName}] Opción múltiple #${i + 1} (Bloque ${b})`,
         type: 'MULTIPLE_CHOICE',
         block: b,
-        options: { a: 'Opción A', b: 'Opción B', c: 'Opción C', d: 'Opción D' } as Prisma.InputJsonValue,
+        options: {
+          a: 'Opción A',
+          b: 'Opción B',
+          c: 'Opción C',
+          d: 'Opción D',
+        } as Prisma.InputJsonValue,
         answer: 'a',
         subjectId,
       });

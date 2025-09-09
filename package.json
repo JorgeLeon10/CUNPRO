@@ -1,9 +1,12 @@
 {
 	"devDependencies": {
-		"@nestjs/cli": "^11.0.8"
+		"@nestjs/cli": "^11.0.8",
+		"@types/bcryptjs": "^2.4.6",
+		"tsx": "^4.20.5"
 	},
 	"dependencies": {
 		"@tanstack/react-query": "^5.87.1",
+		"bcryptjs": "^3.0.2",
 		"howler": "^2.2.4",
 		"lottie-react": "^2.4.1"
 	}

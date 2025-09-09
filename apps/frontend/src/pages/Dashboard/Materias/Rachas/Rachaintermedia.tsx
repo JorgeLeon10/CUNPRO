@@ -225,9 +225,9 @@ const RachaIntermedia: React.FC<RachaProps> = ({
 }) => {
   const [view, setView] = useState<"results" | "info" | "minigame">("results");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(
-    () => [...TODOS_LOS_MINIJUEGOS],
-  );
+  const [, setJuegosDisponibles] = useState<TipoMinijuego[]>(() => [
+    ...TODOS_LOS_MINIJUEGOS,
+  ]);
   const [juegoSeleccionado, setJuegoSeleccionado] =
     useState<TipoMinijuego | null>(null);
   const [minijuegoPerdido, setMinijuegoPerdido] = useState(false);
@@ -387,7 +387,10 @@ const RachaIntermedia: React.FC<RachaProps> = ({
           onCancel={() => setConfirmOpen(false)}
           onConfirm={confirmAdvance}
           remainingSec={Math.max(0, Math.floor(remaining))}
-          nextLabel={`Siguiente ronda: ${Math.min(rachaActual + 1, totalRachas)} / ${totalRachas}`}
+          nextLabel={`Siguiente ronda: ${Math.min(
+            rachaActual + 1,
+            totalRachas
+          )} / ${totalRachas}`}
         />
       </div>
     </div>
