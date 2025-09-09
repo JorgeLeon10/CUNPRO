@@ -1,7 +1,7 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/CasoEstudioV2.tsx
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import kunjr from "@/assets/Rive/cunjr.riv";
+import kunjr from "@/assets/Rive/cunjr_tarjetas.riv";
 import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import {
   useRive,

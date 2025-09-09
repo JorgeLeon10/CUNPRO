@@ -1,22 +1,22 @@
 // src/main.tsx
-import React, { useState, useEffect } from 'react';
-import ReactDOM from 'react-dom/client';
-import './index.css';
+import { useState, useEffect } from "react";
+import ReactDOM from "react-dom/client";
+import "./index.css";
 
 // Providers de tu app
-import { AuthProvider } from './context/AuthContext';
-import { ProgramProvider } from './context/ProgramContext';
-import { AudioProvider } from './pages/audio/AudioProvider';
+import { AuthProvider } from "./context/AuthContext";
+import { ProgramProvider } from "./context/ProgramContext";
+import { AudioProvider } from "./pages/audio/AudioProvider";
 
 // Router principal
-import AppRouter from './router/AppRouter';
+import AppRouter from "./router/AppRouter";
 
 // Pantalla de Splash
-import SplashScreen from './components/Ui/SplashScreen';
+import SplashScreen from "./components/Ui/SplashScreen";
 
 // React Query
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
 // Cliente global de React Query
 const queryClient = new QueryClient({
@@ -36,7 +36,7 @@ const MainApp = () => {
 
   useEffect(() => {
     const splashDuration = 1000; // ms
-    const fadeDuration = 500;    // ms
+    const fadeDuration = 500; // ms
 
     const splashTimer = setTimeout(() => {
       setFadeOut(true);
@@ -64,4 +64,4 @@ const MainApp = () => {
   );
 };
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<MainApp />);
+ReactDOM.createRoot(document.getElementById("root")!).render(<MainApp />);

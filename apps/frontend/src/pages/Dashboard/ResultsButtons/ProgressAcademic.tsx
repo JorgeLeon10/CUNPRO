@@ -52,8 +52,8 @@ import type {
 } from "../../../types/progreso";
 
 // Importación de assets (imágenes y animaciones).
-import Logo from "../../assets/images/LogoBlanco.svg";
-import TrophyImage from "../../assets/images/copaprogresoacademico.svg";
+import Logo from "@/assets/images/LogoBlanco.svg";
+import TrophyImage from "@/assets/images/copaprogresoacademico.svg";
 import CharacterAnimation from "@/assets/Rive/cunjr.riv";
 
 // Estilos necesarios para react-slick.
