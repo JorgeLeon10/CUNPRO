@@ -38,7 +38,7 @@ export default function OpcionMultipleV2({
       stateMachines: "State Machine 1", // El nombre de tu máquina de estados
       autoplay: true, // Para que la animación de 'Intro' se reproduzca al cargar
       layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    }
+    },
   );
 
   const handleClickPersonaje = () => {

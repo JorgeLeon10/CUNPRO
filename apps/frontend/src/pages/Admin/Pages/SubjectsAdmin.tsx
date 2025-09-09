@@ -1,25 +1,32 @@
 // src/pages/Admin/Paginas/SubjectsAdmin.tsx
 // Importa React y el hook `useMemo` para optimizar los cálculos.
-import React, { useMemo } from 'react';
+import React, { useMemo } from "react";
 // Importa `useParams` para obtener parámetros de la URL y `useNavigate` para la navegación.
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from "react-router-dom";
 // Importa íconos.
-import { FiArrowRight, FiUsers, FiSearch } from 'react-icons/fi';
-import { IoArrowBack } from 'react-icons/io5';
+import { FiArrowRight, FiUsers, FiSearch } from "react-icons/fi";
+import { IoArrowBack } from "react-icons/io5";
 // Importa `motion` de Framer Motion para animaciones.
-import { motion } from 'framer-motion';
+import { motion } from "framer-motion";
 
 // Importa los datos de prueba (`mockData`).
-import { escuelas, programas, materias } from '../../../types/mockData';
+import { escuelas, programas, materias } from "../../../types/mockData";
 // Importa el tipo `Materia`.
-import type { Materia } from '../../../types/academico';
+import type { Materia } from "../../../types/academico";
 
 /* ------------------------- Tarjeta de Materia ------------------------- */
 // Componente de presentación para una sola fila de materia.
-const MateriaRow = ({ materia, index }: { materia: Materia; index: number }) => {
+const MateriaRow = ({
+  materia,
+  index,
+}: {
+  materia: Materia;
+  index: number;
+}) => {
   const navigate = useNavigate();
   // Función para navegar a la página de resultados de la materia.
-  const handleNavigate = () => navigate(`/admin/materia/${materia.id}/resultados`);
+  const handleNavigate = () =>
+    navigate(`/admin/materia/${materia.id}/resultados`);
 
   return (
     // Usa `motion.div` para animar la entrada de cada tarjeta.
@@ -33,13 +40,16 @@ const MateriaRow = ({ materia, index }: { materia: Materia; index: number }) => 
       transition={{ duration: 0.28, delay: index * 0.05 }}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && handleNavigate()}
+      onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
     >
       <div className="min-w-0">
-        <h3 className="truncate text-[15.5px] font-semibold text-white">{materia.nombre}</h3>
+        <h3 className="truncate text-[15.5px] font-semibold text-white">
+          {materia.nombre}
+        </h3>
         <p className="mt-0.5 text-xs text-slate-400">
           Créditos: <span className="text-slate-300">{materia.creditos}</span>
-          {' • '}Código: <span className="text-slate-300">{materia.codigo}</span>
+          {" • "}Código:{" "}
+          <span className="text-slate-300">{materia.codigo}</span>
         </p>
       </div>
 
@@ -58,7 +68,10 @@ const MateriaRow = ({ materia, index }: { materia: Materia; index: number }) => 
 // Componente principal que muestra la lista de materias de un programa.
 const SubjectsAdmin: React.FC = () => {
   // Obtiene los IDs de la escuela y el programa de la URL.
-  const { idEscuela, idPrograma } = useParams<{ idEscuela: string; idPrograma: string }>();
+  const { idEscuela, idPrograma } = useParams<{
+    idEscuela: string;
+    idPrograma: string;
+  }>();
   const navigate = useNavigate();
 
   // Busca los objetos de escuela y programa correspondientes a los IDs de la URL.
@@ -68,7 +81,7 @@ const SubjectsAdmin: React.FC = () => {
   // Filtra las materias que pertenecen al programa actual. Se memoriza para optimización.
   const materiasPrograma = useMemo(
     () => materias.filter((m) => m.programaId === Number(idPrograma)),
-    [idPrograma]
+    [idPrograma],
   );
 
   // Determina la malla del programa. Se memoriza.
@@ -79,11 +92,14 @@ const SubjectsAdmin: React.FC = () => {
 
   // Agrupa las materias por semestre. Se memoriza.
   const materiasAgrupadas = useMemo(() => {
-    return materiasPrograma.reduce((acc, materia) => {
-      // Usa el operador `||=` para crear el array si no existe y luego hacer `push`.
-      (acc[materia.semestre] ||= []).push(materia);
-      return acc;
-    }, {} as Record<number, Materia[]>);
+    return materiasPrograma.reduce(
+      (acc, materia) => {
+        // Usa el operador `||=` para crear el array si no existe y luego hacer `push`.
+        (acc[materia.semestre] ||= []).push(materia);
+        return acc;
+      },
+      {} as Record<number, Materia[]>,
+    );
   }, [materiasPrograma]);
 
   // Renderizado condicional: muestra un mensaje de error si no se encuentra la escuela o el programa.
@@ -108,13 +124,20 @@ const SubjectsAdmin: React.FC = () => {
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               {/* Título del programa y la malla. */}
-              <h1 className="text-3xl font-bold text-white">{programa.nombre}</h1>
+              <h1 className="text-3xl font-bold text-white">
+                {programa.nombre}
+              </h1>
               {mallaPrograma !== undefined && (
                 <p className="text-sm text-slate-300">
-                  Malla: <span className="font-semibold text-cyan-300">{mallaPrograma}</span>
+                  Malla:{" "}
+                  <span className="font-semibold text-cyan-300">
+                    {mallaPrograma}
+                  </span>
                 </p>
               )}
-              <p className="mt-1 text-slate-400">Materias del programa agrupadas por semestre.</p>
+              <p className="mt-1 text-slate-400">
+                Materias del programa agrupadas por semestre.
+              </p>
             </div>
 
             {/* Contenedor de botones de gestión de estudiantes. */}
@@ -122,7 +145,7 @@ const SubjectsAdmin: React.FC = () => {
               <div className="inline-flex overflow-hidden rounded-xl border border-cyan-500/25 bg-slate-800/40">
                 {/* Botón para navegar a la lista de estudiantes. */}
                 <button
-                  onClick={() => navigate('/admin/students')}
+                  onClick={() => navigate("/admin/students")}
                   className="flex items-center gap-2 px-4 py-2.5 font-semibold text-slate-900 transition-colors bg-cyan-500 hover:bg-cyan-400"
                   aria-label="Gestionar estudiantes"
                 >
@@ -131,7 +154,7 @@ const SubjectsAdmin: React.FC = () => {
                 </button>
                 {/* Botón para navegar a la búsqueda de estudiantes. */}
                 <button
-                  onClick={() => navigate('/admin/search-students')}
+                  onClick={() => navigate("/admin/search-students")}
                   className="flex items-center gap-2 px-4 py-2.5 font-semibold text-cyan-300 transition-colors hover:bg-cyan-500/10"
                   aria-label="Buscar estudiantes"
                 >
@@ -147,22 +170,34 @@ const SubjectsAdmin: React.FC = () => {
           {/* Renderizado condicional: muestra las materias o un mensaje si no hay ninguna. */}
           {Object.keys(materiasAgrupadas).length > 0 ? (
             // Mapea y renderiza las secciones de semestres y las tarjetas de materias.
-            Object.entries(materiasAgrupadas).map(([semestre, materiasDelSemestre]) => (
-              <section key={semestre}>
-                <h2 className="mb-4 text-lg font-semibold text-cyan-300">Semestre {semestre}</h2>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {materiasDelSemestre.map((materia, index) => (
-                    // Componente de la tarjeta de materia.
-                    <MateriaRow key={materia.id} materia={materia} index={index} />
-                  ))}
-                </div>
-              </section>
-            ))
+            Object.entries(materiasAgrupadas).map(
+              ([semestre, materiasDelSemestre]) => (
+                <section key={semestre}>
+                  <h2 className="mb-4 text-lg font-semibold text-cyan-300">
+                    Semestre {semestre}
+                  </h2>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                    {materiasDelSemestre.map((materia, index) => (
+                      // Componente de la tarjeta de materia.
+                      <MateriaRow
+                        key={materia.id}
+                        materia={materia}
+                        index={index}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ),
+            )
           ) : (
             // Mensaje de "Sin materias" si el programa no tiene materias asignadas.
             <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-800/50 py-16 text-center">
-              <h3 className="text-2xl font-semibold text-white">Sin Materias</h3>
-              <p className="mt-2 text-slate-400">No hay materias registradas para este programa.</p>
+              <h3 className="text-2xl font-semibold text-white">
+                Sin Materias
+              </h3>
+              <p className="mt-2 text-slate-400">
+                No hay materias registradas para este programa.
+              </p>
             </div>
           )}
         </main>

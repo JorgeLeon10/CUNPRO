@@ -82,7 +82,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
 
       {/* Nubes */}
@@ -160,13 +163,17 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
     };
   }, [size]);
 
-  const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
+  const [gameState, setGameState] = useState<"ready" | "running" | "dead">(
+    "ready",
+  );
   const [birdY, setBirdY] = useState(size.h / 2);
   const birdYRef = useRef(size.h / 2);
   const birdVel = useRef(0);
   const pipes = useRef<Pipe[]>([]);
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
+  const [best, setBest] = useState<number>(() =>
+    Number(localStorage.getItem(LS_BEST_KEY) || 0),
+  );
   const tickRef = useRef<number | null>(null);
   const lastTRef = useRef<number | null>(null);
   const spawnTimerRef = useRef(0);
@@ -227,8 +234,16 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
         birdVel.current += cfg.gravity * dt;
         let y = birdYRef.current + birdVel.current * dt;
 
-        if (y - r <= 0) { y = r; birdVel.current = 0; }
-        if (y + r >= size.h) { y = size.h - r; setBirdY(y); birdYRef.current = y; kill(); }
+        if (y - r <= 0) {
+          y = r;
+          birdVel.current = 0;
+        }
+        if (y + r >= size.h) {
+          y = size.h - r;
+          setBirdY(y);
+          birdYRef.current = y;
+          kill();
+        }
         birdYRef.current = y;
         setBirdY(y);
 
@@ -312,7 +327,10 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
       ref={wrapRef}
       className="w-full"
       onMouseDown={flap}
-      onTouchStart={(e) => { e.preventDefault(); flap(); }}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        flap();
+      }}
     >
       <div
         className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#040b1e] via-[#0a1b3d] to-[#050b1e] shadow-[0_0_60px_rgba(0,255,255,.1)]"
@@ -324,10 +342,14 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
 
         {/* HUD */}
         <div className="absolute top-4 left-4 z-20 text-white/90 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Puntaje: <span className="font-bold text-cyan-300 text-lg">{score}</span>
+          Puntaje:{" "}
+          <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-20 text-white/70 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
+          Mejor:{" "}
+          <span className="font-semibold text-amber-300 text-lg">
+            {Math.max(best, score)}
+          </span>
         </div>
 
         {/* Personaje */}
@@ -342,7 +364,11 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
           animate={{ rotate: birdRotation }}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          <img src={Personaje} alt="Kun" className="w-full h-full drop-shadow-lg" />
+          <img
+            src={Personaje}
+            alt="Kun"
+            className="w-full h-full drop-shadow-lg"
+          />
         </motion.div>
 
         {/* Tubos */}
@@ -353,14 +379,18 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
               <div
                 className="absolute z-10 rounded-b-xl border-2 border-cyan-400/50 bg-gradient-to-b from-cyan-900/50 to-indigo-900/50 shadow-lg"
                 style={{
-                  left: p.x, top: 0, width: cfg.pipeWidth,
+                  left: p.x,
+                  top: 0,
+                  width: cfg.pipeWidth,
                   height: Math.max(0, p.gapY - gap / 2),
                 }}
               />
               <div
                 className="absolute z-10 rounded-t-xl border-2 border-cyan-400/50 bg-gradient-to-t from-cyan-900/50 to-indigo-900/50 shadow-lg"
                 style={{
-                  left: p.x, bottom: 0, width: cfg.pipeWidth,
+                  left: p.x,
+                  bottom: 0,
+                  width: cfg.pipeWidth,
                   height: Math.max(0, size.h - (p.gapY + gap / 2)),
                 }}
               />
@@ -382,8 +412,12 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
             >
               {gameState === "ready" ? (
                 <div className="text-center">
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">¡Toca para volar!</h2>
-                  <p className="text-white/80 text-sm">Clic, tocar, Space o ↑ para saltar</p>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
+                    ¡Toca para volar!
+                  </h2>
+                  <p className="text-white/80 text-sm">
+                    Clic, tocar, Space o ↑ para saltar
+                  </p>
                 </div>
               ) : (
                 <motion.div
@@ -391,10 +425,16 @@ const FlappyKun: React.FC<Props> = ({ onLoseLife }) => {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">
+                    Game Over
+                  </h2>
                   <div className="text-white/80 mb-6 text-lg">
-                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> · Mejor:{" "}
-                    <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
+                    Puntaje:{" "}
+                    <span className="text-cyan-300 font-bold">{score}</span> ·
+                    Mejor:{" "}
+                    <span className="text-amber-300 font-bold">
+                      {Math.max(best, score)}
+                    </span>
                   </div>
 
                   {/* ✅ Solo Reintentar (se quita “Continuar”) */}

@@ -1,19 +1,27 @@
 // apps/frontend/src/pages/Admin/Paginas/StudentDetailAdmin.tsx
 // Importa React y el hook `useMemo` para memorizar valores.
-import React, { useMemo } from 'react';
+import React, { useMemo } from "react";
 // Importa `useParams` para obtener el ID de la URL y `useNavigate` para la navegación.
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate } from "react-router-dom";
 // Importa íconos.
-import { FiDownload } from 'react-icons/fi';
-import { IoArrowBack } from 'react-icons/io5';
+import { FiDownload } from "react-icons/fi";
+import { IoArrowBack } from "react-icons/io5";
 
 // Importa datos de prueba para simular una base de datos.
-import { estudiantes, materias, resultados, admins } from '../../../types/mockData';
+import {
+  estudiantes,
+  materias,
+  resultados,
+  admins,
+} from "../../../types/mockData";
 // Importa el tipo de dato `Materia` y las etiquetas de los programas.
-import { PROGRAM_LABEL, type Materia as TMateria } from '../../../types/academico';
+import {
+  PROGRAM_LABEL,
+  type Materia as TMateria,
+} from "../../../types/academico";
 // Importa funciones utilitarias.
-import { sumCreditsByMateriaId } from '@/types/credits';
-import { exportEstudianteReporteXLSX } from '@/types/exportExcel';
+import { sumCreditsByMateriaId } from "@/types/credits";
+import { exportEstudianteReporteXLSX } from "@/types/exportExcel";
 
 // Define el componente principal de la página.
 const StudentDetailAdmin: React.FC = () => {
@@ -25,14 +33,17 @@ const StudentDetailAdmin: React.FC = () => {
   // Usa `useMemo` para encontrar al estudiante.
   // Esto previene que se busque al estudiante en cada re-renderizado, a menos que el `idEstudiante` cambie.
   const estudiante = useMemo(
-    () => estudiantes.find(e => String(e.id) === idEstudiante),
-    [idEstudiante] // Dependencia: se ejecuta solo si el ID de la URL cambia.
+    () => estudiantes.find((e) => String(e.id) === idEstudiante),
+    [idEstudiante], // Dependencia: se ejecuta solo si el ID de la URL cambia.
   );
 
   // Busca al administrador que creó el estudiante. Se memoriza para optimización.
   const creador = useMemo(
-    () => (estudiante ? admins.find(a => a.id === estudiante.createdByUserId) ?? null : null),
-    [estudiante] // Dependencia: se ejecuta solo si el objeto `estudiante` cambia.
+    () =>
+      estudiante
+        ? (admins.find((a) => a.id === estudiante.createdByUserId) ?? null)
+        : null,
+    [estudiante], // Dependencia: se ejecuta solo si el objeto `estudiante` cambia.
   );
 
   // Calcula el total de créditos del estudiante.
@@ -48,27 +59,34 @@ const StudentDetailAdmin: React.FC = () => {
   // Filtra los resultados de las materias que corresponden al estudiante. Se memoriza.
   const resultadosDelEstudiante = useMemo(() => {
     if (!estudiante) return [];
-    return resultados.filter(r => String(r.studentId) === String(estudiante.id));
+    return resultados.filter(
+      (r) => String(r.studentId) === String(estudiante.id),
+    );
   }, [estudiante]);
 
   // Filtra las materias asignadas al estudiante. Se memoriza.
   const materiasAsignadas = useMemo(() => {
     if (!estudiante) return [] as TMateria[];
-    return materias.filter(m => (estudiante.materiasAsignadas ?? []).includes(m.id));
+    return materias.filter((m) =>
+      (estudiante.materiasAsignadas ?? []).includes(m.id),
+    );
   }, [estudiante]);
 
   // Agrupa las materias asignadas por semestre.
   // `reduce` se usa para iterar sobre el array y crear un objeto con las materias agrupadas.
   const materiasAgrupadas = useMemo(() => {
-    return materiasAsignadas.reduce((acc, m) => {
-      (acc[m.semestre] ||= []).push(m);
-      return acc;
-    }, {} as Record<number, TMateria[]>);
+    return materiasAsignadas.reduce(
+      (acc, m) => {
+        (acc[m.semestre] ||= []).push(m);
+        return acc;
+      },
+      {} as Record<number, TMateria[]>,
+    );
   }, [materiasAsignadas]); // Dependencia: se ejecuta solo si las materias asignadas cambian.
 
   // Formatea la fecha de creación del estudiante de forma legible.
   const fechaCreacionLegible = useMemo(() => {
-    if (!estudiante?.createdAt) return '—';
+    if (!estudiante?.createdAt) return "—";
     try {
       const d = new Date(estudiante.createdAt);
       return d.toLocaleString();
@@ -117,8 +135,12 @@ const StudentDetailAdmin: React.FC = () => {
               {/* Muestra detalles del estudiante como programa y créditos. */}
               <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-slate-300">
                 <span className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1">
-                  <strong className="font-semibold text-cyan-300">Programa:</strong>
-                  <span className="font-mono">{estudiante.programCode ?? '—'}</span>
+                  <strong className="font-semibold text-cyan-300">
+                    Programa:
+                  </strong>
+                  <span className="font-mono">
+                    {estudiante.programCode ?? "—"}
+                  </span>
                   {estudiante.programCode && (
                     <span className="opacity-80">
                       ({PROGRAM_LABEL[estudiante.programCode]})
@@ -126,19 +148,27 @@ const StudentDetailAdmin: React.FC = () => {
                   )}
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1">
-                  <strong className="font-semibold text-emerald-300">Créditos:</strong>
+                  <strong className="font-semibold text-emerald-300">
+                    Créditos:
+                  </strong>
                   <span>{totalCreditos}</span>
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-600/50 bg-slate-800/60 px-3 py-1">
-                  <strong className="font-semibold text-slate-200">Creado por:</strong>
-                  <span>{creador?.name ?? '—'}</span>
+                  <strong className="font-semibold text-slate-200">
+                    Creado por:
+                  </strong>
+                  <span>{creador?.name ?? "—"}</span>
                 </span>
                 <span className="inline-flex items-center gap-2 rounded-full border border-slate-600/50 bg-slate-800/60 px-3 py-1">
-                  <strong className="font-semibold text-slate-200">Fecha:</strong>
+                  <strong className="font-semibold text-slate-200">
+                    Fecha:
+                  </strong>
                   <span>{fechaCreacionLegible}</span>
                 </span>
               </div>
-              <p className="mt-2 text-slate-400">Reporte de Proceso de Homologación</p>
+              <p className="mt-2 text-slate-400">
+                Reporte de Proceso de Homologación
+              </p>
             </div>
 
             {/* Botón para descargar el reporte. */}
@@ -156,13 +186,21 @@ const StudentDetailAdmin: React.FC = () => {
           {/* Mapea sobre los semestres agrupados para crear secciones. */}
           {Object.entries(materiasAgrupadas).map(([semestre, ms]) => (
             <section key={semestre}>
-              <h2 className="mb-3 text-xl font-bold text-cyan-400">Semestre {semestre}</h2>
+              <h2 className="mb-3 text-xl font-bold text-cyan-400">
+                Semestre {semestre}
+              </h2>
               <div className="space-y-3">
-                {ms.map(materia => {
-                  const resultado = resultadosDelEstudiante.find(r => r.materiaId === materia.id);
+                {ms.map((materia) => {
+                  const resultado = resultadosDelEstudiante.find(
+                    (r) => r.materiaId === materia.id,
+                  );
                   const nota = resultado?.nota ?? null;
                   const estado =
-                    typeof nota === 'number' ? (nota >= 70 ? 'Aprobado' : 'Reprobado') : 'Pendiente';
+                    typeof nota === "number"
+                      ? nota >= 70
+                        ? "Aprobado"
+                        : "Reprobado"
+                      : "Pendiente";
 
                   return (
                     // Fila de la materia
@@ -172,25 +210,36 @@ const StudentDetailAdmin: React.FC = () => {
                     >
                       {/* Detalles de la materia */}
                       <div className="sm:col-span-2">
-                        <div className="font-medium text-white">{materia.nombre}</div>
+                        <div className="font-medium text-white">
+                          {materia.nombre}
+                        </div>
                         <div className="mt-1 text-xs text-slate-400">
-                          Código: <span className="text-slate-300">{materia.codigo}</span>
-                          {' • '}Malla: <span className="text-slate-300">{materia.malla}</span>
-                          {' • '}Créditos: <span className="text-slate-300">{materia.creditos}</span>
+                          Código:{" "}
+                          <span className="text-slate-300">
+                            {materia.codigo}
+                          </span>
+                          {" • "}Malla:{" "}
+                          <span className="text-slate-300">
+                            {materia.malla}
+                          </span>
+                          {" • "}Créditos:{" "}
+                          <span className="text-slate-300">
+                            {materia.creditos}
+                          </span>
                         </div>
                       </div>
                       {/* Nota de la materia */}
                       <div className="flex items-center justify-center text-sm font-bold">
-                        {typeof nota === 'number' ? `${nota}%` : 'N/A'}
+                        {typeof nota === "number" ? `${nota}%` : "N/A"}
                       </div>
                       {/* Estado de la materia (aprobado, reprobado, etc.) */}
                       <div
                         className={`flex items-center justify-center text-sm font-semibold ${
-                          estado === 'Aprobado'
-                            ? 'text-emerald-400'
-                            : estado === 'Reprobado'
-                            ? 'text-red-400'
-                            : 'text-slate-300'
+                          estado === "Aprobado"
+                            ? "text-emerald-400"
+                            : estado === "Reprobado"
+                              ? "text-red-400"
+                              : "text-slate-300"
                         }`}
                       >
                         {estado}

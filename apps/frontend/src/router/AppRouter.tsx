@@ -18,20 +18,20 @@ import Tutorialpreg6 from "../pages/Tutorial/Tutorialpreg6";
 import PerfilUsuario from "../pages/Tutorial/PerfilUsuario";
 
 // --- Vistas del Dashboard del Estudiante ---
-import Dashboard from '../pages/Dashboard/DashboardPrincipal';
-import DashboardSemestre from '../pages/Dashboard/DashboardSemestre';
-import MateriaView from '../pages/Dashboard/Materias/MateriaView';
+import Dashboard from "../pages/Dashboard/DashboardPrincipal";
+import DashboardSemestre from "../pages/Dashboard/DashboardSemestre";
+import MateriaView from "../pages/Dashboard/Materias/MateriaView";
 
 // --- Vistas del Panel de Administración ---
-import DashboardAdmin from '../pages/Admin/Pages/ProgramsAdmin';
-import SchoolsAdmin from '../pages/Admin/Pages/SchoolsAdmin';
-import SubjectsAdmin from '../pages/Admin/Pages/SubjectsAdmin';
-import StudentsAdmin from '../pages/Admin/Pages/StudentsAdmin';
-import SubjectDetailAdmin from '../pages/Admin/Pages/SubjectDetailAdmin';
-import StudentDetailAdmin from '../pages/Admin/Pages/StudentDetailAdmin';
-import StudentSearchAdmin from '../pages/Admin/Pages/StudentSearchAdmin';
-import ProgressAcademic from '../pages/Dashboard/ResultsButtons/ProgressAcademic';
-import ResultadosHomologacion from '../pages/Dashboard/ResultsButtons/ResultadosHomologacion';
+import DashboardAdmin from "../pages/Admin/Pages/ProgramsAdmin";
+import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
+import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
+import StudentsAdmin from "../pages/Admin/Pages/StudentsAdmin";
+import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
+import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
+import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
+import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
+import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
 // --- Módulos de Audio ---
 import { AudioProvider } from "../pages/audio/AudioProvider";
@@ -87,12 +87,24 @@ export default function AppRouter() {
 
           {/* Módulo de Gestión de Estudiantes */}
           <Route path="/admin/students" element={<StudentsAdmin />} />
-          <Route path="/admin/student/:idEstudiante" element={<StudentDetailAdmin />} />
-          <Route path="/admin/search-students" element={<StudentSearchAdmin />} />
-          
+          <Route
+            path="/admin/student/:idEstudiante"
+            element={<StudentDetailAdmin />}
+          />
+          <Route
+            path="/admin/search-students"
+            element={<StudentSearchAdmin />}
+          />
+
           <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
-          <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
-          <Route path="/dashboard/ResultadosHomologacion" element={<ResultadosHomologacion />} />
+          <Route
+            path="/dashboard/ProgressAcademic"
+            element={<ProgressAcademic />}
+          />
+          <Route
+            path="/dashboard/ResultadosHomologacion"
+            element={<ResultadosHomologacion />}
+          />
         </Routes>
       </AudioProvider>
     </BrowserRouter>

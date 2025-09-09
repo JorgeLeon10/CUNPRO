@@ -109,7 +109,7 @@ const Tutorialpreg6: React.FC = () => {
       messages.forEach((msg, index) => {
         setTimeout(
           () => setChatMessages((prev) => [...prev, msg]),
-          delay * (index + 1)
+          delay * (index + 1),
         );
       });
     }
@@ -123,7 +123,7 @@ const Tutorialpreg6: React.FC = () => {
     setCurrentOptionIndex((prev) => (prev + 1) % opciones.length);
   const handlePrevOption = () =>
     setCurrentOptionIndex(
-      (prev) => (prev - 1 + opciones.length) % opciones.length
+      (prev) => (prev - 1 + opciones.length) % opciones.length,
     );
   const handleSendAnswer = () => setSentAnswer(opciones[currentOptionIndex]);
   const handleEditAnswer = () => setSentAnswer(null);

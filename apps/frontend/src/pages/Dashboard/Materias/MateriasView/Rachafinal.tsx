@@ -1,12 +1,12 @@
 // src/pages/Dashboard/Materias/Preguntas/RachaFinal.tsx
 // Importa React.
-import React from 'react';
+import React from "react";
 // Importa `motion` de Framer Motion para animaciones de la interfaz.
-import { motion } from 'framer-motion';
+import { motion } from "framer-motion";
 // Importa `useNavigate` de React Router para la navegación programática.
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 // Importa el logo.
-import Logo from '@/assets/images/LogoBlanco.svg';
+import Logo from "@/assets/images/LogoBlanco.svg";
 
 // Íconos decorativos importados de `react-icons`.
 import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
@@ -22,7 +22,7 @@ const RachaFinal = () => {
   const navigate = useNavigate();
   // Función que se llama al hacer clic en el botón, redirige al dashboard.
   const handleFinish = () => {
-    navigate('/dashboard');
+    navigate("/dashboard");
   };
 
   // Retorna la estructura visual de la pantalla final.
@@ -48,7 +48,7 @@ const RachaFinal = () => {
         // Animación de entrada con un rebote suave.
         initial={{ opacity: 0, scale: 0.94 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.45, type: 'spring' }}
+        transition={{ duration: 0.45, type: "spring" }}
         className="relative z-10 w-full max-w-2xl p-[2px] rounded-[20px] bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-cyan-400 shadow-[0_0_40px_rgba(56,189,248,0.25)]"
       >
         {/* Panel interior con fondo translúcido y efecto de desenfoque. */}
@@ -58,7 +58,11 @@ const RachaFinal = () => {
 
           <div className="flex flex-col items-center text-center relative">
             {/* Logo de la aplicación. */}
-            <img src={Logo} alt="Logo" className="w-20 sm:w-24 mb-4 opacity-95" />
+            <img
+              src={Logo}
+              alt="Logo"
+              className="w-20 sm:w-24 mb-4 opacity-95"
+            />
 
             {/* Título de felicitación con texto degradado y sombra. */}
             <h1 className="text-[clamp(1.8rem,3.5vw,2.4rem)] font-extrabold tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-cyan-300 via-teal-200 to-cyan-300 drop-shadow-[0_0_20px_rgba(34,211,238,0.25)]">
@@ -72,7 +76,12 @@ const RachaFinal = () => {
             <motion.div
               initial={{ scale: 0.7, rotate: -6, opacity: 0 }}
               animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              transition={{ delay: 0.12, type: 'spring', stiffness: 160, damping: 12 }}
+              transition={{
+                delay: 0.12,
+                type: "spring",
+                stiffness: 160,
+                damping: 12,
+              }}
               className="relative mt-8 mb-2"
             >
               {/* Anillo de luz alrededor del trofeo. */}

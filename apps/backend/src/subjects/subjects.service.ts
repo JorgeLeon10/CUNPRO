@@ -1,9 +1,17 @@
 import { Injectable } from '@nestjs/common';
 
+export interface Subject {
+  id: number;
+  name: string;
+  credits: number;
+  semester: number;
+  programId: number;
+}
+
 @Injectable()
 export class SubjectsService {
-  private subjects = [
-    //Id Administracion de empresas 1 er semestre
+  private subjects: Subject[] = [
+    // Id Administración de empresas 1er semestre
     {
       id: 1,
       name: 'Fundamentos de mercadeo',
@@ -53,17 +61,18 @@ export class SubjectsService {
       semester: 1,
       programId: 1,
     },
-    //Id Administracion de empresas 2do semestre
+
+    // 2º semestre
     {
       id: 8,
-      name: 'Procesos administrivos',
+      name: 'Procesos administrativos',
       credits: 3,
       semester: 2,
       programId: 1,
     },
     {
       id: 9,
-      name: 'Tecnologias aplicadas a la adminsitracion',
+      name: 'Tecnologías aplicadas a la administración',
       credits: 2,
       semester: 2,
       programId: 1,
@@ -77,7 +86,7 @@ export class SubjectsService {
     },
     {
       id: 11,
-      name: 'Gestion por procesos',
+      name: 'Gestión por procesos',
       credits: 2,
       semester: 2,
       programId: 1,
@@ -85,300 +94,312 @@ export class SubjectsService {
     { id: 12, name: 'Derecho laboral', credits: 2, semester: 2, programId: 1 },
     {
       id: 13,
-      name: 'Estadistica descriptiva para ciencias Administrativas',
+      name: 'Estadística descriptiva para ciencias administrativas',
       credits: 2,
       semester: 2,
       programId: 1,
     },
     {
       id: 14,
-      name: 'Electiva Complementaria 1: Coworking',
+      name: 'Electiva complementaria 1: Coworking',
       credits: 2,
       semester: 2,
       programId: 1,
     },
-    // Id adminstracion de empresas 3er semestre
+
+    // 3er semestre
     {
       id: 15,
-      name: 'Legislacion Comercial',
+      name: 'Legislación comercial',
       credits: 2,
       semester: 3,
       programId: 1,
     },
     {
       id: 16,
-      name: 'Estadistica inferencial',
+      name: 'Estadística inferencial',
       credits: 2,
       semester: 3,
       programId: 1,
     },
     {
       id: 17,
-      name: 'Procesos de la produccion y operaciones',
+      name: 'Procesos de la producción y operaciones',
       credits: 3,
       semester: 3,
       programId: 1,
     },
     {
       id: 18,
-      name: 'Electiva complementataria 1 Branding',
+      name: 'Electiva complementaria 1: Branding',
       credits: 2,
       semester: 3,
       programId: 1,
     },
     {
       id: 19,
-      name: 'Procesos de capital Huamno',
+      name: 'Procesos de capital humano',
       credits: 2,
       semester: 3,
       programId: 1,
     },
-    // Id Administracion de empreas 4to semestre
+
+    // 4º semestre
     {
       id: 20,
-      name: 'Desarrollo Humano',
+      name: 'Desarrollo humano',
       credits: 2,
       semester: 4,
       programId: 1,
     },
     {
       id: 21,
-      name: 'Gestion de Capital Humano',
+      name: 'Gestión de capital humano',
       credits: 2,
       semester: 4,
       programId: 1,
     },
     {
       id: 22,
-      name: 'Ivestigacion de mercados',
+      name: 'Investigación de mercados',
       credits: 3,
       semester: 4,
       programId: 1,
     },
     {
       id: 23,
-      name: 'Pesamiento Latinoamericano',
+      name: 'Pensamiento latinoamericano',
       credits: 2,
       semester: 4,
       programId: 1,
     },
     {
       id: 24,
-      name: 'Planeacion Estrategica',
+      name: 'Planeación estratégica',
       credits: 3,
       semester: 4,
       programId: 1,
     },
     {
       id: 25,
-      name: 'Razonamiento Cuantitativo',
+      name: 'Razonamiento cuantitativo',
       credits: 2,
       semester: 4,
       programId: 1,
     },
     {
       id: 26,
-      name: 'Formacion ciudadana',
+      name: 'Formación ciudadana',
       credits: 2,
       semester: 4,
       programId: 1,
     },
-    // Id Administracion de empresas 5to semestre
+
+    // 5º semestre
     {
       id: 27,
-      name: 'Administracion de la produccion y Operacion',
+      name: 'Administración de la producción y operación',
       credits: 3,
       semester: 5,
       programId: 1,
     },
     {
       id: 28,
-      name: 'Control Administrativo',
+      name: 'Control administrativo',
       credits: 2,
       semester: 5,
       programId: 1,
     },
-    { id: 29, name: 'Marca Personal', credits: 2, semester: 5, programId: 1 },
+    { id: 29, name: 'Marca personal', credits: 2, semester: 5, programId: 1 },
     {
       id: 30,
-      name: 'Matematca Financiera',
+      name: 'Matemática financiera',
       credits: 2,
       semester: 5,
       programId: 1,
     },
-    // Id Adiministracion de empresas 6to semestre
+
+    // 6º semestre
     {
       id: 31,
-      name: 'Legislacion Tributaria y Aduanera',
+      name: 'Legislación tributaria y aduanera',
       credits: 2,
       semester: 6,
       programId: 1,
     },
     {
       id: 32,
-      name: 'Administracion Publica',
+      name: 'Administración pública',
       credits: 2,
       semester: 6,
       programId: 1,
     },
     {
       id: 33,
-      name: 'Algebra Lineal para Ciencias Administrativas',
+      name: 'Álgebra lineal para ciencias administrativas',
       credits: 2,
       semester: 6,
       programId: 1,
     },
     {
       id: 34,
-      name: 'Gestion De calidad',
+      name: 'Gestión de calidad',
       credits: 2,
       semester: 6,
       programId: 1,
     },
     {
       id: 35,
-      name: 'Innovacion y Modelos Gerenciales',
+      name: 'Innovación y modelos gerenciales',
       credits: 3,
       semester: 6,
       programId: 1,
     },
-    { id: 36, name: 'Microeconomia', credits: 2, semester: 6, programId: 1 },
+    { id: 36, name: 'Microeconomía', credits: 2, semester: 6, programId: 1 },
     {
       id: 37,
-      name: 'Plan de Negocios Para Ciencias Administrativas',
+      name: 'Plan de negocios para ciencias administrativas',
       credits: 2,
       semester: 6,
       programId: 1,
     },
-    // Id Administracion de empresas 7mo semestre
+
+    // 7º semestre
     {
       id: 38,
-      name: 'Investigacion de Operaciones',
+      name: 'Investigación de operaciones',
       credits: 2,
       semester: 7,
       programId: 1,
     },
-    { id: 39, name: 'Macroeconomia', credits: 2, semester: 7, programId: 1 },
+    { id: 39, name: 'Macroeconomía', credits: 2, semester: 7, programId: 1 },
     {
       id: 40,
-      name: 'Planeacion Prospectiva',
+      name: 'Planeación prospectiva',
       credits: 3,
       semester: 7,
       programId: 1,
     },
     {
       id: 41,
-      name: 'Redes Empresariales y Asociaciones',
+      name: 'Redes empresariales y asociaciones',
       credits: 2,
       semester: 7,
       programId: 1,
     },
     {
       id: 42,
-      name: 'Vision Financiera',
+      name: 'Visión financiera',
       credits: 2,
       semester: 7,
       programId: 1,
     },
     {
       id: 43,
-      name: 'Habilidades Gerenciales',
+      name: 'Habilidades gerenciales',
       credits: 2,
       semester: 7,
       programId: 1,
     },
     {
       id: 44,
-      name: 'Plan de Negocios Aplicado para Ciencias Administrativas',
+      name: 'Plan de negocios aplicado para ciencias administrativas',
       credits: 2,
       semester: 7,
       programId: 1,
     },
-    // Id Adminitracion de empresas 8vo Semestre
+
+    // 8º semestre
     {
       id: 45,
-      name: 'Gestion Logistica',
+      name: 'Gestión logística',
       credits: 2,
       semester: 8,
       programId: 1,
     },
-    { id: 46, name: 'Juego Gerencial', credits: 3, semester: 8, programId: 1 },
+    { id: 46, name: 'Juego gerencial', credits: 3, semester: 8, programId: 1 },
     {
       id: 47,
-      name: 'Responsabilidad social Empresarial',
+      name: 'Responsabilidad social empresarial',
       credits: 3,
       semester: 8,
       programId: 1,
     },
     {
       id: 48,
-      name: 'Sistema Informacion Gerencial',
+      name: 'Sistema de información gerencial',
       credits: 2,
       semester: 8,
       programId: 1,
     },
-    // Id Administracion de empresas 9veno semestre
+
+    // 9º semestre
     {
       id: 49,
-      name: 'Etica del administrador',
+      name: 'Ética del administrador',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 50,
-      name: 'Formulacion y Evaluacion de Proyectos',
+      name: 'Formulación y evaluación de proyectos',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 51,
-      name: 'Gerencia De Capital Intelectual',
+      name: 'Gerencia de capital intelectual',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 52,
-      name: 'Gerencia de la Produccion y Operaciones',
+      name: 'Gerencia de la producción y operaciones',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 53,
-      name: 'Gerencia de Mercadeo',
+      name: 'Gerencia de mercadeo',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 54,
-      name: 'Gerencia Financiera',
+      name: 'Gerencia financiera',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 55,
-      name: 'Gestion Ambiental',
+      name: 'Gestión ambiental',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     {
       id: 56,
-      name: 'Marketing Digital',
+      name: 'Marketing digital',
       credits: 2,
       semester: 9,
       programId: 1,
     },
     { id: 57, name: 'Networking', credits: 2, semester: 9, programId: 1 },
-    // fin id admin empresas noveno semestre
   ];
 
-  findByProgram(programId: number) {
+  findByProgram(programId: number): Subject[] {
     return this.subjects.filter((s) => s.programId === programId);
+  }
+
+  async findOne(id: number): Promise<Subject | null> {
+    const found = this.subjects.find((s) => s.id === id) ?? null;
+    // “require-await” quiere ver un await dentro del método
+    return await Promise.resolve(found);
   }
 }

@@ -1,19 +1,19 @@
 // src/pages/Admin/Components/StudentList.tsx
 // Importa React y el hook `useNavigate` para la navegación.
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from "react";
+import { useNavigate } from "react-router-dom";
 // Importa `motion` de Framer Motion para animaciones.
-import { motion } from 'framer-motion';
+import { motion } from "framer-motion";
 // Importa los íconos para los botones.
-import { FiPlus, FiEdit3, FiTrash2 } from 'react-icons/fi';
-import { IoArrowBack } from 'react-icons/io5';
+import { FiPlus, FiEdit3, FiTrash2 } from "react-icons/fi";
+import { IoArrowBack } from "react-icons/io5";
 
 // Importa los tipos de datos y los datos de prueba (`mockData`).
-import type { Estudiante, ProgramCode } from '../../../types/academico';
-import { PROGRAM_LABEL } from '../../../types/academico';
-import { admins, materias } from '../../../types/mockData';
+import type { Estudiante, ProgramCode } from "../../../types/academico";
+import { PROGRAM_LABEL } from "../../../types/academico";
+import { admins, materias } from "../../../types/mockData";
 // Importa la función para calcular créditos.
-import { sumCreditsByMateriaId } from '@/types/credits';
+import { sumCreditsByMateriaId } from "@/types/credits";
 
 // Define las propiedades (`props`) que el componente recibirá de su padre.
 type Props = {
@@ -36,7 +36,7 @@ const ProgramBadge: React.FC<{ code?: ProgramCode }> = ({ code }) => {
 
 // Función utilitaria para formatear una fecha ISO a una cadena legible.
 const formatDate = (iso?: string) => {
-  if (!iso) return '—';
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -45,7 +45,12 @@ const formatDate = (iso?: string) => {
 };
 
 // Componente principal de la lista de estudiantes.
-export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => {
+export const StudentList = ({
+  students,
+  onEdit,
+  onAddNew,
+  onDelete,
+}: Props) => {
   const navigate = useNavigate();
 
   return (
@@ -64,9 +69,12 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
         {/* Encabezado de la página */}
         <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-3xl font-bold text-white">Gestión de Casos de Equivalencia</h2>
+            <h2 className="text-3xl font-bold text-white">
+              Gestión de Casos de Equivalencia
+            </h2>
             <p className="mt-1 text-slate-400">
-              Registra y edita estudiantes con asignaciones según sus reglas específicas.
+              Registra y edita estudiantes con asignaciones según sus reglas
+              específicas.
             </p>
           </div>
 
@@ -110,7 +118,10 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
                 admins.find((a) => a.id === student.createdByUserId) || null;
 
               return (
-                <tr key={student.id} className="transition-colors hover:bg-slate-800/50">
+                <tr
+                  key={student.id}
+                  className="transition-colors hover:bg-slate-800/50"
+                >
                   <td className="p-4 font-medium text-white">
                     {student.nombre} {student.apellido}
                   </td>
@@ -131,11 +142,13 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete }: Props) => 
 
                   {/* Muestra el nombre y correo del creador. */}
                   <td className="p-4 text-slate-300">
-                    {creator ? `${creator.name} • ${creator.email}` : '—'}
+                    {creator ? `${creator.name} • ${creator.email}` : "—"}
                   </td>
 
                   {/* Muestra la fecha de creación formateada. */}
-                  <td className="p-4 text-slate-300">{formatDate(student.createdAt)}</td>
+                  <td className="p-4 text-slate-300">
+                    {formatDate(student.createdAt)}
+                  </td>
 
                   {/* Botones de acción (Editar y Eliminar). */}
                   <td className="p-4">

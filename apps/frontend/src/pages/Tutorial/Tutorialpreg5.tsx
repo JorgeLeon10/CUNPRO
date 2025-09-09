@@ -48,7 +48,7 @@ const Tutorialpreg5: React.FC = () => {
   }, [textoPrincipal]);
 
   const [droppedItems, setDroppedItems] = useState<(PalabraClave | null)[]>(
-    () => Array(numSlots).fill(null)
+    () => Array(numSlots).fill(null),
   );
 
   const { RiveComponent } = useRive({
@@ -73,7 +73,7 @@ const Tutorialpreg5: React.FC = () => {
 
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((item) => item?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
 
   // Handlers de Drag & Drop
@@ -87,7 +87,7 @@ const Tutorialpreg5: React.FC = () => {
     e.preventDefault();
     try {
       const item = JSON.parse(
-        e.dataTransfer.getData("application/json")
+        e.dataTransfer.getData("application/json"),
       ) as PalabraClave;
       const newDroppedItems = [...droppedItems];
       const oldIndex = newDroppedItems.findIndex((d) => d?.id === item.id);
@@ -104,7 +104,7 @@ const Tutorialpreg5: React.FC = () => {
   };
   const handleRemove = (id: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === id ? null : item))
+      prev.map((item) => (item?.id === id ? null : item)),
     );
   };
 

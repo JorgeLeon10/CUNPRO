@@ -21,14 +21,35 @@ export type MinijuegoMeta = {
 
 // 👇 importante: usa `satisfies` para tipar, sin congelar a readonly
 export const MINIJUEGO_REGISTRY = {
-  Flappycun:      { component: FlappyKun, defaultLives: 3, defaultTime: 120, title: "Flappy Cun" },
-  CaveFlyer:      { component: CaveFlyer, defaultLives: 4, defaultTime: 150, title: "Cave Flyer" },
-  Towerstack:     { component: TowerStack, defaultLives: 3, defaultTime: 120, title: "Tower Stack" },
-  TwoLaneRunner:  { component: TwoLaneRunner, defaultLives: 5, defaultTime: 180, title: "Two Lane Runner" },
+  Flappycun: {
+    component: FlappyKun,
+    defaultLives: 3,
+    defaultTime: 120,
+    title: "Flappy Cun",
+  },
+  CaveFlyer: {
+    component: CaveFlyer,
+    defaultLives: 4,
+    defaultTime: 150,
+    title: "Cave Flyer",
+  },
+  Towerstack: {
+    component: TowerStack,
+    defaultLives: 3,
+    defaultTime: 120,
+    title: "Tower Stack",
+  },
+  TwoLaneRunner: {
+    component: TwoLaneRunner,
+    defaultLives: 5,
+    defaultTime: 180,
+    title: "Two Lane Runner",
+  },
 } satisfies Record<string, MinijuegoMeta>;
 
 export type TipoMinijuego = keyof typeof MINIJUEGO_REGISTRY;
 
 // 👇 exporta un **array mutable** del tipo correcto
-export const TODOS_LOS_MINIJUEGOS: TipoMinijuego[] =
-  Object.keys(MINIJUEGO_REGISTRY) as TipoMinijuego[];
+export const TODOS_LOS_MINIJUEGOS: TipoMinijuego[] = Object.keys(
+  MINIJUEGO_REGISTRY,
+) as TipoMinijuego[];

@@ -65,7 +65,7 @@ export default function Opcionmultiple({
     rive,
     RIVE_STATE_MACHINE,
     RIVE_PROGRESS_INPUT,
-    100
+    100,
   );
 
   useEffect(() => {

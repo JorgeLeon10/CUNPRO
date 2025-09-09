@@ -1,11 +1,17 @@
 // src/pages/Dashboard/Materias/Minijuegos/templates/TwoLaneRunner.tsx
-import React, { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 /* ====================== Tipos & Constantes ====================== */
 type Props = {
-  onTerminar?: () => void;        // se mantiene por compatibilidad, pero ya no se usa aquí
-  onLoseLife?: () => void;        // NUEVO: integra vidas globales
+  onTerminar?: () => void; // se mantiene por compatibilidad, pero ya no se usa aquí
+  onLoseLife?: () => void; // NUEVO: integra vidas globales
 };
 type Size = { w: number; h: number };
 type Lane = "left" | "right";
@@ -30,7 +36,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
   }, []);
 
   const auroraDur = `${Math.max(30 / speed, 12).toFixed(1)}s`;
-  const starsDur  = `${Math.max(120 / speed, 20).toFixed(1)}s`;
+  const starsDur = `${Math.max(120 / speed, 20).toFixed(1)}s`;
 
   return (
     <div className="absolute inset-0 pointer-events-none">
@@ -39,8 +45,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
       <div
         className="absolute inset-0 opacity-70"
         style={{
-          backgroundImage:
-            `radial-gradient(80% 100% at 50% 120%, rgba(4,197,255,0.06) 0%, rgba(0,0,0,0) 70%),
+          backgroundImage: `radial-gradient(80% 100% at 50% 120%, rgba(4,197,255,0.06) 0%, rgba(0,0,0,0) 70%),
              radial-gradient(60% 80% at 20% 20%,  rgba(120,0,255,0.10) 0%, rgba(0,0,0,0) 60%),
              radial-gradient(60% 80% at 80% 30%,  rgba(0,255,245,0.08) 0%, rgba(0,0,0,0) 60%)`,
           backgroundSize: "200% 200%",
@@ -51,14 +56,16 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
       <div
         className="absolute inset-0 opacity-30"
         style={{
-          backgroundImage:
-            `radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.9) 50%, transparent 51%),
+          backgroundImage: `radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,.9) 50%, transparent 51%),
              radial-gradient(1.6px 1.6px at 180px 120px, rgba(255,255,255,.7) 50%, transparent 51%),
              radial-gradient(1.8px 1.8px at 360px 60px, rgba(255,255,255,.8) 50%, transparent 51%)`,
           backgroundSize: "220px 220px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
     </div>
   );
@@ -85,11 +92,11 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
 
   /* ----- Config dependiente del tamaño ----- */
   const cfg = useMemo(() => {
-    const laneXLeft  = Math.round(size.w * 0.32);
+    const laneXLeft = Math.round(size.w * 0.32);
     const laneXRight = Math.round(size.w * 0.68);
-    const playerR    = Math.round(size.h * 0.035);
-    const playerY    = Math.round(size.h * 0.14);
-    const obstacleW  = Math.max(56, Math.round(size.w * 0.22));
+    const playerR = Math.round(size.h * 0.035);
+    const playerY = Math.round(size.h * 0.14);
+    const obstacleW = Math.max(56, Math.round(size.w * 0.22));
     return {
       laneXLeft,
       laneXRight,
@@ -110,7 +117,9 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
   /* ----- Estado y refs ----- */
   const [gameState, setGameState] = useState<"ready" | "running">("ready"); // <-- sin 'dead'
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
+  const [best, setBest] = useState<number>(() =>
+    Number(localStorage.getItem(LS_BEST_KEY) || 0),
+  );
 
   const [lane, setLane] = useState<Lane>("left");
   const laneRef = useRef<Lane>("left");
@@ -157,13 +166,22 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
     laneRef.current = next;
     setLane(next);
     setScore((s) => s + 1);
-    invulnUntilRef.current = Math.max(invulnUntilRef.current, performance.now() + 120);
+    invulnUntilRef.current = Math.max(
+      invulnUntilRef.current,
+      performance.now() + 120,
+    );
   };
 
   /* ----- Inputs ----- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === "Space" || e.code === "ArrowUp" || e.code === "ArrowLeft" || e.code === "ArrowRight" || e.code === "Enter") {
+      if (
+        e.code === "Space" ||
+        e.code === "ArrowUp" ||
+        e.code === "ArrowLeft" ||
+        e.code === "ArrowRight" ||
+        e.code === "Enter"
+      ) {
         e.preventDefault();
         toggleLane();
       }
@@ -189,13 +207,24 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
         obstaclesRef.current = moved;
         setObstacles(moved);
 
-        const spawnEvery = Math.max(cfg.spawnEveryMin, cfg.spawnEveryBase - score * 10);
+        const spawnEvery = Math.max(
+          cfg.spawnEveryMin,
+          cfg.spawnEveryBase - score * 10,
+        );
         if (t - lastSpawnRef.current >= spawnEvery) {
           lastSpawnRef.current = t;
           const laneSpawn: Lane = Math.random() < 0.5 ? "left" : "right";
-          const h = Math.round(cfg.obstacleHMin + Math.random() * (cfg.obstacleHMax - cfg.obstacleHMin));
+          const h = Math.round(
+            cfg.obstacleHMin +
+              Math.random() * (cfg.obstacleHMax - cfg.obstacleHMin),
+          );
           const y = size.h + h + 40;
-          const newObs: Obstacle = { id: spawnIdRef.current++, lane: laneSpawn, y, h };
+          const newObs: Obstacle = {
+            id: spawnIdRef.current++,
+            lane: laneSpawn,
+            y,
+            h,
+          };
           const arr = [...obstaclesRef.current, newObs];
           obstaclesRef.current = arr;
           setObstacles(arr);
@@ -204,7 +233,8 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
         // colisiones
         const now = performance.now();
         if (now >= invulnUntilRef.current) {
-          const myX = laneRef.current === "left" ? cfg.laneXLeft : cfg.laneXRight;
+          const myX =
+            laneRef.current === "left" ? cfg.laneXLeft : cfg.laneXRight;
           const pLeft = myX - cfg.obstacleW / 2;
           const pRight = myX + cfg.obstacleW / 2;
 
@@ -212,7 +242,10 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
             if (o.lane !== laneRef.current) return false;
             const oBottom = o.y - o.h;
             const oTop = o.y;
-            const overlapY = !(oTop < cfg.playerY - cfg.playerR || oBottom > cfg.playerY + cfg.playerR);
+            const overlapY = !(
+              oTop < cfg.playerY - cfg.playerR ||
+              oBottom > cfg.playerY + cfg.playerR
+            );
             if (!overlapY) return false;
             const oX = o.lane === "left" ? cfg.laneXLeft : cfg.laneXRight;
             const oLeft = oX - cfg.obstacleW / 2 - cfg.hitTolX;
@@ -262,7 +295,10 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
       ref={wrapRef}
       className="w-full select-none"
       onMouseDown={toggleLane}
-      onTouchStart={(e) => { e.preventDefault(); toggleLane(); }}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        toggleLane();
+      }}
     >
       <div
         className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#040b1e] via-[#0a1b3d] to-[#050b1e] shadow-[0_0_60px_rgba(0,255,255,.1)]"
@@ -273,16 +309,26 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
 
         {/* HUD */}
         <div className="absolute top-4 left-4 z-30 text-white/90 text-sm sm:text-base bg-black/25 px-3 py-1 rounded-md">
-          Puntaje: <span className="font-bold text-cyan-300 text-lg">{score}</span>
+          Puntaje:{" "}
+          <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-30 text-white/70 text-sm sm:text-base bg-black/25 px-3 py-1 rounded-md">
-          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
+          Mejor:{" "}
+          <span className="font-semibold text-amber-300 text-lg">
+            {Math.max(best, score)}
+          </span>
         </div>
 
         {/* Carriles */}
         <div style={lanesStyle} className="z-10">
-          <div className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30" style={{ left: cfg.laneXLeft }} />
-          <div className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30" style={{ left: cfg.laneXRight }} />
+          <div
+            className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30"
+            style={{ left: cfg.laneXLeft }}
+          />
+          <div
+            className="absolute top-0 bottom-0 w-[2px] bg-cyan-400/30"
+            style={{ left: cfg.laneXRight }}
+          />
 
           {/* Obstáculos */}
           {obstacles.map((o) => {
@@ -328,7 +374,9 @@ const TwoLaneRunner: React.FC<Props> = ({ onLoseLife }) => {
                 <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
                   ¡Toca o presiona Space para cambiar de carril!
                 </h2>
-                <p className="text-white/80 text-sm">Evita los bloques que bajan. Cada cambio suma 1 punto.</p>
+                <p className="text-white/80 text-sm">
+                  Evita los bloques que bajan. Cada cambio suma 1 punto.
+                </p>
               </div>
             </motion.div>
           )}

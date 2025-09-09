@@ -8,7 +8,14 @@ const api = axios.create({
 });
 
 // Definimos un tipo para los datos que se enviarán al crear un estudiante
-type NewStudentData = Omit<Estudiante, 'id' | 'createdAt' | 'createdByUserId' | 'totalCredits' | 'creditosPorSemestre'>;
+type NewStudentData = Omit<
+  Estudiante,
+  | "id"
+  | "createdAt"
+  | "createdByUserId"
+  | "totalCredits"
+  | "creditosPorSemestre"
+>;
 
 export const apiService = {
   // Obtener todos los estudiantes
@@ -18,25 +25,29 @@ export const apiService = {
   },
 
   // Obtener una materia específica
-  getSubjectDetails: async (subjectId: string) => { // <--- Tipado del parámetro
+  getSubjectDetails: async (subjectId: string) => {
+    // <--- Tipado del parámetro
     const response = await api.get(`/materias/${subjectId}/resultados`);
     return response.data;
   },
 
   // Crear un nuevo estudiante
-  createStudent: async (studentData: NewStudentData) => { // <--- Tipado del parámetro
+  createStudent: async (studentData: NewStudentData) => {
+    // <--- Tipado del parámetro
     const response = await api.post("/estudiantes", studentData);
     return response.data;
   },
 
   // Editar un estudiante existente
-  updateStudent: async (studentId: string, studentData: Estudiante) => { // <--- Tipado de los parámetros
+  updateStudent: async (studentId: string, studentData: Estudiante) => {
+    // <--- Tipado de los parámetros
     const response = await api.put(`/estudiantes/${studentId}`, studentData);
     return response.data;
   },
 
   // Eliminar un estudiante
-  deleteStudent: async (studentId: string) => { // <--- Tipado del parámetro
+  deleteStudent: async (studentId: string) => {
+    // <--- Tipado del parámetro
     await api.delete(`/estudiantes/${studentId}`);
   },
 };

@@ -1,13 +1,13 @@
 // src/pages/Admin/Paginas/dashboardAdmin.tsx
 // Importa React y sus hooks useState y useEffect para manejar el estado y efectos secundarios.
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 // Importa el hook useNavigate de react-router-dom para la navegación programática.
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 // Importa los íconos necesarios de react-icons.
-import { FiMenu } from 'react-icons/fi';
-import { FaBriefcase, FaPalette, FaCog, FaBalanceScale } from 'react-icons/fa';
+import { FiMenu } from "react-icons/fi";
+import { FaBriefcase, FaPalette, FaCog, FaBalanceScale } from "react-icons/fa";
 // Importa la imagen del asistente Kun.
-import Kun from '../../../assets/images/Feliz.svg';
+import Kun from "../../../assets/images/Feliz.svg";
 
 // --- Tipos y Datos ---
 // Define la estructura del tipo de dato 'Escuela'.
@@ -20,16 +20,21 @@ type Escuela = {
 
 // Array de objetos con los datos de las escuelas.
 const escuelas: Escuela[] = [
-  { id: 1, nombre: 'Transformación Empresarial', icono: FaBriefcase },
-  { id: 2, nombre: 'Diseño y Comunicación', icono: FaPalette },
-  { id: 3, nombre: 'Ingeniería', icono: FaCog },
-  { id: 4, nombre: 'Ciencias Sociales y Gobierno', icono: FaBalanceScale },
+  { id: 1, nombre: "Transformación Empresarial", icono: FaBriefcase },
+  { id: 2, nombre: "Diseño y Comunicación", icono: FaPalette },
+  { id: 3, nombre: "Ingeniería", icono: FaCog },
+  { id: 4, nombre: "Ciencias Sociales y Gobierno", icono: FaBalanceScale },
 ];
-
 
 // --- Componente de Tarjeta de Escuela ---
 // Este componente es una tarjeta individual para cada escuela.
-const EscuelaCard = ({ escuela, index }: { escuela: Escuela; index: number }) => {
+const EscuelaCard = ({
+  escuela,
+  index,
+}: {
+  escuela: Escuela;
+  index: number;
+}) => {
   // Obtiene la función de navegación.
   const navigate = useNavigate();
   // Asigna el componente del ícono a una variable para renderizarlo.
@@ -48,8 +53,8 @@ const EscuelaCard = ({ escuela, index }: { escuela: Escuela; index: number }) =>
   const handleNavigate = () => {
     // Navega a la ruta dinámica de la escuela usando su ID.
     navigate(`/admin/escuela/${escuela.id}`);
-  }; 
-  
+  };
+
   // Retorna el JSX de la tarjeta.
   return (
     <div
@@ -59,7 +64,7 @@ const EscuelaCard = ({ escuela, index }: { escuela: Escuela; index: number }) =>
         border border-slate-800 bg-slate-900/50 p-16 text-center
         transition-all duration-300 ease-in-out
         hover:-translate-y-2 hover:shadow-2xl hover:shadow-cyan-500/20 
-        ${isMounted ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'}`}
+        ${isMounted ? "translate-y-0 opacity-100" : "translate-y-10 opacity-0"}`}
       // Aplica un retraso en la transición para crear un efecto escalonado.
       style={{ transitionDelay: `${index * 100}ms` }}
     >
@@ -74,7 +79,9 @@ const EscuelaCard = ({ escuela, index }: { escuela: Escuela; index: number }) =>
       </div>
 
       {/* Título de la escuela. */}
-      <h3 className="mb-4 flex-grow text-lg font-bold text-white">{escuela.nombre}</h3>
+      <h3 className="mb-4 flex-grow text-lg font-bold text-white">
+        {escuela.nombre}
+      </h3>
 
       {/* Botón de acción. */}
       <div
@@ -85,10 +92,8 @@ const EscuelaCard = ({ escuela, index }: { escuela: Escuela; index: number }) =>
         Gestionar
       </div>
     </div>
-    
   );
 };
-
 
 // --- Componente principal del Dashboard ---
 // Componente principal de la página, exportado por defecto.
@@ -97,9 +102,9 @@ const DashboardAdmin = () => {
   const userName = "López Caro";
   // Genera las iniciales del usuario.
   const userInitials = userName
-    .split(' ')
+    .split(" ")
     .map((n) => n[0])
-    .join('');
+    .join("");
 
   // Retorna la estructura principal de la página.
   return (

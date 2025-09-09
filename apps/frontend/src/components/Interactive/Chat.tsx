@@ -1,9 +1,15 @@
 // src/components/PersonajeInteractivo.tsx
-import { useEffect, useRef } from 'react';
-import { useRive, Layout, useStateMachineInput, Fit, Alignment } from '@rive-app/react-canvas';
-import Alejito from '@/assets/Rive/RiveTransversal/03_alejito_animation_chat.riv';
+import { useEffect, useRef } from "react";
+import {
+  useRive,
+  Layout,
+  useStateMachineInput,
+  Fit,
+  Alignment,
+} from "@rive-app/react-canvas";
+import Alejito from "@/assets/Rive/RiveTransversal/03_alejito_animation_chat.riv";
 
-const SM = 'State Machine 1';
+const SM = "State Machine 1";
 
 export default function PersonajeInteractivo() {
   const { RiveComponent, rive } = useRive({
@@ -13,10 +19,10 @@ export default function PersonajeInteractivo() {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  const hover = useStateMachineInput(rive, SM, 'HoverOverFace');
-  const unHover = useStateMachineInput(rive, SM, 'UnHoverOverFace');
-  const left = useStateMachineInput(rive, SM, 'L Pupil Follower');
-  const right = useStateMachineInput(rive, SM, 'R Pupil Follower');
+  const hover = useStateMachineInput(rive, SM, "HoverOverFace");
+  const unHover = useStateMachineInput(rive, SM, "UnHoverOverFace");
+  const left = useStateMachineInput(rive, SM, "L Pupil Follower");
+  const right = useStateMachineInput(rive, SM, "R Pupil Follower");
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const raf = useRef<number | null>(null);
@@ -60,14 +66,14 @@ export default function PersonajeInteractivo() {
       });
     };
 
-    window.addEventListener('pointerenter', onEnter);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('mouseleave', onLeave);
+    window.addEventListener("pointerenter", onEnter);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("mouseleave", onLeave);
 
     return () => {
-      window.removeEventListener('pointerenter', onEnter);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener("pointerenter", onEnter);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("mouseleave", onLeave);
       if (raf.current) cancelAnimationFrame(raf.current);
     };
   }, [rive, hover, unHover, left, right]);

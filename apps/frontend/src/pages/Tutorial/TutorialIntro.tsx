@@ -35,7 +35,7 @@ const TutorialIntro: React.FC = () => {
 
   // --- Estados de la Lógica de la Pregunta (sin cambios) ---
   const [droppedItems, setDroppedItems] = useState<(OpcionTutorial | null)[]>(
-    () => Array(opcionesTutorial.length).fill(null)
+    () => Array(opcionesTutorial.length).fill(null),
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
@@ -58,7 +58,7 @@ const TutorialIntro: React.FC = () => {
   // --- Lógica de Drag & Drop (sin cambios) ---
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((i) => i?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
   const handleDragStart = (e: React.DragEvent<HTMLElement>, itemId: string) => {
     e.dataTransfer.setData("item", itemId);
@@ -70,7 +70,7 @@ const TutorialIntro: React.FC = () => {
     e.preventDefault();
   const handleDrop = (
     slotIndex: number,
-    e: React.DragEvent<HTMLDivElement>
+    e: React.DragEvent<HTMLDivElement>,
   ) => {
     e.preventDefault();
     const itemId = e.dataTransfer.getData("item");
@@ -93,7 +93,7 @@ const TutorialIntro: React.FC = () => {
   };
   const handleRemove = (itemIdToRemove: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === itemIdToRemove ? null : item))
+      prev.map((item) => (item?.id === itemIdToRemove ? null : item)),
     );
     play("ui.popup");
   };

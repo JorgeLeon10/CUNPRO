@@ -2,13 +2,11 @@ import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { motion } from "framer-motion";
-import {useAuth} from '../../context/AuthContext';
+import { useAuth } from "../../context/AuthContext";
 import Lottie from "lottie-react";
 import Image from "../../assets/images/Feliz.svg";
 import Logo from "../../assets/images/LogoCun.svg";
 import RegisterAnimation from "../../assets/Animations/RegisterAnimation.json";
-
-
 
 const SCHOOLS = [
   "Escuela de transformación empresarial",
@@ -16,7 +14,7 @@ const SCHOOLS = [
   "Escuela de ingeniería",
   "Escuela de ciencias sociales, jurídicas y gobierno",
 ] as const;
-type SchoolKey = typeof SCHOOLS[number];
+type SchoolKey = (typeof SCHOOLS)[number];
 
 const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
   "Escuela de transformación empresarial": [
@@ -46,11 +44,17 @@ const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
 };
 
 // ---------- Mapa inverso: Programa -> Escuela ----------
-const PROGRAM_TO_SCHOOL: Record<string, SchoolKey> = Object.entries(PROGRAMS_BY_SCHOOL)
-  .reduce((acc, [school, programs]) => {
-    programs.forEach(p => { acc[p] = school as SchoolKey; });
+const PROGRAM_TO_SCHOOL: Record<string, SchoolKey> = Object.entries(
+  PROGRAMS_BY_SCHOOL,
+).reduce(
+  (acc, [school, programs]) => {
+    programs.forEach((p) => {
+      acc[p] = school as SchoolKey;
+    });
     return acc;
-  }, {} as Record<string, SchoolKey>);
+  },
+  {} as Record<string, SchoolKey>,
+);
 
 // Lista plana de todos los programas (para seleccionar primero el programa)
 const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
@@ -58,7 +62,7 @@ const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
 // ----------------------------------------------------------------
 
 const Register: React.FC = () => {
-  const {user, login } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
 
   // UI dropdown arrows
@@ -89,13 +93,13 @@ const Register: React.FC = () => {
     const onlyDigits = e.target.value.replace(/\D/g, "");
     setIdNumber(onlyDigits);
   };
-  
-    const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
+
+  const onSubmitHandler = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!user){
+    if (!user) {
       alert("No se encontro un usuario. Por favor, inicia sesión de nuevo. ");
-      navigate('/login');
+      navigate("/login");
       return;
     }
 
@@ -110,9 +114,7 @@ const Register: React.FC = () => {
       completedRegistration: true,
     };
     const updatedUser = { ...user, ...registrationData };
-     login(updatedUser);
-
-
+    login(updatedUser);
 
     navigate("/terms");
   };
@@ -218,7 +220,9 @@ const Register: React.FC = () => {
                   className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 bg-gray-100 cursor-not-allowed shadow-sm"
                 >
                   <option value="">
-                    {program ? "Detectando escuela…" : "Primero elige un programa"}
+                    {program
+                      ? "Detectando escuela…"
+                      : "Primero elige un programa"}
                   </option>
                   {SCHOOLS.map((s) => (
                     <option key={s} value={s}>

@@ -1,14 +1,14 @@
 // src/pages/Dashboard/Materias/Preguntas/ContenedorPreguntas.tsx
 // Importa los hooks `useState` y `useMemo` de React para manejar el estado y memorizar valores.
-import { useState, useMemo } from 'react';
+import { useState, useMemo } from "react";
 // Importa el registro de plantillas de preguntas y el tipo de dato para las preguntas.
-import { PLANTILLAS } from '../../../services/registry';
-import type { PreguntaConfig } from '../../../services/semestres.config';
+import { PLANTILLAS } from "../../../services/registry";
+import type { PreguntaConfig } from "../../../services/semestres.config";
 // Importa `AnimatePresence` y `motion` de Framer Motion para animaciones de componentes que entran y salen.
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from "framer-motion";
 
 // Define las propiedades que el componente espera recibir.
-type Props = { 
+type Props = {
   preguntas: PreguntaConfig[]; // El array de preguntas para esta racha.
   onRachaCompleta: () => void; // Una función para llamar cuando la racha ha terminado.
 };
@@ -17,7 +17,10 @@ type Props = {
 type Respuesta = string[] | string | null;
 
 // Define el componente `ContenedorPreguntas`.
-export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Props) {
+export default function ContenedorPreguntas({
+  preguntas,
+  onRachaCompleta,
+}: Props) {
   // Estado para rastrear el índice de la pregunta actual.
   const [indexActual, setIndexActual] = useState(0);
   // Estado para habilitar o deshabilitar el botón de "Continuar".
@@ -39,7 +42,11 @@ export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Prop
 
   // Si no hay preguntas, muestra un mensaje.
   if (!preguntas || preguntas.length === 0) {
-    return <div className="text-center text-white">No hay preguntas para esta racha.</div>;
+    return (
+      <div className="text-center text-white">
+        No hay preguntas para esta racha.
+      </div>
+    );
   }
 
   // Maneja la lógica para pasar a la siguiente pregunta o finalizar la racha.
@@ -54,10 +61,10 @@ export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Prop
     // Comprueba si hay más preguntas.
     if (indexActual < preguntas.length - 1) {
       // Si las hay, avanza al siguiente índice.
-      setIndexActual(i => i + 1);
+      setIndexActual((i) => i + 1);
     } else {
       // Si no, la racha ha terminado.
-      console.log('Respuestas de la racha:', nextRespuestas);
+      console.log("Respuestas de la racha:", nextRespuestas);
       // Llama a la función del componente padre para notificar la finalización.
       onRachaCompleta();
     }
@@ -78,7 +85,7 @@ export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Prop
           {Plantilla && pregunta ? (
             // Renderiza la plantilla de pregunta adecuada.
             <Plantilla
-              {...pregunta} 
+              {...pregunta}
               onChange={setRespuestaActual}
               onValidityChange={setPuedeContinuar}
             />
@@ -94,12 +101,12 @@ export default function ContenedorPreguntas({ preguntas, onRachaCompleta }: Prop
           disabled={!puedeContinuar} // Deshabilita el botón si la respuesta no es válida.
           className={`mx-auto block px-8 py-3 rounded-full shadow-lg transition-all transform font-bold text-lg ${
             puedeContinuar
-              ? 'bg-green-500 hover:bg-green-600 text-white hover:scale-105'
-              : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+              ? "bg-green-500 hover:bg-green-600 text-white hover:scale-105"
+              : "bg-gray-600 text-gray-400 cursor-not-allowed"
           }`}
         >
           {/* Cambia el texto del botón según si es la última pregunta o no. */}
-          {indexActual < preguntas.length - 1 ? 'Continuar' : 'Finalizar Racha'}
+          {indexActual < preguntas.length - 1 ? "Continuar" : "Finalizar Racha"}
         </button>
       </div>
     </div>

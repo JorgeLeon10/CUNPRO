@@ -20,7 +20,7 @@ const RIVE_STATE_MACHINE = "State Machine 1";
 // --- COMPONENTE PRINCIPAL ---
 const Tutorialpreg2: React.FC = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<string | null>(
-    null
+    null,
   );
   const navigate = useNavigate();
   const { play } = useAudio();

@@ -1,27 +1,39 @@
 // src/pages/Dashboard/Materias/Preguntas/CasoEstudio.tsx
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { useRive, Layout, Fit, Alignment, useStateMachineInput } from '@rive-app/react-canvas';
-import Alejito from '@/assets/Rive/RiveTransversal/06_alejito_template1_opcionmultiple.riv';
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  useRive,
+  Layout,
+  Fit,
+  Alignment,
+  useStateMachineInput,
+} from "@rive-app/react-canvas";
+import Alejito from "@/assets/Rive/RiveTransversal/06_alejito_template1_opcionmultiple.riv";
 
-import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import IconRegistry from '@/components/Ui/IconRegistry';
+import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+import IconRegistry from "@/components/Ui/IconRegistry";
 
 // CAMBIO: Se actualizan las Props para que coincidan con la configuración estandarizada
 type Props = {
-  enunciado: string;        // Título principal
-  contexto: string;         // Descripción larga para la burbuja
-  pregunta: string;         // Pregunta directa
+  enunciado: string; // Título principal
+  contexto: string; // Descripción larga para la burbuja
+  pregunta: string; // Pregunta directa
   contextoAmpliado?: string;
   opciones: string[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
-const RIVE_STATE_MACHINE = 'State Machine 1';
-const RIVE_PROGRESS_INPUT = 'progress';
+const RIVE_STATE_MACHINE = "State Machine 1";
+const RIVE_PROGRESS_INPUT = "progress";
 
-const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachine: string }) => {
+const RiveCharacterAnimation = ({
+  src,
+  stateMachine,
+}: {
+  src: string;
+  stateMachine: string;
+}) => {
   const { RiveComponent } = useRive({
     src,
     stateMachines: stateMachine,
@@ -56,7 +68,7 @@ export default function CasoEstudio({
     rive,
     RIVE_STATE_MACHINE,
     RIVE_PROGRESS_INPUT,
-    100
+    100,
   );
   const DURATION_SECONDS = 60;
 
@@ -66,7 +78,10 @@ export default function CasoEstudio({
     let rafId = 0;
     const updateProgress = () => {
       const elapsedTime = (Date.now() - startTime) / 1000;
-      const percentageLeft = Math.max(0, 100 - (elapsedTime / DURATION_SECONDS) * 100);
+      const percentageLeft = Math.max(
+        0,
+        100 - (elapsedTime / DURATION_SECONDS) * 100,
+      );
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (progressInput as any).value = percentageLeft;
       if (percentageLeft > 0) rafId = requestAnimationFrame(updateProgress);
@@ -92,8 +107,11 @@ export default function CasoEstudio({
           {/* 2) Personaje + contexto */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
             <div className="w-60 h-60 border">
-            <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
-        </div>
+              <RiveCharacterAnimation
+                src={Alejito}
+                stateMachine={RIVE_STATE_MACHINE}
+              />
+            </div>
             <motion.div
               className="relative max-w-[720px] w-full bg-white/10 backdrop-blur-sm text-white font-medium p-4 md:p-5 rounded-2xl shadow-lg border border-white/10"
               initial={{ opacity: 0, y: 20 }}
@@ -119,7 +137,9 @@ export default function CasoEstudio({
         {/* 3) Enunciado (Título) y Pregunta */}
         <div className="w-full items-center justify-center text-center py-8 md:py-5">
           {/* CAMBIO: Se muestra la 'pregunta' como la instrucción principal */}
-          <h2 className="text-2xl md:text-3xl font-bold text-white text-balance">{pregunta}</h2>
+          <h2 className="text-2xl md:text-3xl font-bold text-white text-balance">
+            {pregunta}
+          </h2>
         </div>
       </div>
 
@@ -134,8 +154,8 @@ export default function CasoEstudio({
                 onClick={() => setSeleccion(op)}
                 className={`relative rounded-xl w-full md:w-[700px] max-w-full min-h-[96px] md:min-h-[104px] h-full px-10 py-4 md:py-5 text-left text-[15px] leading-snug font-semibold border transition-all duration-300 overflow-hidden min-w-0 break-words text-pretty ${
                   active
-                    ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30'
-                    : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
+                    : "bg-white/5 border-white/10 text-white hover:bg-white/10"
                 }`}
                 whileHover={{ scale: active ? 1 : 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -149,7 +169,10 @@ export default function CasoEstudio({
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                     >
-                      <IconRegistry name="FaCheck" className="text-white text-sm" />
+                      <IconRegistry
+                        name="FaCheck"
+                        className="text-white text-sm"
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -177,7 +200,9 @@ export default function CasoEstudio({
               exit={{ opacity: 0, scale: 0.9 }}
             >
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-xl font-bold text-white">Contexto ampliado</h3>
+                <h3 className="text-xl font-bold text-white">
+                  Contexto ampliado
+                </h3>
                 <button
                   onClick={() => setMostrarMas(false)}
                   className="text-white/50 hover:text-white transition-colors"

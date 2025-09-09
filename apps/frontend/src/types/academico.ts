@@ -1,13 +1,13 @@
 // src/types/academico.ts
-import type { ElementType } from 'react';
+import type { ElementType } from "react";
 
 /**
  * Representa una Escuela o Facultad.
  */
-export type Escuela = { 
-  id: number; 
-  nombre: string; 
-  icono: ElementType; 
+export type Escuela = {
+  id: number;
+  nombre: string;
+  icono: ElementType;
 };
 
 /**
@@ -28,8 +28,8 @@ export type Materia = {
   programaId: number;
   semestre: number;
   nombre: string;
-  malla: number;   // código de malla (en tu Excel se vería como "1036", aquí lo tienes numérico; está bien)
-  codigo: string;  // p.ej. "AED05"
+  malla: number; // código de malla (en tu Excel se vería como "1036", aquí lo tienes numérico; está bien)
+  codigo: string; // p.ej. "AED05"
   creditos: number;
   preguntas: number;
 };
@@ -37,12 +37,12 @@ export type Materia = {
 /**
  * Códigos de programa por nivel: Técnico, Tecnólogo, Profesional.
  */
-export type ProgramCode = '1TC01' | '1GC01' | '1PC01';
+export type ProgramCode = "1TC01" | "1GC01" | "1PC01";
 
 export const PROGRAM_LABEL: Record<ProgramCode, string> = {
-  '1TC01': 'Técnico',
-  '1GC01': 'Tecnólogo',
-  '1PC01': 'Profesional',
+  "1TC01": "Técnico",
+  "1GC01": "Tecnólogo",
+  "1PC01": "Profesional",
 };
 
 /**
@@ -67,19 +67,19 @@ export type Estudiante = {
   escuelaId: number;
   programaId: number;
   semestre: number;
-  materiasAsignadas: string[];   // IDs de Materia (coinciden con Materia.id)
+  materiasAsignadas: string[]; // IDs de Materia (coinciden con Materia.id)
   // NUEVOS
-  programCode?: ProgramCode;     // '1TC01' | '1GC01' | '1PC01'
-  createdByUserId?: string;      // AdminUser.id
-  createdAt?: string;            // ISO string
-  totalCredits?: number; 
-  creditosPorSemestre?: Record<number, number>;       
+  programCode?: ProgramCode; // '1TC01' | '1GC01' | '1PC01'
+  createdByUserId?: string; // AdminUser.id
+  createdAt?: string; // ISO string
+  totalCredits?: number;
+  creditosPorSemestre?: Record<number, number>;
 };
 
 /** Resultado simple por materia (tu modelo actual) */
 export type Resultado = {
-  id: string;         // ID único del resultado
-  studentId: string;  // Estudiante.id
-  materiaId: string;  // Materia.id
-  nota: number;       // Calificación (mantén tu escala)
+  id: string; // ID único del resultado
+  studentId: string; // Estudiante.id
+  materiaId: string; // Materia.id
+  nota: number; // Calificación (mantén tu escala)
 };

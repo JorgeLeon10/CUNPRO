@@ -1,14 +1,16 @@
-import type { ReactNode } from 'react';
+import type { ReactNode } from "react";
 
 export default function Card({
-  className = '',
+  className = "",
   children,
 }: {
   className?: string;
   children: ReactNode;
 }) {
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg ${className}`}>
+    <div
+      className={`rounded-2xl border border-white/10 bg-white/5 backdrop-blur-lg ${className}`}
+    >
       {children}
     </div>
   );

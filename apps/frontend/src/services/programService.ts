@@ -5,7 +5,9 @@ export interface Program {
   name: string;
 }
 
-export const getProgramsBySchool = async (schoolId: string): Promise<Program[]> => {
+export const getProgramsBySchool = async (
+  schoolId: string,
+): Promise<Program[]> => {
   const response = await api.get<Program[]>(`/schools/${schoolId}/programs`);
   return response.data;
 };

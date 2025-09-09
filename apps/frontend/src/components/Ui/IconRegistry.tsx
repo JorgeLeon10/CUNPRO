@@ -1,5 +1,5 @@
 // src/components/IconRegistry.tsx
-import React from 'react';
+import React from "react";
 import {
   FaTruck,
   FaShoppingCart,
@@ -20,9 +20,9 @@ import {
   FaCss3Alt,
   FaPython,
   FaNodeJs,
-  FaQuestion,   
-} from 'react-icons/fa';
-import { MdPrecisionManufacturing } from 'react-icons/md';
+  FaQuestion,
+} from "react-icons/fa";
+import { MdPrecisionManufacturing } from "react-icons/md";
 
 const ICONS = {
   FaTruck,
@@ -45,7 +45,7 @@ const ICONS = {
   FaCss3Alt,
   FaPython,
   FaNodeJs,
-  FaQuestion,     
+  FaQuestion,
 } as const;
 
 // Exporta el tipo de nombre válido:

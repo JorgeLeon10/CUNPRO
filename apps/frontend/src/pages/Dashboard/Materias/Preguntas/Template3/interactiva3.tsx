@@ -37,7 +37,7 @@ export default function InteractivaV3({
   }, [textoPrincipal]);
 
   const [droppedItems, setDroppedItems] = useState<(PalabraClave | null)[]>(
-    () => Array(numSlots).fill(null)
+    () => Array(numSlots).fill(null),
   );
 
   // Rive para la barra de tiempo superior
@@ -65,7 +65,7 @@ export default function InteractivaV3({
 
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((item) => item?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
 
   // --- Lógica de Arrastrar y Soltar (sin cambios) ---
@@ -84,7 +84,7 @@ export default function InteractivaV3({
     e.preventDefault();
     try {
       const item = JSON.parse(
-        e.dataTransfer.getData("application/json")
+        e.dataTransfer.getData("application/json"),
       ) as PalabraClave;
       const newDroppedItems = [...droppedItems];
 
@@ -105,7 +105,7 @@ export default function InteractivaV3({
 
   const handleRemove = (id: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === id ? null : item))
+      prev.map((item) => (item?.id === id ? null : item)),
     );
   };
 

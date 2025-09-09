@@ -185,7 +185,7 @@ const RadarPerformanceChart = ({
               key={i}
               points={getPolygonPoints(
                 performanceData.length,
-                (radius * (4 - i)) / 4
+                (radius * (4 - i)) / 4,
               )}
               fill="none"
               stroke="rgba(255,255,255,0.12)"
@@ -229,7 +229,7 @@ const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
       courses
         .map((c) => ({ subject: c.name, score: c.averageGrade * 20 }))
         .sort((a, b) => b.score - a.score),
-    [courses]
+    [courses],
   );
   return (
     <Card className="p-6 h-full">
@@ -365,7 +365,7 @@ const ResponsiveCoursesTable = ({ allCourses }: CoursesTableProps) => {
                       <div className="w-28 bg-white/10 rounded-full h-1.5 overflow-hidden">
                         <div
                           className={`${barColor(
-                            c.progressValue
+                            c.progressValue,
                           )} h-1.5 rounded-full`}
                           style={{ width: `${c.progressValue}%` }}
                         />
@@ -481,7 +481,7 @@ const ProgressAcademic = () => {
 
   const initials = useMemo(
     () => getInitials(data?.student.name, data?.student.lastName),
-    [data]
+    [data],
   );
 
   useEffect(() => {
@@ -517,7 +517,7 @@ const ProgressAcademic = () => {
                 </motion.button>
                 <img
                   src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                    student.fullName
+                    student.fullName,
                   )}`}
                   alt="Perfil"
                   className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"

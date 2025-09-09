@@ -123,7 +123,7 @@ export default function CasoEstudioV2({
     rive,
     RIVE_STATE_MACHINE,
     RIVE_PROGRESS_INPUT,
-    100
+    100,
   );
 
   const DURATION_SECONDS = 60;
@@ -136,7 +136,7 @@ export default function CasoEstudioV2({
       const elapsedTime = (Date.now() - startTime) / 1000;
       const percentageLeft = Math.max(
         0,
-        100 - (elapsedTime / DURATION_SECONDS) * 100
+        100 - (elapsedTime / DURATION_SECONDS) * 100,
       );
       (progressInput as any).value = percentageLeft;
       if (percentageLeft > 0) rafId = requestAnimationFrame(updateProgress);

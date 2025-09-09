@@ -1,17 +1,20 @@
 // src/pages/Admin/Paginas/StudentSearchAdmin.tsx
 // Importa hooks de React: `useState` para el estado de la búsqueda y `useMemo` para optimizar el filtrado.
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from "react";
 // Importa `useNavigate` para redirigir a la página de detalles del estudiante.
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from "react-router-dom";
 // Importa íconos de búsqueda y reporte.
-import { FiSearch, FiFileText } from 'react-icons/fi';
-import { IoArrowBack } from 'react-icons/io5';
+import { FiSearch, FiFileText } from "react-icons/fi";
+import { IoArrowBack } from "react-icons/io5";
 
 // Importa los datos de prueba de estudiantes y administradores.
-import { estudiantes as todosLosEstudiantes, admins } from '../../../types/mockData';
+import {
+  estudiantes as todosLosEstudiantes,
+  admins,
+} from "../../../types/mockData";
 // Importa los tipos de datos y las etiquetas de los programas.
-import type { Estudiante, ProgramCode } from '../../../types/academico';
-import { PROGRAM_LABEL } from '../../../types/academico';
+import type { Estudiante, ProgramCode } from "../../../types/academico";
+import { PROGRAM_LABEL } from "../../../types/academico";
 
 // Componente para mostrar la etiqueta del programa.
 const ProgramBadge: React.FC<{ code?: ProgramCode }> = ({ code }) => {
@@ -26,7 +29,7 @@ const ProgramBadge: React.FC<{ code?: ProgramCode }> = ({ code }) => {
 
 // Función utilitaria para formatear una fecha ISO a una cadena legible.
 const formatDate = (iso?: string) => {
-  if (!iso) return '—';
+  if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
   } catch {
@@ -38,13 +41,13 @@ const formatDate = (iso?: string) => {
 const StudentSearchAdmin: React.FC = () => {
   const navigate = useNavigate();
   // Estado para guardar el texto que el usuario ingresa en la barra de búsqueda.
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Crea un mapa de administradores para una búsqueda rápida por ID.
   // Se memoriza con `useMemo` para que solo se cree una vez.
   const adminById = useMemo(() => {
     const map = new Map<string, { name: string; email: string }>();
-    admins.forEach(a => map.set(a.id, { name: a.name, email: a.email }));
+    admins.forEach((a) => map.set(a.id, { name: a.name, email: a.email }));
     return map;
   }, []); // Dependencia vacía: se ejecuta solo en el montaje inicial.
 
@@ -57,7 +60,9 @@ const StudentSearchAdmin: React.FC = () => {
 
     return lista.filter((est) => {
       // Busca el creador del estudiante usando el mapa optimizado.
-      const creador = est.createdByUserId ? adminById.get(est.createdByUserId) : undefined;
+      const creador = est.createdByUserId
+        ? adminById.get(est.createdByUserId)
+        : undefined;
       // Define la lógica de coincidencia, buscando en múltiples campos.
       const hayCoincidencia =
         est.nombre.toLowerCase().includes(q) ||
@@ -78,11 +83,16 @@ const StudentSearchAdmin: React.FC = () => {
       <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">
         <header className="mb-8">
           {/* Botón para volver a la página anterior. */}
-          <button onClick={() => navigate(-1)} className="group mb-4 flex items-center gap-2 text-slate-400 hover:text-cyan-400">
+          <button
+            onClick={() => navigate(-1)}
+            className="group mb-4 flex items-center gap-2 text-slate-400 hover:text-cyan-400"
+          >
             <IoArrowBack />
             <span>Volver</span>
           </button>
-          <h1 className="text-3xl font-bold">Búsqueda de Estudiantes y Reportes</h1>
+          <h1 className="text-3xl font-bold">
+            Búsqueda de Estudiantes y Reportes
+          </h1>
           <p className="mt-1 text-slate-400">
             Encuentra a un estudiante para ver su proceso de homologación.
           </p>
@@ -116,18 +126,25 @@ const StudentSearchAdmin: React.FC = () => {
             <tbody className="divide-y divide-slate-800">
               {/* Mapea y renderiza los estudiantes filtrados */}
               {estudiantesFiltrados.map((est) => {
-                const creator = est.createdByUserId ? adminById.get(est.createdByUserId) : undefined;
+                const creator = est.createdByUserId
+                  ? adminById.get(est.createdByUserId)
+                  : undefined;
                 return (
-                  <tr key={est.id} className="transition-colors hover:bg-slate-800/50">
+                  <tr
+                    key={est.id}
+                    className="transition-colors hover:bg-slate-800/50"
+                  >
                     <td className="p-4 font-medium text-white">
                       {est.nombre} {est.apellido}
                     </td>
                     <td className="p-4 text-slate-300">{est.email}</td>
                     <td className="p-4">
-                      <ProgramBadge code={est.programCode as ProgramCode | undefined} />
+                      <ProgramBadge
+                        code={est.programCode as ProgramCode | undefined}
+                      />
                     </td>
                     <td className="p-4 text-slate-300">
-                      {creator ? `${creator.name} • ${creator.email}` : '—'}
+                      {creator ? `${creator.name} • ${creator.email}` : "—"}
                     </td>
                     <td className="p-4 text-slate-300">
                       {formatDate(est.createdAt)}

@@ -446,7 +446,7 @@ export const MATERIAS: Record<string, MateriaConfig> = {
  * Esta función busca una materia por su ID en nuestro catálogo.
  */
 export const getMateriaConfig = (
-  materiaId: string
+  materiaId: string,
 ): MateriaConfig | undefined => {
   return MATERIAS[materiaId];
 };

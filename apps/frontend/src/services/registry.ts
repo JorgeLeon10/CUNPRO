@@ -1,31 +1,30 @@
 // src/pages/services/registry.ts
-import React from 'react';
+import React from "react";
 
 // Plantilla 1
-import Interactiva from '@/pages/Dashboard/Materias/Preguntas/Template1/interactiva';
-import Opcionmultiple from '@/pages/Dashboard/Materias/Preguntas/Template1/Opcionmultiple';
-import CasoEstudio from '@/pages/Dashboard/Materias/Preguntas/Template1/CasoEstudio';
-
+import Interactiva from "@/pages/Dashboard/Materias/Preguntas/Template1/interactiva";
+import Opcionmultiple from "@/pages/Dashboard/Materias/Preguntas/Template1/Opcionmultiple";
+import CasoEstudio from "@/pages/Dashboard/Materias/Preguntas/Template1/CasoEstudio";
 
 // Plantilla 2
-import Interactiva2 from '@/pages/Dashboard/Materias/Preguntas/Template2/interactiva2';
-import Opcionmultiple2 from '@/pages/Dashboard/Materias/Preguntas/Template2/Opcionmultiple2';
-import CasoEstudioV2 from '@/pages/Dashboard/Materias/Preguntas/Template2/CasoEstudio2';
+import Interactiva2 from "@/pages/Dashboard/Materias/Preguntas/Template2/interactiva2";
+import Opcionmultiple2 from "@/pages/Dashboard/Materias/Preguntas/Template2/Opcionmultiple2";
+import CasoEstudioV2 from "@/pages/Dashboard/Materias/Preguntas/Template2/CasoEstudio2";
 
-import Interactiva3 from '@/pages/Dashboard/Materias/Preguntas/Template3/interactiva3';
-import Opcionmultiple3 from '@/pages/Dashboard/Materias/Preguntas/Template3/Opcionmultiple3';
-import CasoEstudioV3 from '@/pages/Dashboard/Materias/Preguntas/Template3/CasoEstudio3';
+import Interactiva3 from "@/pages/Dashboard/Materias/Preguntas/Template3/interactiva3";
+import Opcionmultiple3 from "@/pages/Dashboard/Materias/Preguntas/Template3/Opcionmultiple3";
+import CasoEstudioV3 from "@/pages/Dashboard/Materias/Preguntas/Template3/CasoEstudio3";
 
 export type TipoPlantilla =
-  | 'interactiva'
-  | 'multiple'
-  | 'caso'
-  | 'interactiva_v2'
-  | 'multiple_v2'
-  | 'caso_v2'
-  | 'interactiva_v3'
-  | 'multiple_v3'
-  | 'caso_v3';
+  | "interactiva"
+  | "multiple"
+  | "caso"
+  | "interactiva_v2"
+  | "multiple_v2"
+  | "caso_v2"
+  | "interactiva_v3"
+  | "multiple_v3"
+  | "caso_v3";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const PLANTILLAS: Record<TipoPlantilla, React.ComponentType<any>> = {

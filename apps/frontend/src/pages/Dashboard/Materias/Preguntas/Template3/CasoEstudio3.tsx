@@ -1,10 +1,10 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla3/CasoEstudioV3.tsx
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion, } from 'framer-motion';
-import { useRive, Layout, Fit, Alignment } from '@rive-app/react-canvas';
-import barraTiempoRiv from '@/assets/Rive/barradetiempo.riv';
-import IconRegistry from '@/components/Ui/IconRegistry';
-import Alejito from '@/assets/Rive/RiveTransversal/05_alejito_animation_casoestudio.riv';
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+import IconRegistry from "@/components/Ui/IconRegistry";
+import Alejito from "@/assets/Rive/RiveTransversal/05_alejito_animation_casoestudio.riv";
 
 type Props = {
   enunciado: string;
@@ -16,9 +16,7 @@ type Props = {
   onValidityChange: (ok: boolean) => void;
 };
 
-
-const RIVE_STATE_MACHINE = 'State Machine 1';
-
+const RIVE_STATE_MACHINE = "State Machine 1";
 
 export default function CasoEstudioV3({
   contexto,
@@ -39,34 +37,28 @@ export default function CasoEstudioV3({
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
   const RiveCharacterAnimation = () => {
-
     const { RiveComponent } = useRive({
-    src: Alejito,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+      src: Alejito,
+      stateMachines: RIVE_STATE_MACHINE,
+      autoplay: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
     });
-  return <RiveComponent className="w-full h-full" />;
-};
-
-  
+    return <RiveComponent className="w-full h-full" />;
+  };
 
   useEffect(() => {
     onChange(seleccion);
     onValidityChange(!!seleccion);
   }, [seleccion, onChange, onValidityChange]);
-  
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
       {/* 1. Header: Enunciado y Barra de Rive */}
-      <motion.h1 
+      <motion.h1
         className="text-2xl md:text-3xl font-bold text-center mb-0 text-balance"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-      >
-    
-      </motion.h1>
+      ></motion.h1>
       <div className="w-full max-w-2xl mx-auto h-16 mb-6 ">
         <RiveComponent />
       </div>
@@ -74,9 +66,9 @@ export default function CasoEstudioV3({
       {/* 2. Contenido Principal: Layout asimétrico */}
       <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start ">
         {/* Columna Izquierda: Personaje en su contenedor */}
-        
-        <div  className="w-full h-full border rounded-xl border-cyan-400">
-            <RiveCharacterAnimation />
+
+        <div className="w-full h-full border rounded-xl border-cyan-400">
+          <RiveCharacterAnimation />
         </div>
 
         {/* Columna Derecha: Contenido de la Pregunta */}
@@ -123,14 +115,14 @@ export default function CasoEstudioV3({
                   onClick={() => setSeleccion(op)}
                   className={`relative rounded-lg p-8 text-left font-semibold border-2 transition-all duration-300 w-full text-sm ${
                     isSelected
-                      ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30'
-                      : 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                      ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
+                      : "bg-white/5 border-white/10 text-white hover:bg-white/10"
                   }`}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.2, delay: 0.1 + i * 0.1 }}
                   whileHover={{ scale: isSelected ? 1 : 1.03 }}
-                  whileTap={{ scale: 0.90 }}
+                  whileTap={{ scale: 0.9 }}
                 >
                   <span className="text-pretty">{op}</span>
                 </motion.button>
@@ -158,8 +150,13 @@ export default function CasoEstudioV3({
               exit={{ opacity: 0, scale: 0.92 }}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-lg md:text-xl font-bold">Contexto ampliado</h3>
-                <button onClick={() => setMostrarMas(false)} className="text-white/60 hover:text-white">
+                <h3 className="text-lg md:text-xl font-bold">
+                  Contexto ampliado
+                </h3>
+                <button
+                  onClick={() => setMostrarMas(false)}
+                  className="text-white/60 hover:text-white"
+                >
                   <IconRegistry name="FaTimes" className="text-2xl" />
                 </button>
               </div>

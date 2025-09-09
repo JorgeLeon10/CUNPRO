@@ -9,14 +9,20 @@ import React, {
 import { motion, AnimatePresence } from "framer-motion";
 
 type Props = {
-  onTerminar?: () => void;     // (no lo usamos aquí; el contenedor termina por tiempo)
-  onLoseLife?: () => void;     // 👈 nuevo: para descontar vidas en el contenedor
+  onTerminar?: () => void; // (no lo usamos aquí; el contenedor termina por tiempo)
+  onLoseLife?: () => void; // 👈 nuevo: para descontar vidas en el contenedor
 };
 
 type Size = { w: number; h: number };
 type Block = { x: number; width: number; y: number; fixed: boolean };
 type ActiveBlock = { x: number; width: number; y: number; dir: 1 | -1 };
-type Fragment = { id: number; x: number; width: number; y: number; side: "left" | "right" };
+type Fragment = {
+  id: number;
+  x: number;
+  width: number;
+  y: number;
+  side: "left" | "right";
+};
 
 const LS_BEST_KEY = "towerstack_best";
 
@@ -88,7 +94,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
 
       <div
@@ -131,7 +140,7 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
 };
 
 /* ---------------------------------- Juego ---------------------------------- */
-const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
+const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<Size>({ w: 800, h: 450 });
   useEffect(() => {
@@ -158,17 +167,26 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
     };
   }, [size]);
 
-  const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
+  const [gameState, setGameState] = useState<"ready" | "running" | "dead">(
+    "ready",
+  );
   const [stack, setStack] = useState<Block[]>([]);
   const stackRef = useRef<Block[]>([]);
-  useEffect(() => { stackRef.current = stack; }, [stack]);
+  useEffect(() => {
+    stackRef.current = stack;
+  }, [stack]);
 
   const isDroppingRef = useRef(false);
   const [active, setActive] = useState<ActiveBlock | null>(null);
   const activeRef = useRef<ActiveBlock | null>(null);
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
-  const [perfectFlash, setPerfectFlash] = useState<{ x: number; y: number } | null>(null);
+  const [best, setBest] = useState<number>(() =>
+    Number(localStorage.getItem(LS_BEST_KEY) || 0),
+  );
+  const [perfectFlash, setPerfectFlash] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
   const [fragments, setFragments] = useState<Fragment[]>([]);
   const fragIdRef = useRef(1);
 
@@ -186,7 +204,12 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
     const baseW = Math.round(size.w * 0.6);
     const baseX = Math.round((size.w - baseW) / 2);
     const base: Block = { x: baseX, width: baseW, y: 0, fixed: true };
-    const first: ActiveBlock = { x: 0, width: baseW, y: cfg.blockHeight, dir: 1 };
+    const first: ActiveBlock = {
+      x: 0,
+      width: baseW,
+      y: cfg.blockHeight,
+      dir: 1,
+    };
     setStack([base]);
     setActive(first);
     activeRef.current = first;
@@ -212,7 +235,7 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
       setBest(nb);
       localStorage.setItem(LS_BEST_KEY, String(nb));
     }
-    onLoseLife?.();  // 👈 notifica al contenedor para restar vida
+    onLoseLife?.(); // 👈 notifica al contenedor para restar vida
   };
 
   // Soltar bloque
@@ -237,13 +260,13 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
 
     const prevL = prev.x;
     const prevR = prev.x + prev.width;
-    const curL  = cur.x;
-    const curR  = cur.x + cur.width;
+    const curL = cur.x;
+    const curR = cur.x + cur.width;
 
     let overlapL = Math.max(prevL, curL);
     let overlapR = Math.min(prevR, curR);
 
-    const prevWidth  = prev.width;
+    const prevWidth = prev.width;
     const perfectTol = Math.max(3, Math.round(Math.min(10, prevWidth * 0.12)));
     const perfect =
       Math.abs(prevL - curL) <= perfectTol &&
@@ -254,7 +277,7 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
       overlapR = prevR;
     }
 
-    const overlapW = Math.max(0, Math.floor((overlapR - overlapL) + 0.0001));
+    const overlapW = Math.max(0, Math.floor(overlapR - overlapL + 0.0001));
 
     // 👇 derrota: sin solape o solape demasiado pequeño (y no es perfect)
     if (!perfect && (overlapW <= 0 || overlapW < cfg.minWidth)) {
@@ -269,25 +292,44 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
       if (curL < overlapL) {
         const cutW = Math.min(overlapL - curL, cur.width);
         if (cutW > 0) {
-          frags.push({ id: fragIdRef.current++, x: curL, width: cutW, y: cur.y, side: "left" });
+          frags.push({
+            id: fragIdRef.current++,
+            x: curL,
+            width: cutW,
+            y: cur.y,
+            side: "left",
+          });
         }
       }
       if (curR > overlapR) {
         const cutW = Math.min(curR - overlapR, cur.width);
         if (cutW > 0) {
-          frags.push({ id: fragIdRef.current++, x: overlapR, width: cutW, y: cur.y, side: "right" });
+          frags.push({
+            id: fragIdRef.current++,
+            x: overlapR,
+            width: cutW,
+            y: cur.y,
+            side: "right",
+          });
         }
       }
       if (frags.length) {
         setFragments((old) => [...old, ...frags]);
         setTimeout(() => {
-          setFragments((old) => old.filter((f) => !frags.some((nf) => nf.id === f.id)));
+          setFragments((old) =>
+            old.filter((f) => !frags.some((nf) => nf.id === f.id)),
+          );
         }, 600);
       }
     }
 
     const fixedWidth = perfect ? prevWidth : overlapW;
-    const fixed: Block = { x: overlapL, width: fixedWidth, y: cur.y, fixed: true };
+    const fixed: Block = {
+      x: overlapL,
+      width: fixedWidth,
+      y: cur.y,
+      fixed: true,
+    };
     setStack((s) => [...s, fixed]);
     stackRef.current = [...stackNow, fixed];
 
@@ -304,13 +346,20 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
     let startX = nextDir === 1 ? 0 : Math.max(0, size.w - nextWidth);
     if (perfect) startX = Math.max(0, Math.min(size.w - nextWidth, overlapL));
 
-    const next: ActiveBlock = { x: startX, width: nextWidth, y: nextY, dir: nextDir };
+    const next: ActiveBlock = {
+      x: startX,
+      width: nextWidth,
+      y: nextY,
+      dir: nextDir,
+    };
     activeRef.current = next;
     setActive(next);
 
     setScore((s) => s + 1);
 
-    requestAnimationFrame(() => { isDroppingRef.current = false; });
+    requestAnimationFrame(() => {
+      isDroppingRef.current = false;
+    });
   };
 
   // Controles
@@ -352,8 +401,14 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
 
           x += dir * v * dt;
 
-          if (x <= 0) { x = 0; dir = 1; }
-          if (x + w >= size.w) { x = size.w - w; dir = -1; }
+          if (x <= 0) {
+            x = 0;
+            dir = 1;
+          }
+          if (x + w >= size.w) {
+            x = size.w - w;
+            dir = -1;
+          }
 
           const next: ActiveBlock = { x, width: w, y, dir };
           activeRef.current = next;
@@ -384,7 +439,10 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
       ref={wrapRef}
       className="w-full select-none"
       onMouseDown={onPointerDown}
-      onTouchStart={(e) => { e.preventDefault(); onPointerDown(); }}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        onPointerDown();
+      }}
     >
       <div
         className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#040b1e] via-[#0a1b3d] to-[#050b1e] shadow-[0_0_60px_rgba(0,255,255,.1)]"
@@ -396,10 +454,14 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
 
         {/* HUD */}
         <div className="absolute top-4 left-4 z-20 text-white/90 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Puntaje: <span className="font-bold text-cyan-300 text-lg">{score}</span>
+          Puntaje:{" "}
+          <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-20 text-white/70 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
+          Mejor:{" "}
+          <span className="font-semibold text-amber-300 text-lg">
+            {Math.max(best, score)}
+          </span>
         </div>
 
         {/* Torre */}
@@ -408,16 +470,36 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
             <div
               key={`fixed-${i}`}
               className="absolute rounded-lg border-2 border-cyan-400/40 bg-gradient-to-b from-cyan-900/50 to-indigo-900/60 shadow-lg"
-              style={{ left: b.x, bottom: b.y, width: b.width, height: cfg.blockHeight - 2 }}
+              style={{
+                left: b.x,
+                bottom: b.y,
+                width: b.width,
+                height: cfg.blockHeight - 2,
+              }}
             />
           ))}
 
           {active && (
             <motion.div
               className="absolute rounded-lg border-2 border-cyan-400 bg-gradient-to-b from-cyan-400/60 to-indigo-400/70 shadow-2xl"
-              style={{ left: active.x, bottom: active.y, width: active.width, height: cfg.blockHeight - 2 }}
-              animate={{ boxShadow: ["0 0 8px rgba(0,255,255,.4)", "0 0 18px rgba(0,255,255,.6)", "0 0 8px rgba(0,255,255,.4)"] }}
-              transition={{ duration: 1.2, repeat: Infinity, ease: "easeInOut" }}
+              style={{
+                left: active.x,
+                bottom: active.y,
+                width: active.width,
+                height: cfg.blockHeight - 2,
+              }}
+              animate={{
+                boxShadow: [
+                  "0 0 8px rgba(0,255,255,.4)",
+                  "0 0 18px rgba(0,255,255,.6)",
+                  "0 0 8px rgba(0,255,255,.4)",
+                ],
+              }}
+              transition={{
+                duration: 1.2,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
             />
           )}
 
@@ -427,9 +509,19 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
               <motion.div
                 key={f.id}
                 className="absolute rounded-lg border-2 border-rose-400/60 bg-gradient-to-b from-rose-500/70 to-rose-700/70 shadow-xl"
-                style={{ left: f.x, bottom: f.y, width: f.width, height: cfg.blockHeight - 2 }}
+                style={{
+                  left: f.x,
+                  bottom: f.y,
+                  width: f.width,
+                  height: cfg.blockHeight - 2,
+                }}
                 initial={{ opacity: 1, y: 0, rotate: 0, filter: "blur(0px)" }}
-                animate={{ opacity: 0, y: -60, rotate: f.side === "left" ? -10 : 10, filter: "blur(1px)" }}
+                animate={{
+                  opacity: 0,
+                  y: -60,
+                  rotate: f.side === "left" ? -10 : 10,
+                  filter: "blur(1px)",
+                }}
                 transition={{ duration: 0.55, ease: "easeIn" }}
                 exit={{ opacity: 0 }}
               />
@@ -441,7 +533,10 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
             {perfectFlash && (
               <motion.div
                 className="absolute z-20 text-cyan-300 font-extrabold"
-                style={{ left: perfectFlash.x - 30, bottom: perfectFlash.y + cfg.blockHeight + 8 }}
+                style={{
+                  left: perfectFlash.x - 30,
+                  bottom: perfectFlash.y + cfg.blockHeight + 8,
+                }}
                 initial={{ opacity: 0, y: 6, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
@@ -467,8 +562,12 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
             >
               {gameState === "ready" ? (
                 <div className="text-center">
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">Toca para soltar</h2>
-                  <p className="text-white/80 text-sm">Click/Touch/Space/Enter para apilar</p>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
+                    Toca para soltar
+                  </h2>
+                  <p className="text-white/80 text-sm">
+                    Click/Touch/Space/Enter para apilar
+                  </p>
                 </div>
               ) : (
                 <motion.div
@@ -476,10 +575,16 @@ const TowerStack: React.FC<Props> = ({  onLoseLife }) => {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">
+                    Game Over
+                  </h2>
                   <div className="text-white/80 mb-6 text-lg">
-                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> ·
-                    Mejor: <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
+                    Puntaje:{" "}
+                    <span className="text-cyan-300 font-bold">{score}</span> ·
+                    Mejor:{" "}
+                    <span className="text-amber-300 font-bold">
+                      {Math.max(best, score)}
+                    </span>
                   </div>
                   <div className="flex gap-4 justify-center">
                     <button

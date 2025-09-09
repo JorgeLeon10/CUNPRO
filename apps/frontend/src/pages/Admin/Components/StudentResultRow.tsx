@@ -1,9 +1,13 @@
 // src/pages/Admin/components/StudentResultRow.tsx
 // Importa React para la creación de componentes.
-import React from 'react';
+import React from "react";
 // Importa tipos de datos y constantes del sistema.
-import type { Estudiante, Resultado, ProgramCode } from '../../../types/academico';
-import { PROGRAM_LABEL } from '../../../types/academico';
+import type {
+  Estudiante,
+  Resultado,
+  ProgramCode,
+} from "../../../types/academico";
+import { PROGRAM_LABEL } from "../../../types/academico";
 
 // Define las propiedades (props) que el componente recibirá.
 type Props = {
@@ -16,14 +20,18 @@ export const StudentResultRow = ({ estudiante, resultado }: Props) => {
   // Extrae la nota del resultado o asigna `null` si no existe.
   const nota = resultado?.nota ?? null;
   // Determina el estado del estudiante basado en la nota.
-  const estado = nota === null ? 'Pendiente' : (nota >= 70 ? 'Aprobado' : 'Reprobado');
+  const estado =
+    nota === null ? "Pendiente" : nota >= 70 ? "Aprobado" : "Reprobado";
 
   // Función para obtener la clase CSS del color de la nota.
   const getStatusColor = () => {
     switch (estado) {
-      case 'Aprobado': return 'text-green-400';
-      case 'Reprobado': return 'text-red-400';
-      default: return 'text-slate-500';
+      case "Aprobado":
+        return "text-green-400";
+      case "Reprobado":
+        return "text-red-400";
+      default:
+        return "text-slate-500";
     }
   };
 
@@ -40,13 +48,13 @@ export const StudentResultRow = ({ estudiante, resultado }: Props) => {
 
       {/* Celda del nivel del programa. Usa una constante para obtener la etiqueta. */}
       <td className="p-4 text-slate-300">
-        {PROGRAM_LABEL[estudiante.programCode as ProgramCode] ?? 'N/A'}
+        {PROGRAM_LABEL[estudiante.programCode as ProgramCode] ?? "N/A"}
       </td>
 
       {/* Celda de la nota. Muestra 'N/A' si la nota es null. */}
       <td className="p-4">
         <span className={`font-bold ${getStatusColor()}`}>
-          {nota !== null ? `${nota}%` : 'N/A'}
+          {nota !== null ? `${nota}%` : "N/A"}
         </span>
       </td>
 
@@ -54,11 +62,11 @@ export const StudentResultRow = ({ estudiante, resultado }: Props) => {
       <td className="p-4">
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${
-            estado === 'Aprobado'
-              ? 'bg-green-400/10 text-green-400'
-              : estado === 'Reprobado'
-              ? 'bg-red-400/10 text-red-400'
-              : 'bg-slate-400/10 text-slate-400'
+            estado === "Aprobado"
+              ? "bg-green-400/10 text-green-400"
+              : estado === "Reprobado"
+                ? "bg-red-400/10 text-red-400"
+                : "bg-slate-400/10 text-slate-400"
           }`}
         >
           {estado}

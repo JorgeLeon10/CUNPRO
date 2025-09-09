@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import Personaje from "@/assets/images/PersonajePose2.svg"; 
+import Personaje from "@/assets/images/PersonajePose2.svg";
 
-type Props = { 
-  onTerminar?: () => void;   // legacy (adapter)
-  onLoseLife?: () => void;   // descuenta vida en el contenedor
+type Props = {
+  onTerminar?: () => void; // legacy (adapter)
+  onLoseLife?: () => void; // descuenta vida en el contenedor
 };
 type Size = { w: number; h: number };
 
@@ -78,7 +78,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
 
       <div
@@ -145,18 +148,29 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
       gravity: 1800,
       liftAcc: 2400,
       baseSpeed: 240,
-      baseGap: Math.max(160, Math.min(260, Math.round(size.h * 0.40))),
+      baseGap: Math.max(160, Math.min(260, Math.round(size.h * 0.4))),
       minGap: Math.max(100, Math.round(size.h * 0.22)),
       margin: Math.round(size.h * 0.12),
       birdRadius: Math.max(18, Math.min(24, Math.round(size.h * 0.05))),
       hTol: 1.5,
-      idxAt: (x: number) => Math.max(0, Math.min(Math.floor(x / Math.max(1, Math.round(size.w * 0.02))), 9999)),
+      idxAt: (x: number) =>
+        Math.max(
+          0,
+          Math.min(
+            Math.floor(x / Math.max(1, Math.round(size.w * 0.02))),
+            9999,
+          ),
+        ),
     };
   }, [size]);
 
-  const [gameState, setGameState] = useState<"ready" | "running" | "dead">("ready");
+  const [gameState, setGameState] = useState<"ready" | "running" | "dead">(
+    "ready",
+  );
   const [score, setScore] = useState(0);
-  const [best, setBest] = useState<number>(() => Number(localStorage.getItem(LS_BEST_KEY) || 0));
+  const [best, setBest] = useState<number>(() =>
+    Number(localStorage.getItem(LS_BEST_KEY) || 0),
+  );
   const [birdY, setBirdY] = useState(size.h / 2);
   const birdYRef = useRef(size.h / 2);
   const birdVel = useRef(0);
@@ -175,7 +189,9 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
     phaseRef.current = Math.random() * Math.PI * 2;
     const gap0 = cfg.baseGap;
     for (let i = 0; i < N; i++) {
-      centersRef.current.push(genNextCenter(centersRef.current[i - 1] ?? size.h / 2, gap0));
+      centersRef.current.push(
+        genNextCenter(centersRef.current[i - 1] ?? size.h / 2, gap0),
+      );
     }
     scrollXRef.current = 0;
     distanceRef.current = 0;
@@ -217,13 +233,31 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
       inputActive.current = false;
     };
 
-    const onMouseDown = (e: MouseEvent) => { e.preventDefault(); pressStart(); };
-    const onMouseUp = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
-    const onMouseLeave = (e: MouseEvent) => { e.preventDefault(); pressEnd(); };
+    const onMouseDown = (e: MouseEvent) => {
+      e.preventDefault();
+      pressStart();
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      e.preventDefault();
+      pressEnd();
+    };
+    const onMouseLeave = (e: MouseEvent) => {
+      e.preventDefault();
+      pressEnd();
+    };
 
-    const onTouchStart = (e: TouchEvent) => { e.preventDefault(); pressStart(); };
-    const onTouchEnd = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
-    const onTouchCancel = (e: TouchEvent) => { e.preventDefault(); pressEnd(); };
+    const onTouchStart = (e: TouchEvent) => {
+      e.preventDefault();
+      pressStart();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      e.preventDefault();
+      pressEnd();
+    };
+    const onTouchCancel = (e: TouchEvent) => {
+      e.preventDefault();
+      pressEnd();
+    };
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === "Space" || e.code === "ArrowUp") {
@@ -305,8 +339,16 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
 
         let y = birdYRef.current + birdVel.current * dt;
 
-        if (y - r <= 0) { y = r; birdVel.current = 0; }
-        if (y + r >= size.h) { y = size.h - r; setBirdY(y); birdYRef.current = y; kill(); }
+        if (y - r <= 0) {
+          y = r;
+          birdVel.current = 0;
+        }
+        if (y + r >= size.h) {
+          y = size.h - r;
+          setBirdY(y);
+          birdYRef.current = y;
+          kill();
+        }
         birdYRef.current = y;
         setBirdY(y);
 
@@ -319,7 +361,8 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
         while (scrollXRef.current >= cfg.slice) {
           scrollXRef.current -= cfg.slice;
           const gap = gapForScore(score);
-          const lastCenter = centersRef.current[centersRef.current.length - 1] ?? size.h / 2;
+          const lastCenter =
+            centersRef.current[centersRef.current.length - 1] ?? size.h / 2;
           centersRef.current.shift();
           centersRef.current.push(genNextCenter(lastCenter, gap));
         }
@@ -327,7 +370,10 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
         const birdX = size.w * 0.22;
         const columnIndex = Math.max(
           0,
-          Math.min(centersRef.current.length - 1, Math.floor((birdX + scrollXRef.current) / cfg.slice))
+          Math.min(
+            centersRef.current.length - 1,
+            Math.floor((birdX + scrollXRef.current) / cfg.slice),
+          ),
         );
         const center = centersRef.current[columnIndex] ?? size.h / 2;
         const gapNow = gapForScore(score);
@@ -370,10 +416,14 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
 
         {/* HUD */}
         <div className="absolute top-4 left-4 z-20 text-white/90 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Puntaje: <span className="font-bold text-cyan-300 text-lg">{score}</span>
+          Puntaje:{" "}
+          <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-20 text-white/70 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
+          Mejor:{" "}
+          <span className="font-semibold text-amber-300 text-lg">
+            {Math.max(best, score)}
+          </span>
         </div>
 
         {/* Paredes */}
@@ -411,7 +461,11 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
           animate={{ rotate: birdRotation }}
           transition={{ duration: 0.15, ease: "easeOut" }}
         >
-          <img src={Personaje} alt="Kun" className="w-full h-full drop-shadow-lg" />
+          <img
+            src={Personaje}
+            alt="Kun"
+            className="w-full h-full drop-shadow-lg"
+          />
         </motion.div>
 
         {/* Línea base */}
@@ -431,7 +485,9 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
                   <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
                     Mantén pulsado para volar
                   </h2>
-                  <p className="text-white/80 text-sm">Clic/Touch/Space/↑ (suelta para descender)</p>
+                  <p className="text-white/80 text-sm">
+                    Clic/Touch/Space/↑ (suelta para descender)
+                  </p>
                 </div>
               ) : (
                 <motion.div
@@ -439,10 +495,16 @@ const CaveFlyer: React.FC<Props> = ({ onLoseLife }) => {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">
+                    Game Over
+                  </h2>
                   <div className="text-white/80 mb-6 text-lg">
-                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> · Mejor:{" "}
-                    <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
+                    Puntaje:{" "}
+                    <span className="text-cyan-300 font-bold">{score}</span> ·
+                    Mejor:{" "}
+                    <span className="text-amber-300 font-bold">
+                      {Math.max(best, score)}
+                    </span>
                   </div>
                   {/* ✅ Solo Reintentar */}
                   <div className="flex gap-4 justify-center">

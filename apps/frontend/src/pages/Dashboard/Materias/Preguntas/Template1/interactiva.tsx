@@ -37,7 +37,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
 }) => {
   const slots = useMemo(() => opciones.length, [opciones.length]);
   const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(() =>
-    Array.from({ length: slots }, () => null)
+    Array.from({ length: slots }, () => null),
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
@@ -56,14 +56,14 @@ const Interactiva: React.FC<InteractivaProps> = ({
     rive,
     RIVE_STATE_MACHINE,
     RIVE_PROGRESS_INPUT,
-    0
+    0,
   );
 
   const isOpcion = (v: Opcion | null): v is Opcion => v !== null;
 
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((i) => i?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
 
   useEffect(() => {
@@ -84,7 +84,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
       e.dataTransfer.setData("item", itemId);
       setDraggedItemId(itemId);
     },
-    []
+    [],
   );
 
   const handleDragEnd = useCallback(() => {
@@ -115,12 +115,12 @@ const Interactiva: React.FC<InteractivaProps> = ({
       setDroppedItems(newDroppedItems);
       setDraggedItemId(null);
     },
-    [droppedItems, opciones]
+    [droppedItems, opciones],
   );
 
   const handleRemove = useCallback((itemIdToRemove: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === itemIdToRemove ? null : item))
+      prev.map((item) => (item?.id === itemIdToRemove ? null : item)),
     );
   }, []);
 

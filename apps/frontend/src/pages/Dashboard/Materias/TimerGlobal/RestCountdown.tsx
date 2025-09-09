@@ -3,7 +3,7 @@ import { useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerCo
 
 type Props = {
   onSkip?: () => void;
-  showSkip?: boolean;     // por defecto true 
+  showSkip?: boolean; // por defecto true
   hideWhenIdle?: boolean; // opcional: ocultar si no está corriendo
   className?: string;
 };

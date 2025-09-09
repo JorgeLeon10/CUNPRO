@@ -4,7 +4,13 @@
 // `useState` para el estado local (vidas, tiempo, juego activo).
 // `useCallback` para memorizar funciones (evita re-creaciones innecesarias).
 // `useRef` para referenciar valores que persisten a través de los renders (estado de finalización).
-import React, { useEffect, useMemo, useState, useCallback, useRef } from "react";
+import React, {
+  useEffect,
+  useMemo,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 // Importa el registro de minijuegos y su tipo (`TipoMinijuego`).
 import { MINIJUEGO_REGISTRY, type TipoMinijuego } from "./minijuego.registry";
 // Importa los íconos de corazón y reloj para el HUD.
@@ -84,7 +90,10 @@ const MinijuegoContenedor: React.FC<Props> = ({
   headerRight,
 }) => {
   // Memoriza la configuración del minijuego. Solo se recalcula si `minijuegoId` cambia.
-  const resolved = useMemo(() => resolveFromRegistry(minijuegoId), [minijuegoId]);
+  const resolved = useMemo(
+    () => resolveFromRegistry(minijuegoId),
+    [minijuegoId],
+  );
   // Asigna el componente a una variable para su uso posterior.
   const JuegoComponente = resolved.Comp;
 
@@ -109,7 +118,7 @@ const MinijuegoContenedor: React.FC<Props> = ({
       setJuegoActivo(false);
       onJuegoTerminado(won);
     },
-    [onJuegoTerminado] // La función solo se re-crea si `onJuegoTerminado` cambia.
+    [onJuegoTerminado], // La función solo se re-crea si `onJuegoTerminado` cambia.
   );
 
   // `useEffect` para reiniciar el estado del contenedor si el minijuego cambia.
@@ -166,9 +175,12 @@ const MinijuegoContenedor: React.FC<Props> = ({
 
   // Muestra un mensaje de error si el componente del minijuego no se encuentra.
   if (!JuegoComponente) {
-    return <div className="text-center text-red-300">Error: Minijuego no encontrado.</div>;
+    return (
+      <div className="text-center text-red-300">
+        Error: Minijuego no encontrado.
+      </div>
+    );
   }
-
 
   // Retorna el JSX para la interfaz del contenedor.
   return (
@@ -193,9 +205,14 @@ const MinijuegoContenedor: React.FC<Props> = ({
             {showGameTimer && (
               <>
                 <div className="h-4 w-px bg-white/15" />
-                <div className="flex items-center gap-2" title="Tiempo restante">
+                <div
+                  className="flex items-center gap-2"
+                  title="Tiempo restante"
+                >
                   <FiClock className="text-cyan-300" />
-                  <span className="font-mono text-white text-lg">{formatTime(tiempo)}</span>
+                  <span className="font-mono text-white text-lg">
+                    {formatTime(tiempo)}
+                  </span>
                 </div>
               </>
             )}
@@ -217,8 +234,12 @@ const MinijuegoContenedor: React.FC<Props> = ({
         ) : (
           // Mensaje de juego terminado si las condiciones se cumplen
           <div className="flex flex-col items-center justify-center h-[400px]">
-            <h2 className="text-4xl font-bold text-red-400">¡Juego Terminado!</h2>
-            <p className="mt-4 text-white/80">Vidas agotadas o tiempo finalizado.</p>
+            <h2 className="text-4xl font-bold text-red-400">
+              ¡Juego Terminado!
+            </h2>
+            <p className="mt-4 text-white/80">
+              Vidas agotadas o tiempo finalizado.
+            </p>
           </div>
         )}
       </div>

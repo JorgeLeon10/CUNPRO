@@ -20,7 +20,7 @@ const RIVE_STATE_MACHINE = "State Machine 1";
 
 const Tutorialpreg3: React.FC = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<number | null>(
-    null
+    null,
   );
   const [mostrarMas, setMostrarMas] = useState(false);
   const navigate = useNavigate();
