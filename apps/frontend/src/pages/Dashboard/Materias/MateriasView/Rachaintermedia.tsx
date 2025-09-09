@@ -1,6 +1,6 @@
 // src/pages/Dashboard/Materias/Preguntas/RachaIntermedia.tsx
 // Importa React y el hook `useState`.
-import React, { useState } from "react";
+import { useState } from "react";
 // Importa `motion` y `AnimatePresence` de Framer Motion para manejar animaciones de entrada/salida.
 import { motion, AnimatePresence } from "framer-motion";
 // Importa los activos visuales (logo, robot, íconos).

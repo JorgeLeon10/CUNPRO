@@ -2,12 +2,16 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Logo from "@/assets/images/LogoBlanco.svg";
 import kunjr from "@/assets/Rive/cunjr.riv";
+import kunjrTriste from "@/assets/Rive/cunjr_triste.riv";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
 import { MdOutlineSchool } from "react-icons/md";
 import { AiFillStar } from "react-icons/ai";
 import MinijuegoContenedor from "../Minijuegos/Minijuegocontenedor";
-import { TODOS_LOS_MINIJUEGOS, type TipoMinijuego } from "../Minijuegos/minijuego.registry";
+import {
+  TODOS_LOS_MINIJUEGOS,
+  type TipoMinijuego,
+} from "../Minijuegos/minijuego.registry";
 import { RestCountdown } from "@/pages/Dashboard/Materias/TimerGlobal/RestCountdown";
 import { useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
 
@@ -19,14 +23,22 @@ type RachaProps = {
 
 // --- Rive animación ---
 const RIVE_STATE_MACHINE = "State Machine 1";
-const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachine: string }) => {
+const RiveCharacterAnimation = ({
+  src,
+  stateMachine,
+  className = "",
+}: {
+  src: string;
+  stateMachine: string;
+  className?: string;
+}) => {
   const { RiveComponent } = useRive({
     src,
     stateMachines: stateMachine,
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  return <RiveComponent className="w-full h-full" />;
+  return <RiveComponent className={`w-full h-full ${className}`} />;
 };
 
 const ConfirmAdvanceModal: React.FC<{
@@ -43,18 +55,26 @@ const ConfirmAdvanceModal: React.FC<{
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center">
       {/* overlay */}
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onCancel} />
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        onClick={onCancel}
+      />
 
       {/* card */}
       <div className="relative w-[90%] max-w-md rounded-2xl border border-white/10 bg-[#0b1140] p-6 shadow-[0_20px_60px_rgba(0,0,0,.45)]">
-        <h3 className="text-xl font-bold text-white mb-2">¿Continuar a la siguiente racha?</h3>
+        <h3 className="text-xl font-bold text-white mb-2">
+          ¿Continuar a la siguiente racha?
+        </h3>
 
         <p className="text-white/80 text-sm leading-relaxed">
           {remainingSec > 0 ? (
             <>
-              Aún te quedan <span className="text-cyan-300 font-semibold">{mm}:{ss}</span> de
-              descanso. Si continúas ahora, el descanso se dará por terminado y se iniciará la
-              siguiente racha.
+              Aún te quedan{" "}
+              <span className="text-cyan-300 font-semibold">
+                {mm}:{ss}
+              </span>{" "}
+              de descanso. Si continúas ahora, el descanso se dará por terminado
+              y se iniciará la siguiente racha.
             </>
           ) : (
             <>Se iniciará la siguiente racha de inmediato.</>
@@ -88,7 +108,6 @@ const ConfirmAdvanceModal: React.FC<{
   );
 };
 
-
 // --- Vista de resultados ---
 const ResultadosView = ({
   rachaActual,
@@ -107,8 +126,19 @@ const ResultadosView = ({
 }) => (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 items-center">
     <div className="flex justify-center md:col-span-1">
-      <div className="w-64 h-64">
-        <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
+      <div className="w-80 h-80 flex items-center justify-center">
+        {minijuegoPerdido ? (
+          <RiveCharacterAnimation
+            src={kunjrTriste}
+            stateMachine={RIVE_STATE_MACHINE}
+            className="ml-10 -mt-5"
+          />
+        ) : (
+          <RiveCharacterAnimation
+            src={kunjr}
+            stateMachine={RIVE_STATE_MACHINE}
+          />
+        )}
       </div>
     </div>
     <div className="md:col-span-2 text-center md:text-left">
@@ -119,7 +149,7 @@ const ResultadosView = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          ¡Juego Fallido! 😥
+          ¡Juego Fallido!
         </motion.h1>
       ) : (
         <motion.h1
@@ -159,100 +189,101 @@ const ResultadosView = ({
           Siguiente Ronda: {rachaActual + 1}
         </motion.p>
       )}
-        <motion.div
-    className="flex flex-col sm:flex-row justify-center md:justify-start gap-4"
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.5, delay: 0.5 }}
-  >
-  {minijuegoPerdido ? (
-    <>
-      <button
-        onClick={reiniciarMinijuegoPerdido}
-        className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+      <motion.div
+        className="flex flex-col sm:flex-row justify-center md:justify-start gap-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.5 }}
       >
-        Reintentar
-      </button>
-      <button
-        onClick={onContinuar}
-        className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-      >
-        Continuar con la racha
-      </button>
-    </>
-  ) : (
-    <>
-      <button
-        onClick={onContinuar}
-        className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-      >
-        Continuar
-      </button>
-      <button
-        onClick={onJugar}
-        className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-      >
-        Jugar Minijuego
-      </button>
-    </>
-  )}
-</motion.div>
+        {minijuegoPerdido ? (
+          <>
+            <button
+              onClick={reiniciarMinijuegoPerdido}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Reintentar
+            </button>
+            <button
+              onClick={onContinuar}
+              className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Continuar con la racha
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={onContinuar}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Continuar
+            </button>
+            <button
+              onClick={onJugar}
+              className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Jugar Minijuego
+            </button>
+          </>
+        )}
+      </motion.div>
     </div>
   </div>
 );
 
 // --- Componente principal ---
-const RachaIntermedia: React.FC<RachaProps> = ({ rachaActual, totalRachas, onContinuar }) => {
+const RachaIntermedia: React.FC<RachaProps> = ({
+  rachaActual,
+  totalRachas,
+  onContinuar,
+}) => {
   const [view, setView] = useState<"results" | "info" | "minigame">("results");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(() => [...TODOS_LOS_MINIJUEGOS]);
-  const [juegoSeleccionado, setJuegoSeleccionado] = useState<TipoMinijuego | null>(null);
+  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(
+    () => [...TODOS_LOS_MINIJUEGOS]
+  );
+  const [juegoSeleccionado, setJuegoSeleccionado] =
+    useState<TipoMinijuego | null>(null);
   const [minijuegoPerdido, setMinijuegoPerdido] = useState(false);
-  const { remaining } = useRestTimer(); 
+  const { remaining } = useRestTimer();
 
-      // 2) Estado del modal + helpers
-    const [confirmOpen, setConfirmOpen] = useState(false);
-    const requestAdvance = () => setConfirmOpen(true);
-    const confirmAdvance = () => {
-      setConfirmOpen(false);
-      onContinuar();
-    };
+  // 2) Estado del modal + helpers
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const requestAdvance = () => setConfirmOpen(true);
+  const confirmAdvance = () => {
+    setConfirmOpen(false);
+    onContinuar();
+  };
 
   // Selección aleatoria SIN repetición y SIN re-sorteo si ya hay elegido
-useEffect(() => {
-  // Solo queremos elegir al entrar a "info" o "minigame"
-  if (view !== "info" && view !== "minigame") return;
+  useEffect(() => {
+    if (view !== "info" && view !== "minigame") return;
+    if (juegoSeleccionado) return;
 
-  // Si ya hay uno seleccionado para esta pausa, no cambies nada
-  if (juegoSeleccionado) return;
-
-  setJuegosDisponibles((prev) => {
-    const pool = prev.length ? prev : Array.from(TODOS_LOS_MINIJUEGOS);
-    const idx = Math.floor(Math.random() * pool.length);
-    const elegido = pool[idx];
-    setJuegoSeleccionado(elegido);
-    // lo sacamos del pool para que rote (en esta misma sesión del componente)
-    return pool.filter((j) => j !== elegido);
-  });
-}, [view, juegoSeleccionado]);
+    setJuegosDisponibles((prev) => {
+      const pool = prev.length ? prev : Array.from(TODOS_LOS_MINIJUEGOS);
+      const idx = Math.floor(Math.random() * pool.length);
+      const elegido = pool[idx];
+      setJuegoSeleccionado(elegido);
+      return pool.filter((j) => j !== elegido);
+    });
+  }, [view, juegoSeleccionado]);
 
   const handleMinijuegoTerminado = (hasWon: boolean) => {
-  if (hasWon) {
-    setMinijuegoPerdido(false);
-    requestAdvance();        
-  } else {
-    setMinijuegoPerdido(true);
-    setView("results");
-  }
-};
+    if (hasWon) {
+      setMinijuegoPerdido(false);
+      requestAdvance();
+    } else {
+      setMinijuegoPerdido(true);
+      setView("results");
+    }
+  };
 
   const handleReintentar = () => {
     setMinijuegoPerdido(false);
     setView("minigame");
   };
 
-  // Se crea una función para manejar el renderizado condicional.
-  // Esto hace que el flujo de tipos sea explícito y fácil de analizar para TypeScript.
   const renderizarVista = () => {
     if (view === "results") {
       return (
@@ -261,7 +292,7 @@ useEffect(() => {
             rachaActual={rachaActual}
             totalRachas={totalRachas}
             onJugar={() => setView("info")}
-            onContinuar={requestAdvance}             
+            onContinuar={requestAdvance}
             minijuegoPerdido={minijuegoPerdido}
             reiniciarMinijuegoPerdido={handleReintentar}
           />
@@ -280,7 +311,10 @@ useEffect(() => {
         >
           <div className="relative w-44 h-44 sm:w-56 sm:h-56 mb-8">
             <div className="absolute inset-0 rounded-full bg-cyan-400/10 blur-3xl animate-pulse" />
-            <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
+            <RiveCharacterAnimation
+              src={kunjr}
+              stateMachine={RIVE_STATE_MACHINE}
+            />
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent drop-shadow-lg mb-4">
@@ -288,7 +322,10 @@ useEffect(() => {
           </h2>
 
           <p className="text-base sm:text-lg text-white/85 max-w-xl leading-relaxed mb-8">
-            Tómate un respiro de <span className="text-cyan-300 font-semibold">5 minutos</span>. Este minijuego está diseñado como una pausa divertida y ligera antes de continuar con la siguiente racha.
+            Tómate un respiro de{" "}
+            <span className="text-cyan-300 font-semibold">5 minutos</span>. Este
+            minijuego está diseñado como una pausa divertida y ligera antes de
+            continuar con la siguiente racha.
           </p>
 
           <div className="flex flex-col sm:flex-row justify-center gap-4 w-full sm:w-auto">
@@ -309,10 +346,13 @@ useEffect(() => {
       );
     }
 
-    // La guarda "if (juegoSeleccionado)" asegura a TypeScript que el valor no es `null`
     if (view === "minigame" && juegoSeleccionado) {
       return (
-        <motion.div key="minigame" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
+        <motion.div
+          key="minigame"
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
           <MinijuegoContenedor
             minijuegoId={juegoSeleccionado}
             onJuegoTerminado={handleMinijuegoTerminado}
@@ -323,7 +363,7 @@ useEffect(() => {
       );
     }
 
-    return null; // Fallback por si ninguna condición se cumple
+    return null;
   };
 
   return (
@@ -346,17 +386,17 @@ useEffect(() => {
           </div>
         )}
 
-        {/* Se llama a la nueva función dentro de AnimatePresence */}
-        <AnimatePresence mode="wait">
-          {renderizarVista()}
-        </AnimatePresence>
+        <AnimatePresence mode="wait">{renderizarVista()}</AnimatePresence>
 
         <ConfirmAdvanceModal
           open={confirmOpen}
           onCancel={() => setConfirmOpen(false)}
           onConfirm={confirmAdvance}
           remainingSec={Math.max(0, Math.floor(remaining))}
-          nextLabel={`Siguiente ronda: ${Math.min(rachaActual + 1, totalRachas)} / ${totalRachas}`}
+          nextLabel={`Siguiente ronda: ${Math.min(
+            rachaActual + 1,
+            totalRachas
+          )} / ${totalRachas}`}
         />
       </div>
     </div>

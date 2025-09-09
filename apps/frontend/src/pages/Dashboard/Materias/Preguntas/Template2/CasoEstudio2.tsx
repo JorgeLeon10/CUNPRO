@@ -124,7 +124,7 @@ export default function CasoEstudioV2({
     RIVE_STATE_MACHINE,
     RIVE_PROGRESS_INPUT,
     100
-  );
+  ) as import("@rive-app/react-canvas").StateMachineInput | null;
 
   const DURATION_SECONDS = 60;
 
@@ -138,7 +138,7 @@ export default function CasoEstudioV2({
         0,
         100 - (elapsedTime / DURATION_SECONDS) * 100
       );
-      (progressInput as any).value = percentageLeft;
+      if (progressInput) progressInput.value = percentageLeft;
       if (percentageLeft > 0) rafId = requestAnimationFrame(updateProgress);
     };
     rafId = requestAnimationFrame(updateProgress);
