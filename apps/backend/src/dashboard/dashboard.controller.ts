@@ -31,13 +31,13 @@ export class DashboardController {
       typeof profile.programId === 'string'
         ? (programMap[profile.programId] ?? Number(profile.programId))
         : profile.programId;
-
+    //
     const allSubjects = this.subjectsService.findByProgram(resolvedProgramId);
     const currentSubjects = Array.isArray(allSubjects)
       ? allSubjects.filter((s: any) => s.semester === profile.semester)
       : [];
 
-    const subjects = currentSubjects.map((subj: any) => {
+    const subjects = allSubjects.map((subj: any) => {
       const mods = this.modulesService.findBySubject(subj.id);
       const progress = this.resultsService.getSubjectProgress(
         profile.id,
