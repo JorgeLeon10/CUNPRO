@@ -6,7 +6,7 @@ import { SubjectsService } from '../subjects/subjects.service';
 export class ProgramsController {
   constructor(
     private readonly programsService: ProgramsService,
-    private readonly subjectsService: SubjectsService
+    private readonly subjectsService: SubjectsService,
   ) {}
 
   @Get()
@@ -24,4 +24,3 @@ export class ProgramsController {
     return this.subjectsService.findByProgram(+id);
   }
 }
-

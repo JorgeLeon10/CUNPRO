@@ -5,9 +5,8 @@ import { UsersModule } from '../users/users.module';
 import { PreRegisteredModule } from '../pre-registered/pre-registered.module';
 
 @Module({
-  imports: [UsersModule, PreRegisteredModule],  // 👈 importante
+  imports: [UsersModule, PreRegisteredModule], // 👈 importante
   controllers: [AuthController],
   providers: [AuthService],
-  
 })
 export class AuthModule {}

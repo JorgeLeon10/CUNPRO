@@ -7,62 +7,45 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role {
-  ADMIN
-  STUDENT
-} 
-
-enum QuestionType {
-  INTERACTIVE
-  MULTIPLE_CHOICE
-  CASE_STUDY
-}
-
 model School {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relaciones
-  users         User[]
-  programs      Program[]
+  id            Int             @id @default(autoincrement())
+  name          String          @unique
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
   PreRegistered PreRegistered[]
+  programs      Program[]
+  users         User[]
 }
 
 model Program {
-  id             Int      @id @default(autoincrement())
-  name           String   @unique
+  id             Int             @id @default(autoincrement())
+  name           String          @unique
   schoolId       Int
-  totalSemesters Int      @default(8) // 👈 NUEVO
-  gridVersion    String? // 👈 NUEVO (ej. "V15")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  // Relaciones
-  school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  subjects      Subject[]
-  PreRegistered PreRegistered[]
+  totalSemesters Int             @default(8)
+  gridVersion    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  PreRegistered  PreRegistered[]
+  school         School          @relation(fields: [schoolId], references: [id])
+  subjects       Subject[]
 
   @@index([schoolId])
 }
 
 model Subject {
-  id          Int      @id @default(autoincrement())
+  id          Int        @id @default(autoincrement())
   name        String
-  code        String? // 👈 NUEVO (ej. "AED05")
-  credits     Int      @default(2)
-  semester    Int      @default(1)
-  gridVersion String? // si manejas malla por materia
+  code        String?
+  credits     Int        @default(2)
+  semester    Int        @default(1)
+  gridVersion String?
   programId   Int
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  // Relaciones
-  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
-  modules   Module[]
-  questions Question[]
-  results   Result[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  modules     Module[]
+  questions   Question[]
+  results     Result[]
+  program     Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
 
   @@index([programId])
   @@index([programId, semester])
@@ -74,8 +57,7 @@ model Module {
   subjectId Int
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@index([subjectId])
 }
@@ -90,31 +72,26 @@ model User {
   role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  // Relaciones (opcional a escuela)
-  schoolId Int?
-  school   School? @relation(fields: [schoolId], references: [id])
-
-  results Result[]
+  schoolId  Int?
+  results   Result[]
+  school    School?  @relation(fields: [schoolId], references: [id])
 }
 
 model PreRegistered {
   id        Int      @id @default(autoincrement())
-  cedula    String? // 👈 NUEVO (opcional si no siempre la tienes)
+  cedula    String?
   email     String   @unique
-  password  String // hash bcrypt
-  name      String? // 👈 NUEVO
-  lastName  String? // 👈 NUEVO
-  role      Role? // opcional (default a STUDENT en lógica)
-  schoolId  Int? // 👈 NUEVO
-  programId Int? // 👈 NUEVO
-  semester  Int? // 👈 NUEVO (para habilitar materias)
+  password  String
+  name      String?
+  lastName  String?
+  role      Role?
+  schoolId  Int?
+  programId Int?
+  semester  Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-  // Relaciones (opcionales)
-  school  School?  @relation(fields: [schoolId], references: [id])
-  program Program? @relation(fields: [programId], references: [id])
+  program   Program? @relation(fields: [programId], references: [id])
+  school    School?  @relation(fields: [schoolId], references: [id])
 
   @@index([schoolId])
   @@index([programId])
@@ -124,15 +101,14 @@ model PreRegistered {
 model Question {
   id        Int          @id @default(autoincrement())
   text      String
-  type      QuestionType // "multiple_choice", "interactive", etc.
-  block     Int // Bloque o el numero de racha
+  type      QuestionType
+  block     Int
   options   Json?
   answer    String
   subjectId Int
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
-
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject   Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@index([subjectId])
 }
@@ -143,10 +119,20 @@ model Result {
   subjectId Int
   score     Int
   createdAt DateTime @default(now())
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, subjectId]) // un resultado actual por user/subject
+  @@unique([userId, subjectId])
   @@index([subjectId])
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum QuestionType {
+  INTERACTIVE
+  MULTIPLE_CHOICE
+  CASE_STUDY
 }

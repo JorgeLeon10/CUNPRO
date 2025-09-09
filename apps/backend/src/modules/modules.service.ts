@@ -9,7 +9,7 @@ export class ModulesService {
     { id: 1, name: 'Racha 1', subjectId: 1 },
     { id: 2, name: 'Racha 2', subjectId: 1 },
     { id: 3, name: 'Racha 3', subjectId: 1 },
-    
+
     // Fundamentos de Administración (2 créditos → 2 rachas)
     { id: 4, name: 'Racha 1', subjectId: 2 },
     { id: 5, name: 'Racha 2', subjectId: 2 },
@@ -33,12 +33,9 @@ export class ModulesService {
     // Habilidades Comunicativas (2 créditos → 2 rachas)
     { id: 14, name: 'Racha 1', subjectId: 7 },
     { id: 15, name: 'Racha 2', subjectId: 7 },
-
-
   ];
 
   findBySubject(subjectId: number) {
-    return this.modules.filter(m => m.subjectId === subjectId);
+    return this.modules.filter((m) => m.subjectId === subjectId);
   }
 }
-

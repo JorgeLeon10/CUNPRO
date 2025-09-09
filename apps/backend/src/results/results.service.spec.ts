@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ResultsService } from './results.service';
 
-
 describe('ResultsService', () => {
   let service: ResultsService;
 
@@ -16,5 +15,4 @@ describe('ResultsService', () => {
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
-  
 });

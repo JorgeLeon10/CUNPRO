@@ -6,7 +6,7 @@ import { ProgramsService } from '../programs/programs.service';
 export class SchoolsController {
   constructor(
     private readonly schoolsService: SchoolsService,
-    private readonly programsService: ProgramsService
+    private readonly programsService: ProgramsService,
   ) {}
 
   @Get()

@@ -5,6 +5,6 @@ import { QuestionsService } from './questions.service';
 @Module({
   controllers: [QuestionsController],
   providers: [QuestionsService],
-  exports: [QuestionsService]
+  exports: [QuestionsService],
 })
 export class QuestionsModule {}

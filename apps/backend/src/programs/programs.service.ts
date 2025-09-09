@@ -15,7 +15,11 @@ export class ProgramsService {
     // 🏫 Escuela de Diseño y Comunicación
     { id: 8, name: 'Comunicación Social', schoolId: 2 },
     { id: 9, name: 'Diseño Gráfico', schoolId: 2 },
-    { id: 10, name: 'Dirección y Producción de Medios Audiovisuales', schoolId: 2 },
+    {
+      id: 10,
+      name: 'Dirección y Producción de Medios Audiovisuales',
+      schoolId: 2,
+    },
 
     // 🏫 Escuela de Ingeniería
     { id: 11, name: 'Ingeniería Electrónica', schoolId: 3 },
@@ -23,7 +27,7 @@ export class ProgramsService {
 
     // 🏫 Escuela de Ciencias Sociales, Jurídicas y Gobierno
     { id: 13, name: 'Derecho', schoolId: 4 },
-    { id: 14, name: 'Administración Pública', schoolId: 4 }
+    { id: 14, name: 'Administración Pública', schoolId: 4 },
   ];
 
   findAll() {
@@ -31,6 +35,6 @@ export class ProgramsService {
   }
 
   findBySchool(schoolId: number) {
-    return this.programs.filter(p => p.schoolId === schoolId);
+    return this.programs.filter((p) => p.schoolId === schoolId);
   }
 }

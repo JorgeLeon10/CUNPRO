@@ -5,7 +5,6 @@ import { QuestionsService } from './questions.service';
 export class QuestionsController {
   constructor(private readonly questionsService: QuestionsService) {}
 
-
   @Get('module/:moduleId')
   findByModule(@Param('moduleId') moduleId: string) {
     return this.questionsService.findByModule(+moduleId);
