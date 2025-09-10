@@ -24,9 +24,7 @@ export class AuthController {
     // 2) traer perfil mock desde UsersService
     const user = this.usersService.findByEmail(email);
     if (!user) {
-      throw new UnauthorizedException(
-        'Usuario no encontrado en UsersService (mock)',
-      );
+      throw new UnauthorizedException('Usuario no encontrado en UsersService (mock)');
     }
 
     // 3) responder

@@ -3,10 +3,12 @@ import { SubjectsController } from './subjects.controller';
 import { SubjectsService } from './subjects.service';
 import { ModulesModule } from '../modules/modules.module';
 
+
 @Module({
-  imports: [ModulesModule],
+  imports:  [ModulesModule],
   controllers: [SubjectsController],
   providers: [SubjectsService],
   exports: [SubjectsService],
+  
 })
 export class SubjectsModule {}

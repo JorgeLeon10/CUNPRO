@@ -25,7 +25,7 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(3000);
+  await app.listen(process.env.PORT || 3000, '0.0.0.0');
   console.log(`Backend listo en http://localhost:3000/api`);
 }
 bootstrap();
