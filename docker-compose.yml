@@ -6,6 +6,7 @@ services:
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
+      - "5555:5555"  # Puerto para el debugger
     depends_on:
       - cun-pro-db
     env_file:
