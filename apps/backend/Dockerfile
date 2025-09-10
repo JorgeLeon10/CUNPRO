@@ -1,20 +1,14 @@
-# Usa una imagen oficial de Node.js como base
-FROM node:18
-
-# Establece el directorio de trabajo dentro del contenedor
+FROM node:20   
 WORKDIR /usr/src/app
 
-# Copia los archivos de definición de paquetes
+# solo copia los manifests para aprovechar cache
 COPY package*.json ./
 
-# Instala las dependencias del proyecto
-RUN npm install
+# Instala ignorando conflictos de peer deps
+RUN npm install --legacy-peer-deps
 
-# Copia el resto del código de tu aplicación del backend
+# Ahora copia el resto del código
 COPY . .
 
-# Expone el puerto que usa tu aplicación NestJS para que sea accesible
 EXPOSE 3000
-
-# El comando para iniciar la aplicación en modo desarrollo
 CMD ["npm", "run", "start:dev"]

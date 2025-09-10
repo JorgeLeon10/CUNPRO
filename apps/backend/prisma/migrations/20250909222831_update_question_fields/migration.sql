@@ -1,6 +1,9 @@
 -- CreateEnum
 CREATE TYPE "public"."Role" AS ENUM ('ADMIN', 'STUDENT');
 
+-- CreateEnum
+CREATE TYPE "public"."QuestionType" AS ENUM ('INTERACTIVE', 'MULTIPLE_CHOICE', 'CASE_STUDY');
+
 -- CreateTable
 CREATE TABLE "public"."School" (
     "id" SERIAL NOT NULL,
@@ -16,6 +19,8 @@ CREATE TABLE "public"."Program" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "schoolId" INTEGER NOT NULL,
+    "totalSemesters" INTEGER NOT NULL DEFAULT 8,
+    "gridVersion" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -26,6 +31,7 @@ CREATE TABLE "public"."Program" (
 CREATE TABLE "public"."Subject" (
     "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
+    "code" TEXT,
     "credits" INTEGER NOT NULL DEFAULT 2,
     "semester" INTEGER NOT NULL DEFAULT 1,
     "gridVersion" TEXT,
@@ -66,9 +72,15 @@ CREATE TABLE "public"."User" (
 -- CreateTable
 CREATE TABLE "public"."PreRegistered" (
     "id" SERIAL NOT NULL,
+    "cedula" TEXT,
     "email" TEXT NOT NULL,
     "password" TEXT NOT NULL,
+    "name" TEXT,
+    "lastName" TEXT,
     "role" "public"."Role",
+    "schoolId" INTEGER,
+    "programId" INTEGER,
+    "semester" INTEGER,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -78,11 +90,18 @@ CREATE TABLE "public"."PreRegistered" (
 -- CreateTable
 CREATE TABLE "public"."Question" (
     "id" SERIAL NOT NULL,
-    "stem" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
+    "type" "public"."QuestionType" NOT NULL,
+    "block" INTEGER NOT NULL,
+    "orderInBlock" INTEGER NOT NULL,
+    "enunciado" TEXT NOT NULL,
+    "contexto" TEXT,
+    "pregunta" TEXT,
+    "contextoAmpliado" TEXT,
+    "textoPrincipal" TEXT,
+    "opciones" JSONB,
+    "palabrasClave" JSONB,
+    "respuestaCorrecta" JSONB NOT NULL,
     "subjectId" INTEGER NOT NULL,
-    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updatedAt" TIMESTAMP(3) NOT NULL,
 
     CONSTRAINT "Question_pkey" PRIMARY KEY ("id")
 );
@@ -111,6 +130,9 @@ CREATE INDEX "Program_schoolId_idx" ON "public"."Program"("schoolId");
 CREATE INDEX "Subject_programId_idx" ON "public"."Subject"("programId");
 
 -- CreateIndex
+CREATE INDEX "Subject_programId_semester_idx" ON "public"."Subject"("programId", "semester");
+
+-- CreateIndex
 CREATE INDEX "Module_subjectId_idx" ON "public"."Module"("subjectId");
 
 -- CreateIndex
@@ -123,7 +145,19 @@ CREATE UNIQUE INDEX "User_email_key" ON "public"."User"("email");
 CREATE UNIQUE INDEX "PreRegistered_email_key" ON "public"."PreRegistered"("email");
 
 -- CreateIndex
+CREATE INDEX "PreRegistered_schoolId_idx" ON "public"."PreRegistered"("schoolId");
+
+-- CreateIndex
+CREATE INDEX "PreRegistered_programId_idx" ON "public"."PreRegistered"("programId");
+
+-- CreateIndex
+CREATE INDEX "PreRegistered_programId_semester_idx" ON "public"."PreRegistered"("programId", "semester");
+
+-- CreateIndex
 CREATE INDEX "Question_subjectId_idx" ON "public"."Question"("subjectId");
+
+-- CreateIndex
+CREATE INDEX "Question_subjectId_block_idx" ON "public"."Question"("subjectId", "block");
 
 -- CreateIndex
 CREATE INDEX "Result_subjectId_idx" ON "public"."Result"("subjectId");
@@ -142,6 +176,12 @@ ALTER TABLE "public"."Module" ADD CONSTRAINT "Module_subjectId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "public"."User" ADD CONSTRAINT "User_schoolId_fkey" FOREIGN KEY ("schoolId") REFERENCES "public"."School"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."PreRegistered" ADD CONSTRAINT "PreRegistered_schoolId_fkey" FOREIGN KEY ("schoolId") REFERENCES "public"."School"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "public"."PreRegistered" ADD CONSTRAINT "PreRegistered_programId_fkey" FOREIGN KEY ("programId") REFERENCES "public"."Program"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "public"."Question" ADD CONSTRAINT "Question_subjectId_fkey" FOREIGN KEY ("subjectId") REFERENCES "public"."Subject"("id") ON DELETE CASCADE ON UPDATE CASCADE;
