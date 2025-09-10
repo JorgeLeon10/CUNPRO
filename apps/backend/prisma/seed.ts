@@ -63,34 +63,37 @@ function buildQuestionsForSubject(
     // Interactivas
     for (let i = 0; i < perBlockInteractive[b - 1]; i++) {
       data.push({
-        text: `[${subjectName}] Interactiva #${i + 1} (Bloque ${b})`,
+        enunciado: `[${subjectName}] Interactiva #${i + 1} (Bloque ${b})`,
+        opciones: { instruction: 'Arrastra/relaciona/ordena elementos (demo)' },
+        respuestaCorrecta: { value: 'respuesta interactiva' },
         type: 'INTERACTIVE',
         block: b,
-        options: { instruction: 'Arrastra/relaciona/ordena elementos (demo)' } as Prisma.InputJsonValue,
-        answer: 'respuesta interactiva',
         subjectId,
+        orderInBlock: i + 1,
       });
     }
     // Opción múltiple
     for (let i = 0; i < perBlockMultiple[b - 1]; i++) {
       data.push({
-        text: `[${subjectName}] Opción múltiple #${i + 1} (Bloque ${b})`,
+        enunciado: `[${subjectName}] Opción múltiple #${i + 1} (Bloque ${b})`,
+        opciones: { a: 'Opción A', b: 'Opción B', c: 'Opción C', d: 'Opción D' },
+        respuestaCorrecta: { value: 'a' },
         type: 'MULTIPLE_CHOICE',
         block: b,
-        options: { a: 'Opción A', b: 'Opción B', c: 'Opción C', d: 'Opción D' } as Prisma.InputJsonValue,
-        answer: 'a',
         subjectId,
+        orderInBlock: perBlockInteractive[b - 1] + i + 1,
       });
     }
     // Casos de estudio
     for (let i = 0; i < perBlockCases[b - 1]; i++) {
       data.push({
-        text: `[${subjectName}] Caso de estudio #${i + 1} (Bloque ${b})`,
+        enunciado: `[${subjectName}] Caso de estudio #${i + 1} (Bloque ${b})`,
+        opciones: Prisma.JsonNull,
+        respuestaCorrecta: { value: 'respuesta abierta' },
         type: 'CASE_STUDY',
         block: b,
-        options: Prisma.JsonNull, // si tu columna Json es nullable puedes usar: options: null
-        answer: 'respuesta abierta',
         subjectId,
+        orderInBlock: perBlockInteractive[b - 1] + perBlockMultiple[b - 1] + i + 1,
       });
     }
   }

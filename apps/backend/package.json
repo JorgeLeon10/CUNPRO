@@ -20,6 +20,7 @@
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed"
+    
   },
   "dependencies": {
     "@nestjs/common": "10.3.0",
