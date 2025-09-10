@@ -1,27 +1,31 @@
-
 services:
   # Servicio para nuestro backend de NestJS
   backend:
     build:
       context: ./apps/backend
       dockerfile: Dockerfile
+    container_name: cun-pro-backend
+    command: sh -c "npx prisma generate && npx prisma migrate deploy && npm run start:dev"
     ports:
       - "3000:3000"
+      - "5555:5555" 
     volumes:
       - ./apps/backend:/usr/src/app
       - /usr/src/app/node_modules
     depends_on:
-      - postgres-db
+      - cun-pro-db
     env_file:
       - ./apps/backend/.env.docker
     environment:
-      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@postgres-db:5432/cun_platform_db?schema=public
+      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@cun-pro-db:5432/cun_platform_db?schema=public
       - JWT_SECRET=dev_secret
-      - PORT=3000  
+      - PORT=3000
 
   # Servicio para la base de datos PostgreSQL
-  postgres-db:
+  cun-pro-db:
     image: postgres:15
+    container_name: cun-pro-db
+    restart: always
     ports:
       - "5433:5432"
     environment:

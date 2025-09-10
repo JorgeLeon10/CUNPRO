@@ -19,7 +19,9 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate:dev": "prisma migrate dev",
     "prisma:migrate": "prisma migrate deploy",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "prisma:seed": "ts-node --transpile-only prisma/seed.ts"
+
   },
   "dependencies": {
     "@nestjs/common": "10.3.0",
@@ -27,7 +29,7 @@
     "@nestjs/platform-express": "10.3.0",
     "@nestjs/jwt": "10.2.0",
     "@prisma/client": "6.15.0",
-    "bcryptjs": "2.4.3",
+    "bcryptjs": "^2.4.3",
     "class-transformer": "0.5.1",
     "class-validator": "0.14.2",
     "dotenv": "17.2.1",
@@ -36,10 +38,11 @@
     "rxjs": "7.8.1"
   },
   "devDependencies": {
+    
     "@nestjs/cli": "10.3.0",
-    "@nestjs/schematics": "10.3.0",
+    "@nestjs/schematics": "^10.0.0",
     "@nestjs/testing": "10.3.0",
-    "@types/bcryptjs": "3.0.0",
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "5.0.0",
     "@types/jest": "29.5.14",
     "@types/jsonwebtoken": "9.0.6",
