@@ -52,20 +52,20 @@ model Program {
 model Subject {
   id          Int      @id @default(autoincrement())
   name        String
-  code        String? // 👈 NUEVO (ej. "AED05")
+  code        String // 👈 antes era String?
   credits     Int      @default(2)
   semester    Int      @default(1)
-  gridVersion String? // si manejas malla por materia
+  gridVersion String?
   programId   Int
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  // Relaciones
   program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
   modules   Module[]
   questions Question[]
   results   Result[]
 
+  @@unique([programId, code])
   @@index([programId])
   @@index([programId, semester])
 }
@@ -126,8 +126,8 @@ model PreRegistered {
 model Question {
   id        Int          @id @default(autoincrement())
   text      String
-  type      QuestionType // "multiple_choice", "interactive", etc.
-  block     Int // Bloque o el numero de racha
+  type      QuestionType
+  block     Int
   options   Json?
   answer    String
   subjectId Int
@@ -136,6 +136,7 @@ model Question {
 
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
+  @@unique([subjectId, block, text])
   @@index([subjectId])
 }
 
