@@ -3,9 +3,10 @@ import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
 import { ProgramsModule } from '../programs/programs.module';
 
+
 @Module({
-  imports: [ProgramsModule],
+  imports: [ProgramsModule],   
   controllers: [SchoolsController],
-  providers: [SchoolsService],
+  providers: [SchoolsService]
 })
 export class SchoolsModule {}

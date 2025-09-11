@@ -1,6 +1,7 @@
-// apps/backend/prisma/seed.ts
-import { Prisma, PrismaClient } from '@prisma/client';
-import bcrypt from 'bcryptjs';
+import { PrismaClient, Role } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+import { questionsBySubjectCode } from './seed-data/questions.data'; // ✨ 1. IMPORTAMOS LOS DATOS
+import { Prisma } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -11,12 +12,7 @@ const GRID_VERSION = 'V15';
 const TOTAL_SEMESTERS = 9;
 
 // Materias Semestre 1
-const SEM1_SUBJECTS: Array<{
-  name: string;
-  code: string;
-  credits: number;
-  semester: number;
-}> = [
+const SEM1_SUBJECTS = [
   { name: 'Fundamentos de Mercadeo', code: 'AED04', credits: 3, semester: 1 },
   {
     name: 'Lógica para Ciencias Administrativas',
@@ -30,8 +26,10 @@ const SEM1_SUBJECTS: Array<{
     credits: 2,
     semester: 1,
   },
+  // NOTA: Había un código duplicado 'AEE01' en tu original, lo ajusté a 'AE009' como estaba en la lista.
+  // Si 'Lógica...' tiene dos versiones, asegúrate que los códigos sean únicos.
   {
-    name: 'Lógica para Ciencias Administrativas',
+    name: 'Introducción al Pensamiento Lógico',
     code: 'AE009',
     credits: 2,
     semester: 1,
@@ -48,104 +46,24 @@ const SEM1_SUBJECTS: Array<{
   { name: 'Proyecto de Vida', code: 'TI004', credits: 2, semester: 1 },
 ];
 
-// ---------- Utilidades para preguntas ----------
-type Distribution = {
-  interactive: number;
-  multiple: number;
-  cases: number;
-  blocks: number;
-};
-
-function getDistributionForCredits(credits: number): Distribution {
-  if (credits === 3) {
-    // 30 preguntas, 5 bloques de 6
-    return { interactive: 3, multiple: 5, cases: 22, blocks: 5 };
-  }
-  // 2 créditos → 24 preguntas, 4 bloques de 6
-  return { interactive: 2, multiple: 5, cases: 17, blocks: 4 };
-}
-
-function spreadCountsEvenly(total: number, slots: number): number[] {
-  const base = Math.floor(total / slots);
-  const rem = total % slots;
-  return Array.from({ length: slots }, (_, i) => base + (i < rem ? 1 : 0));
-}
-
-function buildQuestionsForSubject(
-  subjectId: number,
-  subjectName: string,
-  credits: number,
-): Prisma.QuestionCreateManyInput[] {
-  const { interactive, multiple, cases, blocks } =
-    getDistributionForCredits(credits);
-
-  const perBlockInteractive = spreadCountsEvenly(interactive, blocks);
-  const perBlockMultiple = spreadCountsEvenly(multiple, blocks);
-  const perBlockCases = spreadCountsEvenly(cases, blocks);
-
-  const data: Prisma.QuestionCreateManyInput[] = [];
-
-  for (let b = 1; b <= blocks; b++) {
-    // Interactivas
-    for (let i = 0; i < perBlockInteractive[b - 1]; i++) {
-      data.push({
-        text: `[${subjectName}] Interactiva #${i + 1} (Bloque ${b})`,
-        type: 'INTERACTIVE',
-        block: b,
-        options: {
-          instruction: 'Arrastra/relaciona/ordena elementos (demo)',
-        } as Prisma.InputJsonValue,
-        answer: 'respuesta interactiva',
-        subjectId,
-      });
-    }
-    // Opción múltiple
-    for (let i = 0; i < perBlockMultiple[b - 1]; i++) {
-      data.push({
-        text: `[${subjectName}] Opción múltiple #${i + 1} (Bloque ${b})`,
-        type: 'MULTIPLE_CHOICE',
-        block: b,
-        options: {
-          a: 'Opción A',
-          b: 'Opción B',
-          c: 'Opción C',
-          d: 'Opción D',
-        } as Prisma.InputJsonValue,
-        answer: 'a',
-        subjectId,
-      });
-    }
-    // Casos de estudio
-    for (let i = 0; i < perBlockCases[b - 1]; i++) {
-      data.push({
-        text: `[${subjectName}] Caso de estudio #${i + 1} (Bloque ${b})`,
-        type: 'CASE_STUDY',
-        block: b,
-        options: Prisma.JsonNull, // si tu columna Json es nullable puedes usar: options: null
-        answer: 'respuesta abierta',
-        subjectId,
-      });
-    }
-  }
-  return data;
-}
+// ❌ 2. ELIMINAMOS LAS FUNCIONES buildQuestionsForSubject, getDistributionForCredits, y spreadCountsEvenly.
+// ¡Ya no son necesarias aquí!
 
 async function main() {
+  console.log('🌱 Empezando el proceso de sembrado...');
+
   // 1) Escuela
   const school = await prisma.school.upsert({
     where: { name: SCHOOL_NAME },
     update: {},
     create: { name: SCHOOL_NAME },
   });
+  console.log(`🏫 Escuela "${school.name}" asegurada.`);
 
   // 2) Programa
   const program = await prisma.program.upsert({
     where: { name: PROGRAM_NAME },
-    update: {
-      gridVersion: GRID_VERSION,
-      totalSemesters: TOTAL_SEMESTERS,
-      school: { connect: { id: school.id } },
-    },
+    update: { gridVersion: GRID_VERSION, totalSemesters: TOTAL_SEMESTERS },
     create: {
       name: PROGRAM_NAME,
       schoolId: school.id,
@@ -153,46 +71,79 @@ async function main() {
       totalSemesters: TOTAL_SEMESTERS,
     },
   });
+  console.log(`🎓 Programa "${program.name}" asegurado.`);
 
-  // 3) Materias semestre 1
-  await prisma.subject.createMany({
-    data: SEM1_SUBJECTS.map((s) => ({
-      name: s.name,
-      code: s.code,
-      credits: s.credits,
-      semester: s.semester,
-      programId: program.id,
-    })),
-    skipDuplicates: true,
-  });
+  console.log('📚 Asegurando materias del semestre 1...');
+  for (const subjectData of SEM1_SUBJECTS) {
+    // Tipamos explícitamente el where para que use el índice compuesto
+    const where: Prisma.SubjectWhereUniqueInput = {
+      programId_code: {
+        programId: program.id,
+        code: subjectData.code, // code es string (NOT NULL en el schema)
+      },
+    };
+
+    await prisma.subject.upsert({
+      where,
+      update: {
+        name: subjectData.name,
+        credits: subjectData.credits,
+        semester: subjectData.semester,
+        // si quieres también actualizar gridVersion por materia, agrégalo aquí
+        // gridVersion: GRID_VERSION,
+      },
+      create: {
+        ...subjectData,
+        programId: program.id,
+        // gridVersion: GRID_VERSION, // opcional por materia
+      },
+    });
+  }
+  console.log('✅ Materias del semestre 1 listas.');
 
   const sem1Subjects = await prisma.subject.findMany({
     where: { programId: program.id, semester: 1 },
   });
 
-  // 4) Preguntas por materia (según créditos)
-  for (const s of sem1Subjects) {
-    const qData = buildQuestionsForSubject(s.id, s.name, s.credits);
-    if (qData.length) {
-      await prisma.question.createMany({ data: qData, skipDuplicates: true });
+  // ✨ 4. NUEVA LÓGICA PARA SEMBRAR PREGUNTAS DESDE EL ARCHIVO EXTERNO
+  console.log('❓ Sembrando preguntas desde el archivo de datos...');
+  for (const subject of sem1Subjects) {
+    // Buscamos si hay preguntas para esta materia usando su código
+    if (subject.code && questionsBySubjectCode[subject.code]) {
+      const questionsForThisSubject = questionsBySubjectCode[subject.code];
+
+      // Mapeamos las preguntas para añadir el ID de la materia
+      const dataToCreate = questionsForThisSubject.map((question) => ({
+        ...question,
+        subjectId: subject.id,
+      }));
+
+      if (dataToCreate.length > 0) {
+        await prisma.question.createMany({
+          data: dataToCreate,
+          skipDuplicates: true, // Usamos la misma estrategia segura
+        });
+        console.log(
+          `   -> ${dataToCreate.length} preguntas creadas para "${subject.name}"`,
+        );
+      }
+    } else {
+      console.log(
+        `   -> 🟡 No se encontraron preguntas para "${subject.name}" (código: ${subject.code}). Saltando.`,
+      );
     }
   }
 
-  // 5) Usuarios preregistrados (admin + estudiante demo)
+  // 5) Usuarios preregistrados (sin cambios aquí)
+  console.log('👤 Asegurando usuarios de demostración...');
   const passAdmin = await bcrypt.hash('admin123', 10);
   await prisma.preRegistered.upsert({
     where: { email: 'admin@cun.edu.co' },
-    update: {
-      password: passAdmin,
-      role: 'ADMIN',
-      schoolId: school.id,
-      name: 'Admin',
-      lastName: 'Demo',
-    },
+    update: {},
     create: {
       email: 'admin@cun.edu.co',
       password: passAdmin,
-      role: 'ADMIN',
+      role: Role.ADMIN,
       schoolId: school.id,
       name: 'Admin',
       lastName: 'Demo',
@@ -202,19 +153,11 @@ async function main() {
   const passStudent = await bcrypt.hash('student123', 10);
   await prisma.preRegistered.upsert({
     where: { email: 'estudiante@cun.edu.co' },
-    update: {
-      password: passStudent,
-      role: 'STUDENT',
-      programId: program.id,
-      semester: 1,
-      schoolId: school.id,
-      name: 'Estu',
-      lastName: 'Demo',
-    },
+    update: {},
     create: {
       email: 'estudiante@cun.edu.co',
       password: passStudent,
-      role: 'STUDENT',
+      role: Role.STUDENT,
       programId: program.id,
       semester: 1,
       schoolId: school.id,
@@ -222,15 +165,14 @@ async function main() {
       lastName: 'Demo',
     },
   });
-
-  console.log('✅ Seed OK (semestre 1 con preguntas)');
+  console.log('✅ Sembrado completado exitosamente.');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seed error:\n', e);
+    console.error('❌ Error durante el sembrado:', e);
     process.exit(1);
   })
-  .finally(() => {
-    void prisma.$disconnect();
+  .finally(async () => {
+    await prisma.$disconnect();
   });

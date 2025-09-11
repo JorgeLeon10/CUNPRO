@@ -1,31 +1,19 @@
 {
   "compilerOptions": {
     "module": "commonjs",
+    "moduleResolution": "node",
     "target": "ES2023",
-    "lib": ["ES2023"],
     "outDir": "./dist",
-    "baseUrl": "./",
-
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
+    "sourceMap": true,
+    "declaration": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
-
-    "strictNullChecks": true,
-    "forceConsistentCasingInFileNames": true,
+    "allowSyntheticDefaultImports": true,
+    "incremental": true,
     "skipLibCheck": true,
 
-    // *** clave para eliminar los errores ***
-    "types": ["node", "jest"],
-    "typeRoots": ["./node_modules/@types"],
-
-    "removeComments": true,
-    "declaration": true,
-    "sourceMap": true,
-    "noImplicitAny": false,
-    "strictBindCallApply": false,
-    "noFallthroughCasesInSwitch": false
+    "types": ["node"],                 // <- sin "bcryptjs"
+    "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["src/**/*.ts", "prisma/**/*.ts", "test/**/*.ts"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src", "src/types"]      // <- importante para el paso 2
 }

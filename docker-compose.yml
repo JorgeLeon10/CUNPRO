@@ -1,29 +1,50 @@
 services:
+  # Servicio del Backend (NestJS)
   backend:
     build:
       context: ./apps/backend
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
+      - "5555:5555" # Puerto para el debugger
     depends_on:
-      - postgres-db
+      - cun-pro-db
     env_file:
       - ./apps/backend/.env.docker
     environment:
-      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@postgres-db:5432/cun_platform_db?schema=public
+      - DATABASE_URL=postgresql://fabricadev:CunPlatformDev2025@cun-pro-db:5432/cun_platform_db?schema=public
       - JWT_SECRET=dev_secret
       - PORT=3000
+    networks:
+      - cun-pro-network
+    volumes:
+      # Sincroniza tu código local con el contenedor para el hot-reloading
+      - ./apps/backend:/usr/src/app
+      # EXCEPCIÓN: Usa los node_modules de dentro del contenedor, no los locales
+      - /usr/src/app/node_modules
 
-  postgres-db:
+  # Servicio para la base de datos PostgreSQL
+  cun-pro-db:
     image: postgres:15
+    container_name: cun-pro-db
+    restart: unless-stopped
     ports:
       - "5433:5432"
     environment:
-      POSTGRES_DB: cun_platform_db
       POSTGRES_USER: fabricadev
       POSTGRES_PASSWORD: CunPlatformDev2025
+      POSTGRES_DB: cun_platform_db
     volumes:
+      # Este volumen para la BD sí está correcto aquí
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - cun-pro-network
 
+# Esta sección es SOLO para declarar volúmenes nombrados
 volumes:
   postgres_data:
+    driver: local
+
+networks:
+  cun-pro-network:
+    driver: bridge

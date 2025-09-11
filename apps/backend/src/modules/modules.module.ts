@@ -4,7 +4,9 @@ import { ModulesService } from './modules.service';
 import { SubjectsModule } from '../subjects/subjects.module';
 
 @Module({
-  imports: [forwardRef(() => SubjectsModule)],
+  imports: [
+    forwardRef(()=> SubjectsModule),
+  ],
   controllers: [ModulesController],
   providers: [ModulesService],
   exports: [ModulesService],

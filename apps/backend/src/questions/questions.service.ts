@@ -1,90 +1,28 @@
+// apps/backend/src/questions/questions.service.ts
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { SubjectsService } from '../subjects/subjects.service';
 
 export enum QuestionType {
   Interactive = 'interactive',
-  Multiple = 'multiple', // <- corregido el typo
+  Multiple = 'multiple',   // <- corregido el typo
   CaseStudy = 'caseStudy',
 }
 
 // Patrones por crédito (cada racha = 6 preguntas)
 // Cada entrada del array = una racha; dentro, el orden de tipos.
 const PATTERN_2CREDITS: QuestionType[][] = [
-  [
-    QuestionType.Interactive,
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Interactive,
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
+  [QuestionType.Interactive, QuestionType.Multiple,  QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Multiple,    QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Multiple,    QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Interactive, QuestionType.Multiple,  QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
 ];
 
 const PATTERN_3CREDITS: QuestionType[][] = [
-  [
-    QuestionType.Interactive,
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Interactive,
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
-  [
-    QuestionType.Interactive,
-    QuestionType.Multiple,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-    QuestionType.CaseStudy,
-  ],
+  [QuestionType.Interactive, QuestionType.Multiple,  QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Multiple,    QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Interactive, QuestionType.Multiple,  QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Multiple,    QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
+  [QuestionType.Interactive, QuestionType.Multiple,  QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy, QuestionType.CaseStudy],
 ];
 
 @Injectable()
@@ -116,9 +54,7 @@ export class QuestionsService {
           : this.buildDefaultPattern(credits); // fallback si hay otras cargas de créditos
 
     if (rachaIndex < 1 || rachaIndex > pattern.length) {
-      throw new BadRequestException(
-        'No existe racha para los créditos de esta materia',
-      );
+      throw new BadRequestException('No existe racha para los créditos de esta materia');
     }
 
     const types = pattern[rachaIndex - 1];
@@ -133,12 +69,7 @@ export class QuestionsService {
   }
 
   // Texto base por tipo (ajústalo a tu narrativa)
-  private makeText(
-    t: QuestionType,
-    subjectName: string,
-    rachaIndex: number,
-    num: number,
-  ) {
+  private makeText(t: QuestionType, subjectName: string, rachaIndex: number, num: number) {
     switch (t) {
       case QuestionType.Interactive:
         return `(${subjectName}) Racha ${rachaIndex} · Pregunta ${num}: Interactiva`;
@@ -149,7 +80,7 @@ export class QuestionsService {
       default:
         return `(${subjectName}) Racha ${rachaIndex} · Pregunta ${num}`;
     }
-  }
+    }
 
   // Fallback genérico si en el futuro hay otras cargas de créditos
   private buildDefaultPattern(credits: number): QuestionType[][] {
@@ -165,7 +96,7 @@ export class QuestionsService {
     return Array.from({ length: rachas }).map((_, idx) =>
       idx % 2 === 0
         ? base
-        : [QuestionType.Multiple, ...base.slice(2), QuestionType.CaseStudy],
+        : [QuestionType.Multiple, ...base.slice(2), QuestionType.CaseStudy]
     );
   }
 }

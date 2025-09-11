@@ -31,7 +31,7 @@ export class DashboardController {
       typeof profile.programId === 'string'
         ? (programMap[profile.programId] ?? Number(profile.programId))
         : profile.programId;
-    //
+//
     const allSubjects = this.subjectsService.findByProgram(resolvedProgramId);
     const currentSubjects = Array.isArray(allSubjects)
       ? allSubjects.filter((s: any) => s.semester === profile.semester)

@@ -15,11 +15,8 @@ export class ResultsController {
   getHistory(@Param('userId') userId: string) {
     return this.resultsService.getUserHistory(userId);
   }
-  @Get('progress')
-  getProgress(
-    @Query('userId') userId: string,
-    @Query('subjectId') subjectId: string,
-  ) {
+     @Get('progress')
+  getProgress(@Query('userId') userId: string, @Query('subjectId') subjectId: string) {
     // TODO: reemplazar este mock por llamada real a ModulesService
     const subjectModules = [
       { id: `${subjectId}-r1`, name: 'Racha 1' },
