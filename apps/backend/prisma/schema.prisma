@@ -65,7 +65,7 @@ model Subject {
   questions Question[]
   results   Result[]
 
-  @@unique([programId, code])
+  @@unique([programId, code], name: "programId_code")
   @@index([programId])
   @@index([programId, semester])
 }
@@ -138,6 +138,8 @@ model Question {
 
   @@unique([subjectId, block, text])
   @@index([subjectId])
+  @@index([subjectId, block]) // ⇦ NUEVO: filtrar por racha
+  @@index([type]) // ⇦ NUEVO: si harás stats por tipo
 }
 
 model Result {
