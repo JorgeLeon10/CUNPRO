@@ -33,6 +33,7 @@
     "prisma:seed:root:host": "dotenv -e apps/backend/.env.host -- prisma db seed --schema apps/backend/prisma/schema.prisma",
     "dc:migrate": "docker compose exec backend npx prisma migrate dev",
     "dc:generate": "docker compose exec backend npx prisma generate",
+    "studio:docker": "docker compose exec backend npx prisma studio --schema prisma/schema.prisma --port 5555",
     "dc:seed": "docker compose exec backend npx prisma db seed",
     "dc:reset": "docker compose exec backend npx prisma migrate reset --force",
     "dc:studio": "docker compose exec -it backend npx prisma studio",

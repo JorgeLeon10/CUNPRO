@@ -2,11 +2,11 @@
 import { Module } from '@nestjs/common';
 import { QuestionsController } from './questions.controller';
 import { QuestionsService } from './questions.service';
-import { SubjectsModule } from '../subjects/subjects.module';
+import { PrismaService } from '../prisma/prisma.service';
+
 @Module({
   controllers: [QuestionsController],
-  providers: [QuestionsService],
+  providers: [QuestionsService, PrismaService],
   exports: [QuestionsService],
-   imports: [SubjectsModule]
 })
 export class QuestionsModule {}

@@ -5,13 +5,17 @@ import { QuestionsService } from './questions.service';
 @Controller('questions')
 export class QuestionsController {
   constructor(private readonly service: QuestionsService) {}
-
-  // GET /questions?subjectId=1&block=2
+  @Get('blocks')
+  blocks(@Query('subjectId', ParseIntPipe) subjectId: number) {
+    return this.service.blocksForSubject(subjectId);
+  }
+  
   @Get()
-  getBySubjectAndBlock(
+  bySubjectAndBlock(
     @Query('subjectId', ParseIntPipe) subjectId: number,
     @Query('block', ParseIntPipe) block: number,
   ) {
     return this.service.bySubjectAndBlock(subjectId, block);
   }
 }
+
