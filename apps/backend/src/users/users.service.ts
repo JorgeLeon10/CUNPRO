@@ -29,7 +29,7 @@ export class UsersService {
       programId: 'prog-is',
       semester: 1,
       avatar: 'mascota-3',
-    },
+    }
   ];
 
   findByEmail(email: string) {

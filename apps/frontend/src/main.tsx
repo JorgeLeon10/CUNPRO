@@ -5,7 +5,7 @@ import "./index.css";
 
 // Providers de tu app
 import { AuthProvider } from "./context/AuthContext";
-import { ProgramProvider } from "./context/ProgramContext";
+import ProgramProvider from "./context/ProgramContext";
 import { AudioProvider } from "./pages/audio/AudioProvider";
 
 // Router principal

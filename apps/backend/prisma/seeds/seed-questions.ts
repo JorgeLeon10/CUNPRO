@@ -1,4 +1,4 @@
-// prisma/seeds/seed-questions.ts
+// apps/backend/prisma/seeds/seed-questions.ts
 import { PrismaClient } from '@prisma/client';
 import { questionsBySubjectCode } from '../seed-data/questions.data';
 

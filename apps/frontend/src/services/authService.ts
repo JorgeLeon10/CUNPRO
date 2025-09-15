@@ -1,9 +1,39 @@
-// src/services/authService.ts
+// apps/frontend/src/services/authService.ts
 import api from "./api";
-import type { User } from "../types/User";
+import type { User } from "@/types/User";
 
-export const loginUser = (email: string, password: string) =>
-  api.post<{ message: string; user: User }>("/auth/login", { email, password });
+/**
+ * Hacemos el tipo de respuesta FLEXIBLE para soportar:
+ * - token en body con nombres distintos
+ * - user como "user" o "profile"
+ * - backends que envían un "data" anidado
+ */
+export interface LoginResponse {
+  message?: string;
+  user?: User;
+  profile?: User;
+  access_token?: string;
+  token?: string;
+  accessToken?: string;
+  jwt?: string;
+  // algunos backends envían otro objeto dentro de "data"
+  data?: {
+    user?: User;
+    profile?: User;
+    access_token?: string;
+    token?: string;
+    accessToken?: string;
+    jwt?: string;
+    [k: string]: unknown;
+  };
+  [k: string]: unknown;
+}
 
-export const getUserProfile = (email: string) =>
-  api.get<User>("/users/profile", { params: { email } });
+export function loginUser(email: string, password: string) {
+  // Tipamos el post para evitar el warning de "tipo no usado"
+  return api.post<LoginResponse>("/auth/login", { email, password });
+}
+
+export const getUserProfile = (email: string) => {
+  return api.get<User>("/users/profile", { params: { email } });
+};

@@ -1,155 +1,174 @@
 // src/pages/Dashboard/Materias/MateriaView.tsx
-// Importa React y los hooks `useState` y `useEffect`.
-import React from "react";
-import { useState, useEffect } from "react";
-// Importa los hooks de React Router para obtener parámetros de la URL y navegar.
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-// Importa los componentes hijos que se renderizan en cada fase.
+
 import ContenedorPreguntas from "../ContenedorPreguntas";
 import Bienvenida from "../Bienvenida";
-// Importa la función y el tipo de configuración de la materia.
-import {
-  getMateriaConfig,
-  type MateriaConfig,
-} from "../../../../services/semestres.config";
-import RachaIntermedia from "./Rachaintermedia";
-import RachaFinal from "./Rachafinal";
-// Importa la lista de minijuegos y su tipo.
+import RachaIntermedia from "../Rachas/Rachaintermedia";
+import RachaFinal from "../Rachas/Rachafinal";
+
 import {
   TODOS_LOS_MINIJUEGOS,
   type TipoMinijuego,
 } from "../Minijuegos/minijuego.registry";
 
-// Define el componente principal `MateriaView`.
-export default function MateriaView() {
-  // Obtiene el `idMateria` de los parámetros de la URL.
-  const { idMateria } = useParams();
+import {
+  RestTimerProvider,
+  useRestTimer,
+} from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
+
+import { useMateriaFromQuestions } from "../../../../services/useMateriaFromQuestions";
+import {
+  getMateriaConfig,
+  type MateriaConfig,
+} from "../../../../services/semestres.config";
+
+const DURACION_DESCANSO = 5 * 60; // 5 minutos
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === "true";
+
+function MateriaViewInner() {
+  const { idMateria } = useParams(); // puede ser numérico o un "code" si usas mock
   const navigate = useNavigate();
 
-  // Estado para la configuración de la materia cargada.
-  const [materia, setMateria] = useState<MateriaConfig | null>(null);
-  // Estado para rastrear el índice de la racha actual.
   const [rachaActualIndex, setRachaActualIndex] = useState(0);
-  // Estado para controlar la fase actual del flujo de la materia.
   const [fase, setFase] = useState<
-    | "cargando"
-    | "bienvenida"
-    | "en-racha"
-    | "fin-racha"
-    | "fin-materia"
-    | "error"
+    "cargando" | "bienvenida" | "en-racha" | "fin-racha" | "fin-materia" | "error"
   >("cargando");
 
-  // CAMBIO 2: Añade estados para gestionar los minijuegos.
-  // `juegosDisponibles`: una lista de minijuegos que aún no se han jugado.
+  // Minijuegos (solo lista disponible; no guardamos el elegido para evitar warning)
   const [juegosDisponibles, setJuegosDisponibles] =
     useState<TipoMinijuego[]>(TODOS_LOS_MINIJUEGOS);
-  // `juegoDeEstaRacha`: el minijuego seleccionado para la racha actual.
-  const [juegoDeEstaRacha, setJuegoDeEstaRacha] =
-    useState<TipoMinijuego | null>(null);
 
-  // `useEffect` para cargar la configuración de la materia cuando el componente se monta o el `idMateria` cambia.
+  const { start, reset } = useRestTimer();
+
+  // ===== CARGA DE MATERIA =====
+  const numericId =
+    idMateria && !Number.isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
+
+  const { materia: materiaBE, estado: estadoBE } = useMateriaFromQuestions(
+    !USE_MOCK ? numericId : undefined
+  );
+
+  const [materiaMock, setMateriaMock] = useState<MateriaConfig | null>(null);
+  const materia: MateriaConfig | null = USE_MOCK ? materiaMock : materiaBE;
+
+  // Efecto: modo MOCK
   useEffect(() => {
+    if (!USE_MOCK) return;
+
     if (!idMateria) {
       setFase("error");
       return;
     }
-    const materiaData = getMateriaConfig(idMateria);
-    if (materiaData) {
-      setMateria(materiaData);
+    const m = getMateriaConfig(idMateria);
+    if (m) {
+      setMateriaMock(m);
       setFase("bienvenida");
     } else {
       setFase("error");
     }
-  }, [idMateria]);
+  }, [USE_MOCK, idMateria]);
 
-  // CAMBIO 3: Lógica inteligente para seleccionar un minijuego de forma aleatoria.
-  // Se ejecuta cuando el usuario completa una racha de preguntas.
-  const handleRachaCompleta = () => {
-    // Comprueba si hay más rachas por jugar.
-    if (materia && rachaActualIndex < materia.rachas.length - 1) {
-      let juegosNoJugados = [...juegosDisponibles];
-      // Si todos los juegos disponibles se han jugado, reinicia la lista.
-      if (juegosNoJugados.length === 0) {
-        juegosNoJugados = TODOS_LOS_MINIJUEGOS;
-      }
+  // Efecto: modo BACKEND
+  useEffect(() => {
+    if (USE_MOCK) return;
 
-      // Elige un minijuego al azar de la lista de disponibles.
-      const randomIndex = Math.floor(Math.random() * juegosNoJugados.length);
-      const proximoJuego = juegosNoJugados[randomIndex];
-
-      // Actualiza el estado para que el juego seleccionado no se repita en la siguiente racha.
-      setJuegosDisponibles(juegosNoJugados.filter((j) => j !== proximoJuego));
-      // Guarda el juego seleccionado para esta racha.
-      setJuegoDeEstaRacha(proximoJuego);
-
-      // Cambia la fase a la pantalla intermedia de fin de racha.
-      setFase("fin-racha");
-    } else {
-      // Si no hay más rachas, cambia la fase a la pantalla final de la materia.
-      setFase("fin-materia");
+    if (!numericId) {
+      setFase("error");
+      return;
     }
-  };
+    if (estadoBE === "cargando") setFase("cargando");
+    if (estadoBE === "ok") setFase("bienvenida");
+    if (estadoBE === "error") setFase("error");
+  }, [USE_MOCK, numericId, estadoBE]);
 
-  // Manejador para pasar a la siguiente racha.
-  const handleSiguienteRacha = () => {
+  // ===== LÓGICA RACHAS / TIMER =====
+  const handleSiguienteRacha = useCallback(() => {
     setRachaActualIndex((prev) => prev + 1);
     setFase("en-racha");
-  };
+  }, []);
 
-  // Función que renderiza el componente adecuado según la fase actual.
-  const renderContent = () => {
-    if (fase === "cargando")
-      return <div className="text-white text-center">Cargando materia...</div>;
-    if (fase === "error" || !materia)
+  const handleRachaCompleta = useCallback(() => {
+    if (!materia) return;
+
+    if (rachaActualIndex < materia.rachas.length - 1) {
+      const pool = juegosDisponibles.length ? juegosDisponibles : TODOS_LOS_MINIJUEGOS;
+      const idx = Math.floor(Math.random() * pool.length);
+      const juego = pool[idx];
+      setJuegosDisponibles(pool.filter((j) => j !== juego));
+      setFase("fin-racha");
+    } else {
+      setFase("fin-materia");
+    }
+  }, [materia, rachaActualIndex, juegosDisponibles]);
+
+  // Timer gobernado por fase (añadimos handleSiguienteRacha en deps)
+  useEffect(() => {
+    if (fase === "fin-racha") {
+      start(DURACION_DESCANSO, {
+        warnAt: 10,
+        onExpire: () => handleSiguienteRacha(),
+      });
+    } else {
+      reset();
+    }
+  }, [fase, start, reset, handleSiguienteRacha]);
+
+  // ===== RENDER =====
+  if (fase === "cargando")
+    return <div className="text-white text-center">Cargando materia...</div>;
+
+  if (fase === "error" || !materia)
+    return (
+      <div className="text-white text-center">
+        Error: Materia no encontrada o id inválido.
+      </div>
+    );
+
+  const rachaActual = materia.rachas[rachaActualIndex];
+
+  switch (fase) {
+    case "bienvenida":
       return (
-        <div className="text-white text-center">
-          Error: Materia no encontrada.
-        </div>
+        <Bienvenida
+          materiaId={idMateria}
+          onContinue={() => setFase("en-racha")}
+          onBack={() => navigate(-1)}
+        />
       );
 
-    const rachaActual = materia.rachas[rachaActualIndex];
+    case "en-racha":
+      return (
+        <ContenedorPreguntas
+          key={rachaActual.id}
+          preguntas={rachaActual.preguntas}
+          onRachaCompleta={handleRachaCompleta}
+        />
+      );
 
-    switch (fase) {
-      case "bienvenida":
-        return (
-          // Muestra la pantalla de bienvenida.
-          <Bienvenida
-            materiaId={idMateria}
-            onContinue={() => setFase("en-racha")}
-            onBack={() => navigate(-1)}
-          />
-        );
-      case "en-racha":
-        return (
-          // Muestra el contenedor de preguntas.
-          <ContenedorPreguntas
-            key={rachaActual.id}
-            preguntas={rachaActual.preguntas}
-            onRachaCompleta={handleRachaCompleta}
-          />
-        );
-      case "fin-racha":
-        // CAMBIO 4: Pasa el ID del minijuego seleccionado al componente `RachaIntermedia`.
-        return (
-          <RachaIntermedia
-            rachaActual={rachaActualIndex + 1}
-            totalRachas={materia.rachas.length}
-            onContinuar={handleSiguienteRacha}
-            minijuegoId={juegoDeEstaRacha!} // El '!' le dice a TypeScript que el valor no será null.
-          />
-        );
-      case "fin-materia":
-        return <RachaFinal />;
-      default:
-        return null;
-    }
-  };
+    case "fin-racha":
+      return (
+        <RachaIntermedia
+          rachaActual={rachaActualIndex + 1}
+          totalRachas={materia.rachas.length}
+          onContinuar={handleSiguienteRacha}
+        />
+      );
 
-  // Retorna el contenedor principal con el contenido renderizado dinámicamente.
+    case "fin-materia":
+      return <RachaFinal />;
+
+    default:
+      return null;
+  }
+}
+
+export default function MateriaView() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6 flex flex-col">
-      {renderContent()}
-    </div>
+    <RestTimerProvider>
+      <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6 flex flex-col">
+        <MateriaViewInner />
+      </div>
+    </RestTimerProvider>
   );
 }

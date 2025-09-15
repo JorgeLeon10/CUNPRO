@@ -1,13 +1,19 @@
+// apps/backend/src/auth/auth.module.ts
 import { Module } from '@nestjs/common';
-import { AuthService } from './auth.service';
+import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
-import { UsersModule } from '../users/users.module';
-import { PreRegisteredModule } from '../pre-registered/pre-registered.module';
+import { AuthService } from './auth.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Module({
-  imports: [UsersModule, PreRegisteredModule],  // 👈 importante
+  imports: [
+    JwtModule.register({
+      global: true,
+      secret: process.env.JWT_SECRET || 'dev-secret',
+      signOptions: { expiresIn: '7d' },
+    }),
+  ],
   controllers: [AuthController],
-  providers: [AuthService],
-  
+  providers: [AuthService, PrismaService],
 })
 export class AuthModule {}

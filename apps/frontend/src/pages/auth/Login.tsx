@@ -6,14 +6,14 @@ import { FaUser, FaEnvelope, FaLock } from "react-icons/fa";
 import LoginAnimation from "../../assets/Animations/LoadingAnimation.json";
 import Logo from "../../assets/images/LogoCun.svg";
 import { useAudio } from "../audio/useAudio";
-import { loginUser } from "../../services/authService";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 
 // 🔧 Signup desactivado por defecto
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ENABLE_SIGNUP = (import.meta as any)?.env?.VITE_ENABLE_SIGNUP === "true";
 
-const ALLOWED_EMAILS = ["ana.admin@cun.edu.co"]; // 🔒 Gate temporal (flujo normal)
+const ALLOWED_EMAILS = ["ana.admin@cun.edu.co","admin@cun.edu.co",
+  "estudiante@cun.edu.co"]; // 🔒 Gate temporal
 
 const Login: React.FC = () => {
   const { login } = useAuth();
@@ -32,7 +32,6 @@ const Login: React.FC = () => {
 
   const initVolDone = useRef(false);
 
-  // 1) Normaliza volúmenes una sola vez cuando el audio está ON
   useEffect(() => {
     if (!enabled || initVolDone.current) return;
     if (volumes.master === 0) setVolume("master", 1);
@@ -40,7 +39,6 @@ const Login: React.FC = () => {
     initVolDone.current = true;
   }, [enabled, volumes.master, volumes.ambient, setVolume]);
 
-  // 2) Controla el ambiente SOLO con el toggle
   useEffect(() => {
     if (!enabled) return;
     if (ambientOn) {
@@ -50,14 +48,12 @@ const Login: React.FC = () => {
     }
   }, [enabled, ambientOn, play, stop]);
 
-  // 3) Apaga el ambiente al desmontar
   useEffect(() => {
     return () => {
       stop("ambient.2", { fadeOutMs: 300 });
     };
   }, [stop]);
 
-  // 🟦 Flujo normal: valida email permitido y va a /register
   const onSubmitHandler = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (loading) return;
@@ -74,15 +70,15 @@ const Login: React.FC = () => {
 
     if (!ALLOWED_EMAILS.includes(email)) {
       alert(
-        "Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co",
+        "Este acceso está temporalmente habilitado solo para ana.admin@cun.edu.co"
       );
       return;
     }
 
     try {
       setLoading(true);
-      const response = await loginUser(email, password);
-      login(response.data.user);
+      // 👇 usamos el login del contexto (maneja token y user)
+      await login(email, password);
       navigate("/register");
     } catch (err) {
       console.error(err);
@@ -96,7 +92,6 @@ const Login: React.FC = () => {
     }
   };
 
-  // 🟣 Acceso administrativo: libre, solo navegar
   const handleAdminGo = () => {
     play("ui.continue");
     navigate("/admin/dashboard");
@@ -108,14 +103,18 @@ const Login: React.FC = () => {
       <div className="absolute top-4 right-4 flex gap-2">
         <button
           onClick={() => toggleEnabled()}
-          className={`px-3 py-1 rounded text-xs ${enabled ? "bg-green-600" : "bg-gray-600"} text-white`}
+          className={`px-3 py-1 rounded text-xs ${
+            enabled ? "bg-green-600" : "bg-gray-600"
+          } text-white`}
           title="Audio global ON/OFF"
         >
           {enabled ? "Audio ON" : "Audio OFF"}
         </button>
         <button
           onClick={() => setAmbientOn((v) => !v)}
-          className={`px-3 py-1 rounded text-xs ${ambientOn ? "bg-emerald-600" : "bg-slate-600"} text-white`}
+          className={`px-3 py-1 rounded text-xs ${
+            ambientOn ? "bg-emerald-600" : "bg-slate-600"
+          } text-white`}
           title="Ambiente de esta pantalla ON/OFF"
         >
           {ambientOn ? "Ambiente ON" : "Ambiente OFF"}
@@ -133,7 +132,9 @@ const Login: React.FC = () => {
             height: "135px",
             filter: "drop-shadow(0px 5px 5px rgba(92, 100, 167, 0.58))",
           }}
-          className={`absolute ${currentState === "login" ? " left-50 top-5" : "top-10 left-60"} w-50 h-28 object-contain md:hidden z-10 transition-all duration-300`}
+          className={`absolute ${
+            currentState === "login" ? " left-50 top-5" : "top-10 left-60"
+          } w-50 h-28 object-contain md:hidden z-10 transition-all duration-300`}
         />
 
         {/* Lado izquierdo: Formulario */}
@@ -146,11 +147,8 @@ const Login: React.FC = () => {
             {currentState === "login" ? "Iniciar Sesión" : "Crear cuenta"}
           </h2>
 
-          <form
-            onSubmit={onSubmitHandler}
-            className="w-full flex flex-col gap-6"
-          >
-            {/* Bloque signup (oculto por defecto, sin warning) */}
+          <form onSubmit={onSubmitHandler} className="w-full flex flex-col gap-6">
+            {/* Bloque signup (opcional) */}
             {ENABLE_SIGNUP && currentState === "signup" && (
               <div>
                 <label className="text-indigo-900 font-medium text-lg">
@@ -201,14 +199,11 @@ const Login: React.FC = () => {
             </div>
 
             <div className="flex flex-col items-center w-full gap-3 mt-4">
-              {/* Enlaces tipo texto */}
               {currentState === "login" && (
                 <div className="flex flex-col items-center gap-2">
                   <p className="text-indigo-900 text-sm hover:underline cursor-pointer">
                     ¿Olvidaste tu contraseña?
                   </p>
-
-                  {/* Enlace que abre el panel interno de admin */}
                   <p
                     onClick={() => {
                       setShowAdmin(true);
@@ -222,7 +217,6 @@ const Login: React.FC = () => {
                 </div>
               )}
 
-              {/* Botón principal (igual que antes) */}
               <button
                 type="submit"
                 disabled={loading}
@@ -232,8 +226,8 @@ const Login: React.FC = () => {
                 {loading
                   ? "Validando..."
                   : currentState === "login"
-                    ? "Ingresar"
-                    : "Registrarse"}
+                  ? "Ingresar"
+                  : "Registrarse"}
               </button>
             </div>
           </form>
@@ -249,9 +243,11 @@ const Login: React.FC = () => {
           />
         </div>
 
-        {/* Overlay interno del panel administrativo */}
+        {/* Overlay Acceso admin */}
         <div
-          className={`absolute inset-0 flex items-center justify-center transition ${showAdmin ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"} bg-black/40`}
+          className={`absolute inset-0 flex items-center justify-center transition ${
+            showAdmin ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
+          } bg-black/40`}
         >
           <div className="w-[90%] max-w-md bg-white rounded-2xl shadow-2xl p-6">
             <h3 className="text-2xl font-bold text-indigo-900 mb-1">

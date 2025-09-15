@@ -11,7 +11,7 @@ import CUNLogo from "../../assets/images/logoblanco.svg";
 import { useNavigate } from "react-router-dom";
 // Importa los hooks de audio y autenticación.
 import { useAudio } from "../audio/useAudio";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 // Importa `motion` de Framer Motion para animaciones.
 import { motion } from "framer-motion";
 

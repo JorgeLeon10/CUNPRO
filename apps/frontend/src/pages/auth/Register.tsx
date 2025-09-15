@@ -1,8 +1,9 @@
+// apps/frontend/src/pages/auth/Register.tsx
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { motion } from "framer-motion";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "@/context/useAuth";
 import Lottie from "lottie-react";
 import Image from "../../assets/images/Feliz.svg";
 import Logo from "../../assets/images/LogoCun.svg";
@@ -43,52 +44,40 @@ const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
   ],
 };
 
-// ---------- Mapa inverso: Programa -> Escuela ----------
 const PROGRAM_TO_SCHOOL: Record<string, SchoolKey> = Object.entries(
-  PROGRAMS_BY_SCHOOL,
-).reduce(
-  (acc, [school, programs]) => {
-    programs.forEach((p) => {
-      acc[p] = school as SchoolKey;
-    });
-    return acc;
-  },
-  {} as Record<string, SchoolKey>,
-);
+  PROGRAMS_BY_SCHOOL
+).reduce((acc, [school, programs]) => {
+  programs.forEach((p) => {
+    acc[p] = school as SchoolKey;
+  });
+  return acc;
+}, {} as Record<string, SchoolKey>);
 
-// Lista plana de todos los programas (para seleccionar primero el programa)
 const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
 
-// ----------------------------------------------------------------
-
 const Register: React.FC = () => {
-  const { user, login } = useAuth();
+  const { user, updateUser } = useAuth(); // 👈 usamos updateUser
   const navigate = useNavigate();
 
-  // UI dropdown arrows
   const [escuelaOpen, setEscuelaOpen] = useState(false);
   const [programaOpen, setProgramaOpen] = useState(false);
 
-  // Form state
   const [name, setName] = useState("");
   const [lastName, setLastName] = useState("");
   const [school, setSchool] = useState<SchoolKey | "">("");
   const [program, setProgram] = useState<string>("");
   const [idNumber, setIdNumber] = useState("");
 
-  // Cuando cambia el programa, se infiere automáticamente la escuela
   const handleProgramChange = (value: string) => {
     setProgram(value);
     const inferredSchool = PROGRAM_TO_SCHOOL[value];
     setSchool(inferredSchool || "");
   };
 
-  // (Se deja por si más adelante permites elegir escuela manualmente; hoy está deshabilitado)
   const handleSchoolChange = (value: string) => {
     setSchool(value as SchoolKey);
   };
 
-  // Solo números en identificación
   const handleIdChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const onlyDigits = e.target.value.replace(/\D/g, "");
     setIdNumber(onlyDigits);
@@ -98,27 +87,29 @@ const Register: React.FC = () => {
     event.preventDefault();
 
     if (!user) {
-      alert("No se encontro un usuario. Por favor, inicia sesión de nuevo. ");
+      alert("No se encontró un usuario. Por favor, inicia sesión de nuevo.");
       navigate("/login");
       return;
     }
 
-    const registrationData = {
+    const patch = {
       name,
       lastName,
       fullName: `${name} ${lastName}`.trim(),
       school,
       program,
       idNumber,
-      completedAt: new Date().toISOString(),
-      completedRegistration: true,
+      // flags opcionales:
+      // completedRegistration: true,
+      // completedAt: new Date().toISOString(),
     };
-    const updatedUser = { ...user, ...registrationData };
-    login(updatedUser);
+
+    // 👇 Guardamos en contexto + localStorage
+    updateUser(patch);
 
     navigate("/terms");
   };
-  // Programas disponibles (en este flujo, siempre todos)
+
   const programs = useMemo(() => ALL_PROGRAMS, []);
 
   return (
@@ -132,13 +123,11 @@ const Register: React.FC = () => {
             className="absolute top-5 right-10 w-20 h-auto object-contain md:hidden z-10"
           />
 
-          {/* Logo */}
           <div className="mb-10">
             <img src={Logo} alt="Logo CUN" className="h-10" />
           </div>
 
           <form onSubmit={onSubmitHandler} className="space-y-6 font-sans">
-            {/* Nombre */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Nombre
@@ -153,7 +142,6 @@ const Register: React.FC = () => {
               />
             </div>
 
-            {/* Apellido */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Apellido
@@ -168,7 +156,6 @@ const Register: React.FC = () => {
               />
             </div>
 
-            {/* Programa (PRIMERO) */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Seleccione su programa
@@ -197,14 +184,8 @@ const Register: React.FC = () => {
                   <FaChevronDown className="text-indigo-800" />
                 </motion.div>
               </div>
-              {program && !school && (
-                <p className="text-sm text-red-600 mt-2">
-                  El programa seleccionado no tiene escuela asociada.
-                </p>
-              )}
             </div>
 
-            {/* Escuela (se autoselecciona y queda bloqueada) */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Escuela
@@ -220,9 +201,7 @@ const Register: React.FC = () => {
                   className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 bg-gray-100 cursor-not-allowed shadow-sm"
                 >
                   <option value="">
-                    {program
-                      ? "Detectando escuela…"
-                      : "Primero elige un programa"}
+                    {program ? "Detectando escuela…" : "Primero elige un programa"}
                   </option>
                   {SCHOOLS.map((s) => (
                     <option key={s} value={s}>
@@ -240,7 +219,6 @@ const Register: React.FC = () => {
               </div>
             </div>
 
-            {/* Cédula (solo números) */}
             <div>
               <label className="block text-base font-medium text-blue-900 mb-2">
                 Ingrese su cédula
@@ -257,7 +235,6 @@ const Register: React.FC = () => {
               />
             </div>
 
-            {/* Botón */}
             <div className="pt-4">
               <button
                 type="submit"
@@ -271,12 +248,7 @@ const Register: React.FC = () => {
 
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
-          <Lottie
-            animationData={RegisterAnimation}
-            loop
-            autoplay
-            style={{ width: 550, height: 550 }}
-          />
+          <Lottie animationData={RegisterAnimation} loop autoplay style={{ width: 550, height: 550 }} />
         </div>
       </div>
     </div>

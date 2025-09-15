@@ -1,6 +1,6 @@
-// Importaciones de React y librerías externas
+// src/pages/Dashboard/DashboardPrincipal.tsx
 import React, { useEffect, useState, useRef, useCallback } from "react";
-// Importa íconos de la librería Feather Icons (fi), Boxicons (bi), y Material Design (md).
+import { useNavigate } from "react-router-dom";
 import {
   FiMenu,
   FiUser,
@@ -17,14 +17,10 @@ import {
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
-// Importa `motion` para animaciones con Framer Motion.
 import { motion } from "framer-motion";
-// Importa el logo y el hook de enrutamiento de React Router.
+
 import Logo from "../../assets/images/LogoBlanco.svg";
-import { useNavigate } from "react-router-dom";
-// Importa el hook de autenticación personalizado.
-import { useAuth } from "../../context/AuthContext";
-// Importa componentes y hooks de la librería Rive para animaciones.
+
 import {
   useRive,
   Layout,
@@ -33,12 +29,10 @@ import {
   useStateMachineInput,
 } from "@rive-app/react-canvas";
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
-// --- NUEVO --- Se corrigió el espacio en la importación
 import BotonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAcademico.riv";
 import BotonEstadisticasCurso from "@/assets/Rive/Buttons/02_Dashboard_estadisticascurso.riv";
-import BotonCentroMensajeso from "@/assets/Rive/Buttons/03_Dashboard_centroMensajes.riv";
+import BotonCentroMensajes from "@/assets/Rive/Buttons/03_Dashboard_centroMensajes.riv";
 
-// Importa los videos de anuncios.
 import V1 from "../../assets/Videos/Anuncio1.mp4";
 import V7 from "../../assets/Videos/Anuncio2.mp4";
 import V8 from "../../assets/Videos/Anuncio3.mp4";
@@ -49,123 +43,12 @@ import V2 from "../../assets/Videos/Anuncio7.mp4";
 import V6 from "../../assets/Videos/Anuncio8.mp4";
 import V9 from "../../assets/Videos/Anuncio9.mp4";
 
-// --- Tipos y datos simulados (mock) ---
-// Define el tipo de dato para un objeto `Semester` (semestre).
-type Semester = {
-  id: number;
-  title: string;
-  subtitle: string;
-  total: number;
-  completed: number;
-  color: "red-500" | "gray-500" | "green-500";
-};
+import { useAuth } from "@/context/useAuth";
+// La función viene del servicio
+import { apiGetSemestersSummary } from "@/services/questionService"; 
+import type { SemesterSummary } from "@/types/academico";
 
-const RIVE_STATE_MACHINE = "State Machine 1";
-
-// Datos de ejemplo para los semestres.
-const semesters: Semester[] = [
-  {
-    id: 1,
-    title: "primer semestre",
-    subtitle: "Ciclo Básico",
-    total: 8,
-    completed: 0,
-    color: "red-500",
-  },
-  {
-    id: 2,
-    title: "segundo semestre",
-    subtitle: "Ciclo Básico 2 ",
-    total: 8,
-    completed: 0,
-    color: "gray-500",
-  },
-  {
-    id: 3,
-    title: "tercer semestre",
-    subtitle: "Ciclo Medio 3",
-    total: 8,
-    completed: 0,
-    color: "green-500",
-  },
-  {
-    id: 4,
-    title: "cuarto semestre",
-    subtitle: "Ciclo Medio 4",
-    total: 8,
-    completed: 0,
-    color: "gray-500",
-  },
-  {
-    id: 5,
-    title: "quinto semestre",
-    subtitle: "Ciclo Medio 5",
-    total: 6,
-    completed: 0,
-    color: "red-500",
-  },
-  {
-    id: 6,
-    title: "sexto semestre",
-    subtitle: "Ciclo Alto 6",
-    total: 6,
-    completed: 0,
-    color: "red-500",
-  },
-  {
-    id: 7,
-    title: "séptimo semestre",
-    subtitle: "Ciclo Alto 7",
-    total: 8,
-    completed: 0,
-    color: "gray-500",
-  },
-  {
-    id: 8,
-    title: "octavo semestre",
-    subtitle: "Ciclo Alto 8",
-    total: 5,
-    completed: 0,
-    color: "red-500",
-  },
-  {
-    id: 9,
-    title: "Noveno semestre",
-    subtitle: "Ultimo Cilclo 9",
-    total: 5,
-    completed: 0,
-    color: "red-500",
-  },
-];
-
-// Componente para la barra de progreso
-const ProgressBar = ({
-  completed,
-  total,
-  color,
-}: {
-  completed: number;
-  total: number;
-  color: Semester["color"];
-}) => {
-  const percentage = (completed / total) * 100;
-  // Mapea el color a una clase de Tailwind CSS.
-  const bgColors = {
-    "red-500": "bg-red-500",
-    "gray-500": "bg-gray-500",
-    "green-500": "bg-green-500",
-  };
-  return (
-    <div className="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
-      <div
-        className={`h-full ${bgColors[color]} transition-all duration-500`}
-        style={{ width: `${percentage}%` }}
-      />
-    </div>
-  );
-};
-
-// Función para obtener las iniciales de un nombre y apellido.
+/* ---------- util ---------- */
 const getInitials = (n?: string, l?: string) => {
   const a = (n || "").trim().charAt(0);
   const b = (l || "").trim().charAt(0);
@@ -173,8 +56,7 @@ const getInitials = (n?: string, l?: string) => {
   return initials.toUpperCase();
 };
 
-/* ---------- Variants de animación (sutiles) ---------- */
-// Variantes para animaciones de Framer Motion.
+/* ---------- anim variants ---------- */
 const pageFade = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: 0.35 } },
@@ -187,16 +69,13 @@ const stagger = {
   hidden: {},
   show: { transition: { staggerChildren: 0.06, delayChildren: 0.1 } },
 };
-/* ---------------------------------------------------- */
 
-/* ---------- Tiles y mensajes  ---------- */
-// Componente de tarjeta de acción con un ícono.
+const RIVE_STATE_MACHINE = "State Machine 1";
 
-/* ---------- Slider de videos (igual tamaños, con fade-in) ---------- */
+/* ================= Slider de videos ================= */
 type VideoItem = { src: string; poster?: string; title?: string };
 type Corner = "tr" | "tl" | "br" | "bl";
 
-// Componente para el slider de videos.
 const VideoSlider: React.FC<{
   items: VideoItem[];
   className?: string;
@@ -208,83 +87,67 @@ const VideoSlider: React.FC<{
   heightClass = "h-56 md:h-64 xl:h-72",
   audioPos = "tr",
 }) => {
-  // Estados para controlar el índice del video, el audio y la pantalla completa.
   const [idx, setIdx] = useState(0);
   const [audioOn, setAudioOn] = useState(false);
   const [isFs, setIsFs] = useState(false);
-  // Referencias a los elementos del DOM.
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  // Funciones para avanzar y retroceder en el slider, memorizadas con `useCallback`.
-  const next = useCallback(
-    () => setIdx((i) => (i + 1) % items.length),
-    [items.length],
-  );
-  const prev = useCallback(
-    () => setIdx((i) => (i - 1 + items.length) % items.length),
-    [items.length],
-  );
+  const next = useCallback(() => setIdx((i) => (i + 1) % items.length), [items.length]);
+  const prev = useCallback(() => setIdx((i) => (i - 1 + items.length) % items.length), [items.length]);
 
-  // Efecto para la reproducción del video cuando el índice cambia.
+  // Sustituye TU primer useEffect de VideoSlider por este:
+useEffect(() => {
+  if (!items.length) return;
+  const v = videoRef.current;
+  if (!v) return;
+  v.muted = !audioOn;
+  v.currentTime = 0;
+  v.play().catch(() => {});
+  const onEnded = () => next();
+  v.addEventListener("ended", onEnded);
+  return () => v.removeEventListener("ended", onEnded);
+}, [idx, items.length, next, audioOn]);
+
+
   useEffect(() => {
-    if (!items.length) return;
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = !audioOn; // Mutea el video según el estado.
-    v.currentTime = 0; // Reinicia el video.
-    v.play().catch(() => {});
-    const onEnded = () => next();
-    v.addEventListener("ended", onEnded); // Escucha el evento `ended` para avanzar.
-    return () => v.removeEventListener("ended", onEnded);
-  }, [idx, items.length, next]);
+  const v = videoRef.current;
+  if (!v) return;
+  v.muted = !audioOn;
+  if (!v.paused) v.play().catch(() => {});
+}, [audioOn]);
 
-  // Efecto para controlar el audio sin reiniciar el video.
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = !audioOn;
-    if (!v.paused) v.play().catch(() => {});
-  }, [audioOn]);
 
-  // --- Funciones para la API de Fullscreen, compatibles con múltiples navegadores ---
   const enterFullscreen = useCallback(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const v = videoRef.current as any;
-    // Maneja Safari en iOS con su API propietaria.
     if (v && typeof v.webkitEnterFullscreen === "function") {
       v.webkitEnterFullscreen();
       setIsFs(true);
       return;
     }
-    // Utiliza la API estándar para el resto de navegadores.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const target = (containerRef.current as any) || v;
     if (target && target.requestFullscreen) {
       target.requestFullscreen().catch(() => {});
     }
   }, []);
-
   const exitFullscreen = useCallback(() => {
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     }
   }, []);
-
-  // Función para alternar entre pantalla completa y normal.
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) exitFullscreen();
     else enterFullscreen();
   }, [enterFullscreen, exitFullscreen]);
 
-  // Escucha los cambios de estado de la API de Fullscreen.
   useEffect(() => {
     const onChange = () => setIsFs(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", onChange);
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  // Escucha los eventos específicos de iOS.
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const v = videoRef.current as any;
@@ -299,7 +162,6 @@ const VideoSlider: React.FC<{
     };
   }, [idx]);
 
-  // Muestra un mensaje si no hay videos.
   if (!items.length) {
     return (
       <div
@@ -313,7 +175,6 @@ const VideoSlider: React.FC<{
   }
 
   const current = items[idx];
-  // Objeto para posicionar los botones en la esquina seleccionada.
   const pos: Record<Corner, string> = {
     tr: "top-2 right-2",
     tl: "top-2 left-2",
@@ -328,7 +189,7 @@ const VideoSlider: React.FC<{
       className={`relative rounded-2xl overflow-hidden border border-white/40 bg-black/20 backdrop-blur-sm shadow-lg ${heightClass} ${className}`}
     >
       <video
-        key={idx} // La clave asegura que el video se reinicie al cambiar de índice.
+        key={idx}
         ref={videoRef}
         className="w-full h-full object-cover"
         src={current.src}
@@ -342,10 +203,8 @@ const VideoSlider: React.FC<{
         onError={(e) => console.error("Error cargando video:", current.src, e)}
       />
 
-      {/* overlay sutil */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-black/0 z-10" />
 
-      {/* Botones (audio + fullscreen) */}
       <div className={`absolute ${pos[audioPos]} z-20 flex gap-2`}>
         <button
           onClick={() => setAudioOn((on) => !on)}
@@ -353,29 +212,20 @@ const VideoSlider: React.FC<{
           title={audioOn ? "Desactivar audio" : "Activar audio"}
           aria-label={audioOn ? "Desactivar audio" : "Activar audio"}
         >
-          {audioOn ? (
-            <FiVolume2 className="h-5 w-5 text-white drop-shadow" />
-          ) : (
-            <FiVolumeX className="h-5 w-5 text-white drop-shadow" />
-          )}
+          {audioOn ? <FiVolume2 className="h-5 w-5 text-white drop-shadow" /> : <FiVolumeX className="h-5 w-5 text-white drop-shadow" />}
         </button>
 
         <button
           onClick={toggleFullscreen}
           className="hidden md:hidden lg:hidden xl:flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md 
-                   ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
+                     ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
           title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
           aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
         >
-          {isFs ? (
-            <FiMinimize className="h-5 w-5 text-white drop-shadow" />
-          ) : (
-            <FiMaximize className="h-5 w-5 text-white drop-shadow" />
-          )}
+          {isFs ? <FiMinimize className="h-5 w-5 text-white drop-shadow" /> : <FiMaximize className="h-5 w-5 text-white drop-shadow" />}
         </button>
       </div>
 
-      {/* Flechas de navegación */}
       <button
         onClick={prev}
         className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/35 p-2 text-white ring-1 ring-white/20 hover:bg-black/55 transition z-20 border"
@@ -391,143 +241,190 @@ const VideoSlider: React.FC<{
         <FiChevronRight />
       </button>
 
-      {/* Puntos de navegación */}
       <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
         {items.map((_, i) => (
-          <span
-            key={i}
-            className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-2 bg-white/50"}`}
-          />
+          <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-2 bg-white/50"}`} />
         ))}
       </div>
     </motion.div>
   );
 };
-/* ---------------------- fin slider ---------------------- */
+/* ================= fin slider ================= */
 
-// --- NUEVO COMPONENTE DE BOTÓN ANIMADO ---
+/* ================= Botón animado Rive ================= */
 type BotonAnimadoRiveProps = {
   onClick: () => void;
-  riveSrc: string; //Prop para ruta archivo .riv
-  aspectRatio: string; //Prop para la proporcion del botón
+  riveSrc: string;
+  aspectRatio: string;
 };
-
 const BotonAnimadoRive: React.FC<BotonAnimadoRiveProps> = ({
   onClick,
   riveSrc,
   aspectRatio,
 }) => {
   const { RiveComponent, rive } = useRive({
-    src: riveSrc, // Asumo que usas el archivo del botón solo
-    stateMachines: "State Machine 1",
+    src: riveSrc,
+    stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
     layout: new Layout({
-      fit: Fit.Cover, // Contain es perfecto para esta estructura
+      fit: Fit.Cover,
       alignment: Alignment.Center,
     }),
   });
-  const hoverInput = useStateMachineInput(
-    rive,
-    "State Machine 1",
-    "ButtonHover",
-  );
-
-  // 2. Handlers de hover que solo afectan a ESTE componente
-  const handleMouseEnter = () => {
-    if (hoverInput) hoverInput.value = true;
-  };
-  const handleMouseLeave = () => {
-    if (hoverInput) hoverInput.value = false;
-  };
+  const hoverInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, "ButtonHover");
 
   return (
     <motion.div
       variants={fadeUp}
       whileTap={{ scale: 0.98 }}
       onClick={onClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      // 1. CONTENEDOR EXTERIOR: Simple, relativo y sin altura fija.
+      onMouseEnter={() => hoverInput && (hoverInput.value = true)}
+      onMouseLeave={() => hoverInput && (hoverInput.value = false)}
       className={`w-full relative cursor-pointer ${aspectRatio}`}
     >
-      {/* 2. CONTENEDOR INTERIOR: Este crea la forma. */}
-      {/* Usa aspect-ratio para ser responsive. Ajusta [5/2] a la proporción de tu botón. */}
-
       <RiveComponent className="w-full h-full" />
     </motion.div>
   );
 };
-// --- FIN DEL NUEVO COMPONENTE ---
+/* ================= fin botón ================= */
 
-// Componente principal del dashboard.
-const Dashboard = () => {
-  // --- PARTE LÓGICA ---
-  const { user, isLoading } = useAuth();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
+/* ================= ProgressBar ================= */
+type BarColor = "red-500" | "gray-500" | "green-500";
+const ProgressBar: React.FC<{ completed: number; total: number; color: BarColor }> = ({
+  completed,
+  total,
+  color,
+}) => {
+  const pct = total > 0 ? (completed / total) * 100 : 0;
+  const map = {
+    "red-500": "bg-red-500",
+    "gray-500": "bg-gray-500",
+    "green-500": "bg-green-500",
+  } as const;
+  return (
+    <div className="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
+      <div className={`h-full ${map[color]} transition-all duration-500`} style={{ width: `${pct}%` }} />
+    </div>
+  );
+};
+
+/* ================= Tipos UI y mapeo ================= */
+type UISemester = {
+  id: number;
+  title: string;
+  subtitle: string;
+  total: number;
+  completed: number;
+  color: BarColor;
+};
+
+// Mapea lo que venga del backend a la forma que la UI espera.
+const toUISemester = (s: SemesterSummary): UISemester => {
+  const anyS = s as unknown as Record<string, unknown>;
+  const id =
+    (anyS["id"] as number) ??
+    (anyS["semester"] as number) ??
+    0;
+  const total =
+    (anyS["total"] as number) ??
+    (anyS["totalSubjects"] as number) ??
+    0;
+  const completed =
+    (anyS["completed"] as number) ??
+    (anyS["completedSubjects"] as number) ??
+    0;
+
+  const ratio = total > 0 ? completed / total : 0;
+  const color: BarColor = ratio >= 0.66 ? "green-500" : ratio > 0 ? "gray-500" : "red-500";
+
+  return {
+    id,
+    title: `Semestre ${id}`,
+    subtitle: "Materias del plan",
+    total,
+    completed,
+    color,
+  };
+};
+
+/* ================= Main Dashboard ================= */
+const Dashboard: React.FC = () => {
+  const { user, isLoading: isAuthLoading } = useAuth();
   const navigate = useNavigate();
 
-  // Referencia para el elemento donde se colocará la animación de Rive.
-  const trophyRef = useRef<HTMLDivElement | null>(null);
+  const [semesters, setSemesters] = useState<UISemester[]>([]);
+  const [isSemestersLoading, setIsSemestersLoading] = useState(true);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // Hook para usar la animación de Rive del TROFEO.
+  // Rive Trofeo (header)
+  const trophyRef = useRef<HTMLDivElement | null>(null);
   const { RiveComponent: TrofeoComponent, rive: riveTrofeo } = useRive({
     src: TrofeoKunAnimado,
     stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.TopCenter }),
   });
+  const trofeoHoveringInput = useStateMachineInput(riveTrofeo, RIVE_STATE_MACHINE, "isHovering");
 
-  // Hook para controlar un input de la máquina de estado de Rive del TROFEO.
-  const trofeoHoveringInput = useStateMachineInput(
-    riveTrofeo,
-    "State Machine 1",
-    "isHovering",
-  );
-  // Funciones para activar/desactivar la animación al pasar el ratón.
-  const handleTrofeoMouseEnter = () => {
-    if (trofeoHoveringInput) trofeoHoveringInput.value = true;
-  };
-  const handleTrofeoMouseLeave = () => {
-    if (trofeoHoveringInput) trofeoHoveringInput.value = false;
-  };
+ // Carga de semestres (validando que programId sea numérico)
+useEffect(() => {
+  // intentamos convertir lo que venga a número
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pid = Number((user as any)?.programId);
 
-  // Efecto que redirige al usuario a la página de inicio de sesión si no está autenticado.
+  // si ya terminó auth y NO tengo un programId numérico, no llamo al backend
+  if (!isAuthLoading && (!Number.isFinite(pid) || pid <= 0)) {
+    console.warn("programId inválido, omito carga de semestres:", user?.programId);
+    setIsSemestersLoading(false);
+    setSemesters([]);
+    return;
+  }
+
+  if (Number.isFinite(pid) && pid > 0) {
+    setIsSemestersLoading(true);
+    apiGetSemestersSummary(pid)
+      .then((data) => setSemesters((data || []).map(toUISemester)))
+      .catch((err) => {
+        console.error("Error cargando el resumen de semestres:", err);
+        setSemesters([]);
+      })
+      .finally(() => setIsSemestersLoading(false));
+  }
+}, [user?.programId, isAuthLoading]);
+
+  // Redirección si no hay usuario (una vez cargó auth)
   useEffect(() => {
-    if (!isLoading && !user) navigate("/login");
-  }, [user, isLoading, navigate]);
-  // Muestra un mensaje de carga si los datos del usuario no están listos.
-  if (isLoading || !user) return <div>Cargando...</div>;
+    if (!isAuthLoading && !user) navigate("/login");
+  }, [user, isAuthLoading, navigate]);
 
-  // Prepara los datos del usuario para la visualización.
   const initials = getInitials(user?.name, user?.lastName);
-  const schoolTitle = user?.school ? `Escuela ${user.school}` : "Escuela";
-  const programTitle = user?.program || "Programa";
 
-  // Funciones de navegación para los botones.
   const goToProgress = () => navigate("/dashboard/ProgressAcademic");
   const goToStats = () => navigate("/dashboard/ResultadosHomologacion");
   const goToMessages = () => navigate("/dashboard/mensajes");
 
-  // Arreglo de videos para el slider.
-  const videoItems: { src: string; title: string }[] = [
+  const videoItems: VideoItem[] = [
     { src: V1, title: "Bienvenida" },
-    { src: V2, title: "Anuncio" },
-    { src: V3, title: "Anuncio2" },
-    { src: V4, title: "Anuncio3" },
-    { src: V5, title: "Anuncio4" },
-    { src: V6, title: "Anuncio5" },
-    { src: V7, title: "Anuncio6" },
-    { src: V8, title: "Anuncio7" },
-    { src: V9, title: "Anuncio8" },
+    { src: V2, title: "Anuncio 1" },
+    { src: V3, title: "Anuncio 2" },
+    { src: V4, title: "Anuncio 3" },
+    { src: V5, title: "Anuncio 4" },
+    { src: V6, title: "Anuncio 5" },
+    { src: V7, title: "Anuncio 6" },
+    { src: V8, title: "Anuncio 7" },
+    { src: V9, title: "Anuncio 8" },
   ];
 
-  // --- PARTE VISUAL ---
+  const handleTrofeoMouseEnter = () => trofeoHoveringInput && (trofeoHoveringInput.value = true);
+  const handleTrofeoMouseLeave = () => trofeoHoveringInput && (trofeoHoveringInput.value = false);
+
+  if (isAuthLoading || isSemestersLoading) {
+    return <div className="text-white text-center p-10">Cargando...</div>;
+  }
+
   return (
-    <motion.div
-      {...pageFade}
-      className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10"
-    >
-      {/* Menú de navegación lateral */}
+    <motion.div {...pageFade} className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10">
+      {/* Menú lateral */}
       {isMenuOpen && (
         <div className="fixed inset-0 z-50 flex">
           <motion.div
@@ -538,12 +435,8 @@ const Dashboard = () => {
             className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
           >
             <div>
-              <div className="flex justify-between items-center mb-6 ">
-                <img
-                  src={Logo}
-                  alt="Logo"
-                  className="w-24 h-auto object-contain"
-                />
+              <div className="flex justify-between items-center mb-6">
+                <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
                 <button onClick={() => setIsMenuOpen(false)}>
                   <FiX className="text-white" size={24} />
                 </button>
@@ -552,22 +445,13 @@ const Dashboard = () => {
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
                   <FiUser size={18} /> Perfil del estudiante
                 </li>
-                <li
-                  onClick={goToProgress}
-                  className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
-                >
+                <li onClick={goToProgress} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
                   <RiFlashlightLine size={18} /> Progreso académico
                 </li>
-                <li
-                  onClick={goToStats}
-                  className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
-                >
+                <li onClick={goToStats} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
                   <MdOutlineAnalytics size={18} /> Estadísticas de cursos
                 </li>
-                <li
-                  onClick={goToMessages}
-                  className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
-                >
+                <li onClick={goToMessages} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
                   <BiMessageRoundedDetail size={18} /> Centro de mensajes
                 </li>
                 <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
@@ -587,147 +471,78 @@ const Dashboard = () => {
               </div>
             </div>
           </motion.div>
-          <div
-            className="flex-1 bg-[#00000070]"
-            onClick={() => setIsMenuOpen(false)}
-          />
+          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)} />
         </div>
       )}
 
       {/* Header */}
-      <motion.header
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        className="flex items-center justify-between mb-6"
-      >
+      <motion.header variants={fadeUp} initial="hidden" animate="show" className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <img
-            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.fullName || "Estudiante")}`}
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+              user?.fullName || "Estudiante"
+            )}`}
             alt="Perfil"
             className="w-20 h-20 rounded-full bg-white"
           />
           <div>
             <h1 className="text-2xl font-bold">{user?.name || "Nombre"}</h1>
-            <p className="text-lg font-medium">
-              {user?.lastName || "Apellido"}
-            </p>
+            <p className="text-lg font-medium">{user?.lastName || "Apellido"}</p>
           </div>
         </div>
-        <button
-          className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition"
-          onClick={() => setIsMenuOpen(true)}
-        >
+        <button className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition" onClick={() => setIsMenuOpen(true)}>
           <FiMenu size={34} />
         </button>
       </motion.header>
 
-      {/* Título de la escuela/programa */}
-      <motion.h2
-        variants={fadeUp}
-        initial="hidden"
-        animate="show"
-        className="text-4xl font-semibold mb-5"
-      >
-        {schoolTitle}
+      {/* Título escuela/programa */}
+      <motion.h2 variants={fadeUp} initial="hidden" animate="show" className="text-4xl font-semibold mb-5">
+        {user?.school ? `Escuela ${user.school}` : "Escuela"}
       </motion.h2>
 
-      {/* Panel superior con tarjetas de información */}
-      <motion.div
-        variants={stagger}
-        initial="hidden"
-        animate="show"
-        className="w-full mb-6"
-      >
+      {/* Panel superior */}
+      <motion.div variants={stagger} initial="hidden" animate="show" className="w-full mb-6">
         <div className="grid grid-cols-1 gap-3 mb-5 items-start md:grid-cols-2 lg:[grid-template-columns:2.2fr_1fr_1.25fr]">
           {/* Tarjeta principal */}
-          <motion.div
-            variants={fadeUp}
-            className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]"
-          >
-            {/* Contenedor de la animación de Rive (TROFEO) */}
+          <motion.div variants={fadeUp} className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]">
             <div
               ref={trophyRef}
               onMouseEnter={handleTrofeoMouseEnter}
               onMouseLeave={handleTrofeoMouseLeave}
-              className="
-                absolute right-2
-                top-25 sm:-top-6 md:-top-10 lg:-top-5
-                w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-65 lg:h-65
-                z-10
-                pointer-events-none md:pointer-events-auto
-                drop-shadow-[0_6px_5px_rgba(51,73,244,0.6)] 
-              "
+              className="absolute right-2 top-24 sm:-top-6 md:-top-10 lg:-top-5 w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-64 lg:h-64 z-10 pointer-events-none md:pointer-events-auto drop-shadow-[0_6px_5px_rgba(51,73,244,0.6)]"
             >
               <TrofeoComponent className="w-full h-full" />
             </div>
 
-            {/* Texto de la tarjeta */}
             <div>
-              <p className="text-xl font-semibold">
-                {user?.school ? user.school.split(" ")[0] : "Programa"}
-              </p>
-              <h3 className="text-3xl font-bold">{programTitle}</h3>
+              <p className="text-xl font-semibold">{user?.school ? user.school.split(" ")[0] : "Programa"}</p>
+              <h3 className="text-3xl font-bold">{user?.program || "Programa"}</h3>
             </div>
 
-            {/* Barra de progreso de la tarjeta */}
             <div className="mt-4">
-              <p className="text-sm font-semibold text-gray-400 mb-1">
-                Avance 50%
-              </p>
+              <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
               <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-yellow-400 transition-all duration-500"
-                  style={{ width: "50%" }}
-                />
+                <div className="h-full bg-yellow-400 transition-all duration-500" style={{ width: "50%" }} />
               </div>
             </div>
           </motion.div>
 
-          {/* Tiles y mensajes */}
+          {/* Botones animados */}
           <div className="grid grid-cols-1 gap-4">
-            <BotonAnimadoRive
-              onClick={goToProgress}
-              riveSrc={BotonProcesoAcademico}
-              aspectRatio="aspect-[365/72]"
-            />
-
-            <BotonAnimadoRive
-              onClick={goToStats}
-              riveSrc={BotonEstadisticasCurso}
-              aspectRatio="aspect-[365/72]"
-            />
-
-            <BotonAnimadoRive
-              onClick={goToMessages}
-              riveSrc={BotonCentroMensajeso}
-              aspectRatio="aspect-[365/72]"
-            />
+            <BotonAnimadoRive onClick={goToProgress} riveSrc={BotonProcesoAcademico} aspectRatio="aspect-[365/72]" />
+            <BotonAnimadoRive onClick={goToStats} riveSrc={BotonEstadisticasCurso} aspectRatio="aspect-[365/72]" />
+            <BotonAnimadoRive onClick={goToMessages} riveSrc={BotonCentroMensajes} aspectRatio="aspect-[365/72]" />
           </div>
 
           {/* Slider de videos */}
-          <VideoSlider
-            items={videoItems}
-            heightClass="h-56 md:h-62 xl:h-70"
-            audioPos="tr"
-          />
+          <VideoSlider items={videoItems} heightClass="h-56 md:h-62 xl:h-70" audioPos="tr" />
         </div>
       </motion.div>
 
       {/* Tarjetas de semestre */}
-      <motion.div
-        variants={stagger}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5"
-      >
+      <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
         {semesters.map((semester, i) => (
-          <motion.div
-            key={semester.id}
-            variants={fadeUp}
-            whileHover={{ y: -2 }}
-            transition={{ delay: i * 0.04 }}
-          >
+          <motion.div key={semester.id} variants={fadeUp} whileHover={{ y: -2 }} transition={{ delay: i * 0.04 }}>
             <SemesterCard semester={semester} />
           </motion.div>
         ))}
@@ -736,28 +551,19 @@ const Dashboard = () => {
   );
 };
 
-// Componente de tarjeta de semestre.
-const SemesterCard = ({ semester }: { semester: Semester }) => {
+/* ================= Tarjeta de Semestre ================= */
+const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
   const navigate = useNavigate();
   const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
 
   return (
-    <div
-      onClick={handleClick}
-      className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
-    >
+    <div onClick={handleClick} className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition">
       <div>
-        <p className="text-xs font-semibold leading-snug text-slate-500">
-          {semester.subtitle}
-        </p>
+        <p className="text-xs font-semibold leading-snug text-slate-500">{semester.subtitle}</p>
         <h3 className="text-lg font-semibold">{semester.title}</h3>
       </div>
       <div className="mt-2">
-        <ProgressBar
-          completed={semester.completed}
-          total={semester.total}
-          color={semester.color}
-        />
+        <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />
         <p className="text-right text-sm font-bold text-gray-400 mt-1">
           {semester.completed}/{semester.total}
         </p>

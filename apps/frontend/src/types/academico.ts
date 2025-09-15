@@ -83,3 +83,44 @@ export type Resultado = {
   materiaId: string; // Materia.id
   nota: number; // Calificación (mantén tu escala)
 };
+export interface Subject {
+  id: number;
+  name: string;
+  code: string;
+  credits: number;
+  semester: number;
+}
+
+// apps/frontend/src/types/academico.ts
+export type SemesterSummary = {
+  id: number;                // número de semestre
+  title: string;             // "Semestre 1"
+  totalSubjects: number;     // materias en ese semestre
+  completedSubjects: number; // si lo calculas luego
+};
+
+export type SubjectLite = {
+  id: number;
+  name: string;
+  code: string;
+  credits: number;
+  semester: number;
+};
+
+export type QuestionItem = {
+  id: number;
+  type: number;         // tu enum 1..6
+  statement: string;
+  options: string[];    // o la forma que tengas en DB
+  answer: string;
+  // ... cualquier otro campo que tengas
+};
+
+export type QuestionBlockResponse = {
+  subject: { id: number; name: string; credits: number };
+  block: number;
+  items: QuestionItem[]; // SIEMPRE 6
+};
+
+
+

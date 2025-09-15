@@ -4,8 +4,7 @@ import { Injectable } from '@nestjs/common';
 export class PreRegisteredService {
   private readonly allowed = [
     { email: 'ana.admin@cun.edu.co',  password: 'admin123' },
-    { email: 'diego.dg@cun.edu.co',   password: 'diseno123' },
-    { email: 'isa.ing@cun.edu.co',    password: 'ing123' },
+    { email: 'estudiante@cun.edu.co',   password: 'student123' }
   ];
 
   isAllowed(email: string, password?: string) {
