@@ -2,22 +2,14 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  useRive,
-  Layout,
-  Fit,
-  Alignment,
-  useStateMachineInput,
+  useRive, Layout, Fit, Alignment
 } from "@rive-app/react-canvas";
 import Alejito from "@/assets/Rive/RiveTransversal/06_alejito_template1_opcionmultiple.riv";
-
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
 
-// CAMBIO: Se actualizan las Props para que coincidan con la configuración estandarizada
 type Props = {
-  enunciado: string; // Título principal
-  contexto: string; // Descripción larga para la burbuja
-  pregunta: string; // Pregunta directa
+  contexto: string;
+  pregunta: string;
   contextoAmpliado?: string;
   opciones: string[];
   onChange: (value: string | null) => void;
@@ -25,27 +17,16 @@ type Props = {
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
-const RIVE_PROGRESS_INPUT = "progress";
-
-const RiveCharacterAnimation = ({
-  src,
-  stateMachine,
-}: {
-  src: string;
-  stateMachine: string;
-}) => {
+const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachine: string; }) => {
   const { RiveComponent } = useRive({
     src,
     stateMachines: stateMachine,
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  // Asegúrate de que este div contenedor tenga un tamaño definido en el layout principal.
-  // Por ejemplo, className="w-48 h-48" o lo que necesites.
   return <RiveComponent className="w-full h-full" />;
 };
 
-// CAMBIO: Se actualiza la firma del componente
 export default function CasoEstudio({
   contexto,
   pregunta,
@@ -57,39 +38,6 @@ export default function CasoEstudio({
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [mostrarMas, setMostrarMas] = useState(false);
 
-  // --- Lógica de Rive y Temporizador (sin cambios) ---
-  const { RiveComponent, rive } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
-  const progressInput = useStateMachineInput(
-    rive,
-    RIVE_STATE_MACHINE,
-    RIVE_PROGRESS_INPUT,
-    100,
-  );
-  const DURATION_SECONDS = 60;
-
-  useEffect(() => {
-    if (!progressInput) return;
-    const startTime = Date.now();
-    let rafId = 0;
-    const updateProgress = () => {
-      const elapsedTime = (Date.now() - startTime) / 1000;
-      const percentageLeft = Math.max(
-        0,
-        100 - (elapsedTime / DURATION_SECONDS) * 100,
-      );
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (progressInput as any).value = percentageLeft;
-      if (percentageLeft > 0) rafId = requestAnimationFrame(updateProgress);
-    };
-    rafId = requestAnimationFrame(updateProgress);
-    return () => cancelAnimationFrame(rafId);
-  }, [progressInput]);
-
   useEffect(() => {
     onChange(seleccion);
     onValidityChange(!!seleccion);
@@ -99,18 +47,10 @@ export default function CasoEstudio({
     <div className="relative w-full font-inter flex flex-col">
       <div className="flex-grow flex flex-col items-center px-4 md:px-6">
         <div className="w-full max-w-6xl mx-auto">
-          {/* 1) Barra de progreso */}
-          <div className="w-full max-w-xl mx-auto h-8 mt-2 mb-6 md:mb-6 overflow-hidden">
-            <RiveComponent className="w-full h-full" />
-          </div>
-
-          {/* 2) Personaje + contexto */}
+          {/* Personaje + contexto */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
             <div className="w-60 h-60 border">
-              <RiveCharacterAnimation
-                src={Alejito}
-                stateMachine={RIVE_STATE_MACHINE}
-              />
+              <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
             </div>
             <motion.div
               className="relative max-w-[720px] w-full bg-white/10 backdrop-blur-sm text-white font-medium p-4 md:p-5 rounded-2xl shadow-lg border border-white/10"
@@ -118,7 +58,6 @@ export default function CasoEstudio({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.2 }}
             >
-              {/* CAMBIO: Se muestra el 'contexto' en la burbuja */}
               <p className="text-center md:text-left text-pretty">{contexto}</p>
               {contextoAmpliado && (
                 <div className="mt-4 flex justify-center w-full">
@@ -134,16 +73,15 @@ export default function CasoEstudio({
           </div>
         </div>
 
-        {/* 3) Enunciado (Título) y Pregunta */}
+        {/* Enunciado/Pregunta */}
         <div className="w-full items-center justify-center text-center py-8 md:py-5">
-          {/* CAMBIO: Se muestra la 'pregunta' como la instrucción principal */}
           <h2 className="text-2xl md:text-3xl font-bold text-white text-balance">
             {pregunta}
           </h2>
         </div>
       </div>
 
-      {/* 4) Opciones de Respuesta */}
+      {/* Opciones */}
       <div className="w-full">
         <div className="w-full max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-y-3 md:gap-y-3 gap-x-3 md:gap-x-4 p-6 md:p-10 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 mb-5 justify-items-center">
           {opciones.map((op, i) => {
@@ -169,10 +107,7 @@ export default function CasoEstudio({
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                     >
-                      <IconRegistry
-                        name="FaCheck"
-                        className="text-white text-sm"
-                      />
+                      <IconRegistry name="FaCheck" className="text-white text-sm" />
                     </motion.div>
                   )}
                 </AnimatePresence>

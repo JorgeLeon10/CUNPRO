@@ -1,28 +1,19 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/InteractivaV2.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Personaje from "@/assets/images/Personaje2.svg";
-import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
-
 import type { IconName } from "@/components/Ui/IconRegistry";
 
-type Opcion = {
-  id: string;
-  label: string;
-  icon: IconName;
-};
+type Opcion = { id: string; label: string; icon: IconName };
 
 type Props = {
-  enunciado: string; // Texto para la burbuja de diálogo
-  contexto: string; // Descripción detallada del caso
+  enunciado: string;
+  contexto: string;
   opciones: Opcion[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
-
-const RIVE_STATE_MACHINE = "State Machine 1";
 
 export default function InteractivaV2({
   enunciado,
@@ -35,12 +26,10 @@ export default function InteractivaV2({
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const MAX_ELIMINATED = 3;
 
-  const { RiveComponent } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
+  const remaining = useMemo(
+    () => Math.max(0, MAX_ELIMINATED - eliminatedIds.length),
+    [eliminatedIds.length]
+  );
 
   const handleSelect = (id: string) => {
     if (eliminatedIds.includes(id)) {
@@ -58,34 +47,24 @@ export default function InteractivaV2({
 
   useEffect(() => {
     onChange(selectedId);
-    const isComplete =
-      selectedId !== null && eliminatedIds.length === MAX_ELIMINATED;
+    const isComplete = selectedId !== null && eliminatedIds.length === MAX_ELIMINATED;
     onValidityChange(isComplete);
   }, [selectedId, eliminatedIds, onChange, onValidityChange]);
 
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col p-4 md:p-2 text-white font-inter">
-      {/* 1. Encabezado Reestructurado */}
+      {/* (Eliminada la barra local) */}
+
+      {/* Encabezado: personaje + burbuja */}
       <motion.div
         className="w-full flex flex-col items-center gap-6 mb-6"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        {/* Barra de Rive arriba */}
-        <div className="w-full max-w-2xl h-4 md:h-6">
-          <RiveComponent />
-        </div>
-
-        {/* Personaje + Burbuja con el enunciado */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <img
-            src={Personaje}
-            alt="Personaje"
-            className="w-20 md:w-24 order-1 sm:order-none"
-          />
+          <img src={Personaje} alt="Personaje" className="w-20 md:w-24 order-1 sm:order-none" />
           <div className="relative bg-white/10 text-white p-4 rounded-lg max-w-md text-center sm:text-left font-semibold text-balance">
-            {/* Flecha de la burbuja */}
             <div
               className="absolute top-0 sm:top-1/2 left-1/2 sm:left-0 -translate-x-1/2 sm:-translate-x-1/2 -translate-y-1/2 sm:-translate-y-1/2 w-5 h-5 bg-white/10 transform rotate-45"
               style={{ clipPath: "polygon(0 0, 100% 100%, 0 100%)" }}
@@ -95,39 +74,42 @@ export default function InteractivaV2({
         </div>
       </motion.div>
 
-      {/* 2. Contexto del Problema */}
+      {/* Contexto */}
       <motion.div
-        className="w-full bg-slate-900/50 border border-white/10 text-white/90 p-5 rounded-lg mb-8 text-center text-pretty"
+        className="w-full bg-slate-900/50 border border-white/10 text-white/90 p-5 rounded-lg mb-6 text-center text-pretty"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
         <p>{contexto}</p>
+
+        {/* Chip de estado (similar a la Interactiva ejemplo, sin tiempo) */}
+        <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
+          <span className="text-white/80">Eliminaciones</span>
+          <span className="font-semibold text-white">{eliminatedIds.length}/{MAX_ELIMINATED}</span>
+          <span className="text-white/60">•</span>
+          <span className="text-white/80">Pendientes</span>
+          <span className="font-semibold text-white">{remaining}</span>
+        </div>
       </motion.div>
 
-      {/* 4. Opciones de Respuesta */}
+      {/* Opciones */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {opciones.map((op, i) => {
           const isSelected = selectedId === op.id;
           const isEliminated = eliminatedIds.includes(op.id);
-          const isDisabled =
-            !isSelected &&
-            !isEliminated &&
-            eliminatedIds.length >= MAX_ELIMINATED;
+          const isDisabled = !isSelected && !isEliminated && eliminatedIds.length >= MAX_ELIMINATED;
 
           return (
             <motion.div
               key={op.id}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.5 + i * 0.1 }}
+              transition={{ duration: 0.5, delay: 0.3 + i * 0.08 }}
               className="flex flex-col"
             >
               <motion.div
-                animate={{
-                  opacity: isEliminated ? 0.4 : 1,
-                  scale: isEliminated ? 0.95 : 1,
-                }}
+                animate={{ opacity: isEliminated ? 0.4 : 1, scale: isEliminated ? 0.95 : 1 }}
                 transition={{ duration: 0.3 }}
                 className={`relative bg-slate-900/50 rounded-2xl p-5 flex flex-col items-center justify-between border-2 h-full transition-colors ${
                   isSelected ? "border-green-500" : "border-transparent"
@@ -138,10 +120,7 @@ export default function InteractivaV2({
                     {op.label}
                   </p>
                   <div className="bg-white/10 w-32 h-32 rounded-lg flex items-center justify-center mb-4 mx-auto">
-                    <IconRegistry
-                      name={op.icon}
-                      className="text-7xl text-white"
-                    />
+                    <IconRegistry name={op.icon} className="text-7xl text-white" />
                   </div>
                 </div>
 
@@ -149,16 +128,11 @@ export default function InteractivaV2({
                   <motion.button
                     onClick={() => handleSelect(op.id)}
                     className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all ${
-                      isSelected
-                        ? "bg-green-500 border-green-400"
-                        : "bg-white/10 border-white/20 hover:bg-green-500/50"
+                      isSelected ? "bg-green-500 border-green-400" : "bg-white/10 border-white/20 hover:bg-green-500/50"
                     }`}
                     whileTap={{ scale: 0.9 }}
                   >
-                    <IconRegistry
-                      name="FaCheck"
-                      className="text-2xl text-white"
-                    />
+                    <IconRegistry name="FaCheck" className="text-2xl text-white" />
                   </motion.button>
 
                   <motion.button
@@ -171,10 +145,7 @@ export default function InteractivaV2({
                     }`}
                     whileTap={{ scale: 0.9 }}
                   >
-                    <IconRegistry
-                      name="FaTimes"
-                      className="text-2xl text-white"
-                    />
+                    <IconRegistry name="FaTimes" className="text-2xl text-white" />
                   </motion.button>
                 </div>
               </motion.div>

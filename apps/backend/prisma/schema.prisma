@@ -20,6 +20,12 @@ enum QuestionType {
   CASE_STUDY
 }
 
+enum AttemptStatus {
+  IN_PROGRESS
+  FINISHED
+  TIMED_OUT
+}
+
 model School {
   id        Int      @id @default(autoincrement())
   name      String   @unique
@@ -52,7 +58,7 @@ model Program {
 model Subject {
   id          Int      @id @default(autoincrement())
   name        String
-  code        String // 👈 antes era String?
+  code        String
   credits     Int      @default(2)
   semester    Int      @default(1)
   gridVersion String?
@@ -64,6 +70,7 @@ model Subject {
   modules   Module[]
   questions Question[]
   results   Result[]
+  attempts  Attempt[] // 👈 añadir esta línea
 
   @@unique([programId, code], name: "programId_code")
   @@index([programId])
@@ -93,11 +100,11 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relaciones (opcional a escuela)
   schoolId Int?
   school   School? @relation(fields: [schoolId], references: [id])
 
-  results Result[]
+  results  Result[]
+  attempts Attempt[]
 }
 
 model PreRegistered {
@@ -134,7 +141,8 @@ model Question {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  subject          Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questionAttempts QuestionAttempt[]
 
   @@unique([subjectId, block, text])
   @@index([subjectId])
@@ -154,4 +162,43 @@ model Result {
 
   @@unique([userId, subjectId]) // un resultado actual por user/subject
   @@index([subjectId])
+}
+
+model Attempt {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  subjectId     Int
+  block         Int
+  status        AttemptStatus @default(IN_PROGRESS)
+  startedAt     DateTime      @default(now())
+  finishedAt    DateTime?
+  score         Int           @default(0)
+  total         Int           @default(6)
+  attemptNumber Int           @default(1)
+  timedOut      Boolean       @default(false)
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject   Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  questions QuestionAttempt[]
+
+  @@unique([userId, subjectId, block])
+  @@index([userId])
+  @@index([subjectId, block])
+}
+
+model QuestionAttempt {
+  id              Int      @id @default(autoincrement())
+  attemptId       Int
+  questionId      Int
+  answerGiven     Json?
+  isCorrect       Boolean
+  timeMs          Int      @default(0)
+  createdAt       DateTime @default(now())
+  questionVersion String?
+
+  attempt  Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([questionId])
 }

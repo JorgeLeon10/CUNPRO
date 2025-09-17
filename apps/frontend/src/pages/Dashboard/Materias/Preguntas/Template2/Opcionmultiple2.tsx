@@ -2,20 +2,17 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import alejito from "@/assets/Rive/RiveTransversal/07_alejito_template2_casoEstudio.riv.riv";
 
-// CAMBIO: Se añade 'enunciado' a las props
 type Props = {
-  enunciado: string; // Título principal
-  contexto: string; // Descripción larga
-  pregunta: string; // Pregunta directa
+  enunciado: string;   // Título principal
+  contexto: string;    // Descripción larga
+  pregunta: string;    // Pregunta directa
   opciones: string[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
-// CAMBIO: Se actualiza la firma del componente
 export default function OpcionMultipleV2({
   enunciado,
   contexto,
@@ -26,30 +23,18 @@ export default function OpcionMultipleV2({
 }: Props) {
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
-  const { RiveComponent: RiveBarraTiempo } = useRive({
-    src: barraTiempoRiv,
+  // Personaje Rive (se mantiene)
+  const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive({
+    src: alejito,
     stateMachines: "State Machine 1",
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive(
-    {
-      src: alejito,
-      stateMachines: "State Machine 1", // El nombre de tu máquina de estados
-      autoplay: true, // Para que la animación de 'Intro' se reproduzca al cargar
-      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    },
-  );
 
   const handleClickPersonaje = () => {
-    // Buscamos los inputs de nuestra máquina de estados
     const inputs = rivePersonajeInstance?.stateMachineInputs("State Machine 1");
-    if (inputs) {
-      // Encontramos el trigger específico por su nombre ('Click')
-      const trigger = inputs.find((input) => input.name === "Click");
-      // ¡Lo disparamos!
-      trigger?.fire();
-    }
+    const trigger = inputs?.find((i) => i.name === "Click");
+    trigger?.fire();
   };
 
   useEffect(() => {
@@ -62,12 +47,8 @@ export default function OpcionMultipleV2({
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
-      {/* 1. Barra de Progreso Rive */}
-      <div className="w-full max-w-2xl mx-auto h-6 mb-6">
-        <RiveBarraTiempo />
-      </div>
+      {/* (Eliminada barra local) */}
 
-      {/* CAMBIO: Se añade el enunciado como título principal */}
       <motion.h1
         className="text-2xl md:text-4xl font-bold text-center mb-6 text-balance"
         initial={{ opacity: 0, y: -20 }}
@@ -77,7 +58,7 @@ export default function OpcionMultipleV2({
         {enunciado}
       </motion.h1>
 
-      {/* 2. Contexto Principal */}
+      {/* Contexto */}
       <motion.div
         className="w-full bg-white/10 border border-white/10 rounded-xl p-4 md:p-5 text-sm md:text-base text-white/90 text-pretty mb-4"
         initial={{ opacity: 0, y: -20 }}
@@ -87,7 +68,7 @@ export default function OpcionMultipleV2({
         <p>{contexto}</p>
       </motion.div>
 
-      {/* 3. Pregunta */}
+      {/* Pregunta */}
       <motion.div
         className="w-full rounded-xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-4 md:p-6 mb-6"
         initial={{ opacity: 0, scale: 0.95 }}
@@ -99,9 +80,9 @@ export default function OpcionMultipleV2({
         </h2>
       </motion.div>
 
-      {/* 4. Área de Interacción Responsiva */}
+      {/* Layout de respuestas + personaje */}
       <div className="w-full grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-stretch gap-5 md:gap-8">
-        {/* Columna Izquierda de Respuestas */}
+        {/* Columna izquierda */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesIzquierda.map((op, i) => {
             const isSelected = seleccion === op;
@@ -126,17 +107,14 @@ export default function OpcionMultipleV2({
           })}
         </div>
 
-        {/* Personaje Central (oculto en móvil) */}
+        {/* Personaje central */}
         <motion.div>
-          <div
-            className="w-40 h-80 cursor-pointer" // Añadimos cursor-pointer para feedback visual
-            onClick={handleClickPersonaje}
-          >
+          <div className="w-40 h-80 cursor-pointer" onClick={handleClickPersonaje}>
             <RivePersonaje />
           </div>
         </motion.div>
 
-        {/* Columna Derecha de Respuestas */}
+        {/* Columna derecha */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesDerecha.map((op, i) => {
             const isSelected = seleccion === op;

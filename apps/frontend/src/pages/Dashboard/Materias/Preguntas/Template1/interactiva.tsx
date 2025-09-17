@@ -1,12 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  useRive,
-  useStateMachineInput,
-  Layout,
-  Fit,
-  Alignment,
-} from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry, { type IconName } from "@/components/Ui/IconRegistry";
 import Lottie from "lottie-react";
 import animationData from "@/assets/Animations/mascota_cun_mover.json";
@@ -17,16 +9,12 @@ type InteractivaProps = {
   enunciado: string;
   contexto?: string;
   pregunta?: string;
-  // 👇 ahora opcional: puede venir vacío si el BE no mandó nada
-  opciones?: Opcion[];
-  // (opcional) si quieres forzar cantidad de slots
+  opciones?: Opcion[];  // puede venir vacío si el BE no mandó nada
+  /** si quieres forzar cantidad de slots (si no, usa items.length) */
   slots?: number;
   onChange: (value: string[]) => void;
   onValidityChange: (ok: boolean) => void;
 };
-
-const RIVE_STATE_MACHINE = "State Machine 1";
-const RIVE_PROGRESS_INPUT = "progress";
 
 const Interactiva: React.FC<InteractivaProps> = ({
   enunciado,
@@ -41,7 +29,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
   const totalSlots = useMemo(() => slots ?? items.length, [slots, items.length]);
 
   const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(() =>
-    Array.from({ length: totalSlots }, () => null),
+    Array.from({ length: totalSlots }, () => null)
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
@@ -49,28 +37,14 @@ const Interactiva: React.FC<InteractivaProps> = ({
     setDroppedItems(Array.from({ length: totalSlots }, () => null));
   }, [totalSlots]);
 
-  const { RiveComponent, rive } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
-
-  const progressInput = useStateMachineInput(
-    rive,
-    RIVE_STATE_MACHINE,
-    RIVE_PROGRESS_INPUT,
-    0,
-  );
-
   const isOpcion = (v: Opcion | null): v is Opcion => v !== null;
 
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((i) => i?.id === id),
-    [droppedItems],
+    [droppedItems]
   );
 
-  // Cuando no hay items, invalida la pregunta y evita que se continúe
+  // Si no hay items/slots, invalida la pregunta y evita continuar
   useEffect(() => {
     if (!items.length || totalSlots === 0) {
       onChange([]);
@@ -78,17 +52,13 @@ const Interactiva: React.FC<InteractivaProps> = ({
     }
   }, [items.length, totalSlots, onChange, onValidityChange]);
 
+  // Actualiza respuestas + validez (completo cuando se llenan todos los slots)
   useEffect(() => {
     const filled = droppedItems.filter(isOpcion);
     const filledIds = filled.map((i) => i.id);
     onChange(filledIds);
     onValidityChange(items.length > 0 && filledIds.length === totalSlots);
-
-    if (progressInput) {
-      const pct = totalSlots > 0 ? Math.round((filled.length / totalSlots) * 100) : 0;
-      (progressInput as any).value = pct; // eslint-disable-line @typescript-eslint/no-explicit-any
-    }
-  }, [droppedItems, items.length, onChange, onValidityChange, totalSlots, progressInput]);
+  }, [droppedItems, items.length, onChange, onValidityChange, totalSlots]);
 
   const handleDragStart = useCallback((e: React.DragEvent<HTMLElement>, itemId: string) => {
     e.dataTransfer.setData("item", itemId);
@@ -119,37 +89,46 @@ const Interactiva: React.FC<InteractivaProps> = ({
       setDroppedItems(next);
       setDraggedItemId(null);
     },
-    [droppedItems, items],
+    [droppedItems, items]
   );
 
   const handleRemove = useCallback((itemIdToRemove: string) => {
     setDroppedItems((prev) => prev.map((it) => (it?.id === itemIdToRemove ? null : it)));
   }, []);
 
+  // Progreso local (llenado de slots) – solo informativo
+  const filledCount = droppedItems.filter(isOpcion).length;
+
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
-      <div className="w-full text-center mb-8">
+      <div className="w-full text-center mb-6">
         <h1 className="text-2xl md:text-3xl font-bold leading-tight">{enunciado}</h1>
         {contexto && (
           <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
             {contexto}
           </p>
         )}
-        <div className="w-full max-w-2xl mx-auto mt-6 h-8">
-          <RiveComponent />
-        </div>
+
+        {/* Chip de progreso local (llenado de slots) */}
+        {totalSlots > 0 && (
+          <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
+            <span className="text-white/80">Completado</span>
+            <span className="font-semibold text-white">{filledCount}/{totalSlots}</span>
+          </div>
+        )}
       </div>
 
-      {/* Si no hay opciones configuradas, muestra aviso amable */}
+      {/* Si no hay opciones configuradas */}
       {items.length === 0 ? (
         <div className="w-full max-w-xl text-center bg-white/10 border border-white/15 p-5 rounded-xl">
           <p className="text-white/90">
-            Esta pregunta interactiva aún no tiene elementos configurados desde el
-            backend. Consulta la semilla o el payload de <code>options.items</code>.
+            Esta pregunta interactiva aún no tiene elementos configurados desde el backend.
+            Revisa la semilla o el payload de <code>options.items</code>.
           </p>
         </div>
       ) : (
         <>
+          {/* Slots destino */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-0 mb-12">
             {Array.from({ length: totalSlots }).map((_, idx) => {
               const item = droppedItems[idx];
@@ -190,23 +169,26 @@ const Interactiva: React.FC<InteractivaProps> = ({
             })}
           </div>
 
+          {/* Pool de opciones */}
           <div className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
             <p className="text-center text-white/80 mb-4 font-semibold">
               {pregunta || "Arrastra los conceptos a la secuencia"}
             </p>
             <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
-              {items.filter((op) => !isInDropzone(op.id)).map((op) => (
-                <div
-                  key={op.id}
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, op.id)}
-                  onDragEnd={handleDragEnd}
-                  className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
-                >
-                  <IconRegistry name={op.icon} className="text-3xl md:text-4xl text-white" />
-                  <span className="text-xs md:text-sm font-semibold text-white mt-2">{op.label}</span>
-                </div>
-              ))}
+              {items
+                .filter((op) => !isInDropzone(op.id))
+                .map((op) => (
+                  <div
+                    key={op.id}
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, op.id)}
+                    onDragEnd={handleDragEnd}
+                    className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
+                  >
+                    <IconRegistry name={op.icon} className="text-3xl md:text-4xl text-white" />
+                    <span className="text-xs md:text-sm font-semibold text-white mt-2">{op.label}</span>
+                  </div>
+                ))}
             </div>
           </div>
         </>

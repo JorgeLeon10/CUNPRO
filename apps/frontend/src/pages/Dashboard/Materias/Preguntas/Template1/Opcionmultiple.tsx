@@ -6,9 +6,7 @@ import {
   Layout,
   Fit,
   Alignment,
-  useStateMachineInput,
 } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import Alejito from "@/assets/Rive/RiveTransversal/01_alejito_racha_uno_jorge.riv";
 
@@ -21,11 +19,8 @@ type Props = {
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
-const RIVE_PROGRESS_INPUT = "progress";
-const DURATION_SECONDS = 60;
 
-// ✅ PASO 1: Mover el componente de Rive FUERA del componente principal.
-// Ahora tiene una identidad estable y no se recreará en cada render.
+// Animación del personaje (se mantiene)
 const RiveCharacterAnimation = ({
   src,
   stateMachine,
@@ -39,8 +34,6 @@ const RiveCharacterAnimation = ({
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  // Asegúrate de que este div contenedor tenga un tamaño definido en el layout principal.
-  // Por ejemplo, className="w-48 h-48" o lo que necesites.
   return <RiveComponent className="w-full h-full" />;
 };
 
@@ -53,36 +46,6 @@ export default function Opcionmultiple({
 }: Props) {
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
-  // Barra de tiempo con Rive (igual a CasoEstudio)
-  const { RiveComponent: ProgressBarComponent, rive } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
-
-  const progressInput = useStateMachineInput(
-    rive,
-    RIVE_STATE_MACHINE,
-    RIVE_PROGRESS_INPUT,
-    100,
-  );
-
-  useEffect(() => {
-    if (!progressInput) return;
-    const start = Date.now();
-    let raf = 0;
-    const loop = () => {
-      const elapsed = (Date.now() - start) / 1000;
-      const left = Math.max(0, 100 - (elapsed / DURATION_SECONDS) * 100);
-      (progressInput as any).value = left; // eslint-disable-line @typescript-eslint/no-explicit-any
-      if (left > 0) raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [progressInput]);
-
-  // Reportar selección
   useEffect(() => {
     onChange(seleccion);
     onValidityChange(!!seleccion);
@@ -90,20 +53,12 @@ export default function Opcionmultiple({
 
   return (
     <div className="w-full min-h-[50dvh] font-inter overflow-x-hidden relative flex flex-col">
-      {/* 1) Barra de progreso */}
-      <div className="w-full max-w-6xl mx-auto h-8 mt-4 mb-2 px-4 md:px-0">
-        <div className="w-full max-w-xl mx-auto h-full overflow-hidden">
-          <ProgressBarComponent className="w-full h-full" />
-        </div>
-      </div>
+      {/* (Eliminada la barra local) */}
 
-      {/* 2) Personaje + burbuja de contexto*/}
-      <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 px-4 md:px-0">
+      {/* Personaje + burbuja de contexto */}
+      <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8 px-4 md:px-0 mt-4">
         <div className="w-48 h-48">
-          <RiveCharacterAnimation
-            src={Alejito}
-            stateMachine={RIVE_STATE_MACHINE}
-          />
+          <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
         </div>
         {contexto && (
           <motion.div
@@ -112,21 +67,20 @@ export default function Opcionmultiple({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.1 }}
           >
-            {/* Flecha del globo sin desbordar */}
             <p className="text-center md:text-left text-pretty">{contexto}</p>
           </motion.div>
         )}
       </div>
 
-      {/* 3) Enunciado */}
+      {/* Enunciado */}
       <div className="flex items-center justify-center text-center px-4 py-4">
         <h2 className="text-2xl md:text-4xl font-bold leading-snug tracking-tight text-white max-w-4xl text-balance">
           {enunciado}
         </h2>
       </div>
 
-      {/* 4) Opciones (tarjetas iguales) */}
-      <div className="w-full px-4 md:px-6 pb-8 mt-5">
+      {/* Opciones */}
+      <div className="w-full px-4 md:px-6 pb-8 mt-3">
         <div
           className="
             w-full max-w-7xl mx-auto
@@ -172,10 +126,7 @@ export default function Opcionmultiple({
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                     >
-                      <IconRegistry
-                        name="FaCheck"
-                        className="text-white text-sm"
-                      />
+                      <IconRegistry name="FaCheck" className="text-white text-sm" />
                     </motion.div>
                   )}
                 </AnimatePresence>
