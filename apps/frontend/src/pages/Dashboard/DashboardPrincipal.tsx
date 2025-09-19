@@ -1,12 +1,8 @@
-// src/pages/Dashboard/DashboardPrincipal.tsx
+// apps/frontend/src/pages/Dashboard/DashboardPrincipal.tsx
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiMenu,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiX,
   FiVolume2,
   FiVolumeX,
   FiChevronLeft,
@@ -14,12 +10,7 @@ import {
   FiMaximize,
   FiMinimize,
 } from "react-icons/fi";
-import { BiMessageRoundedDetail } from "react-icons/bi";
-import { RiFlashlightLine } from "react-icons/ri";
-import { MdOutlineAnalytics } from "react-icons/md";
 import { motion } from "framer-motion";
-
-import Logo from "../../assets/images/LogoBlanco.svg";
 
 import {
   useRive,
@@ -33,28 +24,22 @@ import BotonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAca
 import BotonEstadisticasCurso from "@/assets/Rive/Buttons/02_Dashboard_estadisticascurso.riv";
 import BotonCentroMensajes from "@/assets/Rive/Buttons/03_Dashboard_centroMensajes.riv";
 
-import V1 from "../../assets/Videos/Anuncio1.mp4";
-import V7 from "../../assets/Videos/Anuncio2.mp4";
-import V8 from "../../assets/Videos/Anuncio3.mp4";
-import V4 from "../../assets/Videos/Anuncio4.mp4";
-import V5 from "../../assets/Videos/Anuncio5.mp4";
-import V3 from "../../assets/Videos/Anuncio6.mp4";
-import V2 from "../../assets/Videos/Anuncio7.mp4";
-import V6 from "../../assets/Videos/Anuncio8.mp4";
-import V9 from "../../assets/Videos/Anuncio9.mp4";
+import V1 from "@/assets/Videos/Anuncio1.mp4";
+import V7 from "@/assets/Videos/Anuncio2.mp4";
+import V8 from "@/assets/Videos/Anuncio3.mp4";
+import V4 from "@/assets/Videos/Anuncio4.mp4";
+import V5 from "@/assets/Videos/Anuncio5.mp4";
+import V3 from "@/assets/Videos/Anuncio6.mp4";
+import V2 from "@/assets/Videos/Anuncio7.mp4";
+import V6 from "@/assets/Videos/Anuncio8.mp4";
+import V9 from "@/assets/Videos/Anuncio9.mp4";
 
 import { useAuth } from "@/context/useAuth";
-// La función viene del servicio
-import { apiGetSemestersSummary } from "@/services/questionService"; 
+import { apiGetSemestersSummary } from "@/services/questionService";
 import type { SemesterSummary } from "@/types/academico";
 
-/* ---------- util ---------- */
-const getInitials = (n?: string, l?: string) => {
-  const a = (n || "").trim().charAt(0);
-  const b = (l || "").trim().charAt(0);
-  const initials = `${a}${b}` || "A";
-  return initials.toUpperCase();
-};
+// 👇 Nuevo: usa el menú desacoplado
+import Menu from "@/components/Ui/Menu";
 
 /* ---------- anim variants ---------- */
 const pageFade = {
@@ -96,27 +81,26 @@ const VideoSlider: React.FC<{
   const next = useCallback(() => setIdx((i) => (i + 1) % items.length), [items.length]);
   const prev = useCallback(() => setIdx((i) => (i - 1 + items.length) % items.length), [items.length]);
 
-  // Sustituye TU primer useEffect de VideoSlider por este:
-useEffect(() => {
-  if (!items.length) return;
-  const v = videoRef.current;
-  if (!v) return;
-  v.muted = !audioOn;
-  v.currentTime = 0;
-  v.play().catch(() => {});
-  const onEnded = () => next();
-  v.addEventListener("ended", onEnded);
-  return () => v.removeEventListener("ended", onEnded);
-}, [idx, items.length, next, audioOn]);
-
-
+  // Reproducción & auto-next
   useEffect(() => {
-  const v = videoRef.current;
-  if (!v) return;
-  v.muted = !audioOn;
-  if (!v.paused) v.play().catch(() => {});
-}, [audioOn]);
+    if (!items.length) return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !audioOn;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+    const onEnded = () => next();
+    v.addEventListener("ended", onEnded);
+    return () => v.removeEventListener("ended", onEnded);
+  }, [idx, items.length, next, audioOn]);
 
+  // Toggle audio
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !audioOn;
+    if (!v.paused) v.play().catch(() => {});
+  }, [audioOn]);
 
   const enterFullscreen = useCallback(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -164,9 +148,7 @@ useEffect(() => {
 
   if (!items.length) {
     return (
-      <div
-        className={`relative rounded-2xl border border-white/40 bg-black/20 ${heightClass} ${className} flex items-center justify-center`}
-      >
+      <div className={`relative rounded-2xl border border-white/40 bg-black/20 ${heightClass} ${className} flex items-center justify-center`}>
         <span className="text-sm text-white/70">
           Agrega videos al arreglo <code>videoItems</code>
         </span>
@@ -217,8 +199,7 @@ useEffect(() => {
 
         <button
           onClick={toggleFullscreen}
-          className="hidden md:hidden lg:hidden xl:flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md 
-                     ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
+          className="hidden md:hidden lg:hidden xl:flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
           title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
           aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
         >
@@ -318,21 +299,11 @@ type UISemester = {
   color: BarColor;
 };
 
-// Mapea lo que venga del backend a la forma que la UI espera.
 const toUISemester = (s: SemesterSummary): UISemester => {
   const anyS = s as unknown as Record<string, unknown>;
-  const id =
-    (anyS["id"] as number) ??
-    (anyS["semester"] as number) ??
-    0;
-  const total =
-    (anyS["total"] as number) ??
-    (anyS["totalSubjects"] as number) ??
-    0;
-  const completed =
-    (anyS["completed"] as number) ??
-    (anyS["completedSubjects"] as number) ??
-    0;
+  const id = (anyS["id"] as number) ?? (anyS["semester"] as number) ?? 0;
+  const total = (anyS["total"] as number) ?? (anyS["totalSubjects"] as number) ?? 0;
+  const completed = (anyS["completed"] as number) ?? (anyS["completedSubjects"] as number) ?? 0;
 
   const ratio = total > 0 ? completed / total : 0;
   const color: BarColor = ratio >= 0.66 ? "green-500" : ratio > 0 ? "gray-500" : "red-500";
@@ -366,13 +337,11 @@ const Dashboard: React.FC = () => {
   });
   const trofeoHoveringInput = useStateMachineInput(riveTrofeo, RIVE_STATE_MACHINE, "isHovering");
 
- // Carga de semestres (validando que programId sea numérico)
-useEffect(() => {
-  // intentamos convertir lo que venga a número
+  // Carga semestres (validando programId)
+  useEffect(() => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pid = Number((user as any)?.programId);
 
-  // si ya terminó auth y NO tengo un programId numérico, no llamo al backend
   if (!isAuthLoading && (!Number.isFinite(pid) || pid <= 0)) {
     console.warn("programId inválido, omito carga de semestres:", user?.programId);
     setIsSemestersLoading(false);
@@ -390,14 +359,13 @@ useEffect(() => {
       })
       .finally(() => setIsSemestersLoading(false));
   }
-}, [user?.programId, isAuthLoading]);
+  // 👇 incluye 'user' además de isAuthLoading
+}, [isAuthLoading, user]);
 
-  // Redirección si no hay usuario (una vez cargó auth)
+  // Redirección si no hay usuario
   useEffect(() => {
     if (!isAuthLoading && !user) navigate("/login");
   }, [user, isAuthLoading, navigate]);
-
-  const initials = getInitials(user?.name, user?.lastName);
 
   const goToProgress = () => navigate("/dashboard/ProgressAcademic");
   const goToStats = () => navigate("/dashboard/ResultadosHomologacion");
@@ -423,57 +391,12 @@ useEffect(() => {
   }
 
   return (
-    <motion.div {...pageFade} className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10">
-      {/* Menú lateral */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <motion.div
-            initial={{ x: -200 }}
-            animate={{ x: 0 }}
-            exit={{ x: -200 }}
-            transition={{ duration: 0.2 }}
-            className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
-          >
-            <div>
-              <div className="flex justify-between items-center mb-6">
-                <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
-                <button onClick={() => setIsMenuOpen(false)}>
-                  <FiX className="text-white" size={24} />
-                </button>
-              </div>
-              <ul className="space-y-5">
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <FiUser size={18} /> Perfil del estudiante
-                </li>
-                <li onClick={goToProgress} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <RiFlashlightLine size={18} /> Progreso académico
-                </li>
-                <li onClick={goToStats} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <MdOutlineAnalytics size={18} /> Estadísticas de cursos
-                </li>
-                <li onClick={goToMessages} className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <BiMessageRoundedDetail size={18} /> Centro de mensajes
-                </li>
-                <li className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer">
-                  <FiSettings size={18} /> Configuración
-                </li>
-              </ul>
-            </div>
-            <div className="space-y-4">
-              <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500">
-                <FiLogOut size={18} /> Cerrar sesión
-              </button>
-              <div className="flex items-center gap-3 mt-4">
-                <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">
-                  {initials}
-                </div>
-                <p className="text-sm">{user?.fullName || "Estudiante"}</p>
-              </div>
-            </div>
-          </motion.div>
-          <div className="flex-1 bg-[#00000070]" onClick={() => setIsMenuOpen(false)} />
-        </div>
-      )}
+    <motion.div
+      {...pageFade}
+      className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10"
+    >
+      {/* ⬇️ Menú reutilizable */}
+      <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       {/* Header */}
       <motion.header variants={fadeUp} initial="hidden" animate="show" className="flex items-center justify-between mb-6">
@@ -490,7 +413,10 @@ useEffect(() => {
             <p className="text-lg font-medium">{user?.lastName || "Apellido"}</p>
           </div>
         </div>
-        <button className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition" onClick={() => setIsMenuOpen(true)}>
+        <button
+          className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition"
+          onClick={() => setIsMenuOpen(true)}
+        >
           <FiMenu size={34} />
         </button>
       </motion.header>
@@ -557,7 +483,10 @@ const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
   const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
 
   return (
-    <div onClick={handleClick} className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition">
+    <div
+      onClick={handleClick}
+      className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+    >
       <div>
         <p className="text-xs font-semibold leading-snug text-slate-500">{semester.subtitle}</p>
         <h3 className="text-lg font-semibold">{semester.title}</h3>
