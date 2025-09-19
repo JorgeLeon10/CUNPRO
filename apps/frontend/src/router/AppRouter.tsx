@@ -6,6 +6,10 @@ import GlobalAudioBar from "../pages/audio/GlobalAudioBar";
 
 // --- Protección ---
 import { ProtectedRoute } from "./ProtectedRoute";
+import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
+import ExamGlobalGuard from "./ExamGlobalGuard";
+
+
 
 // --- Auth & Onboarding (públicas) ---
 import Login from "../pages/auth/Login";
@@ -46,6 +50,7 @@ export default function AppRouter() {
     <BrowserRouter>
       {/* Si AudioProvider envuelve AppRouter en main.tsx, esta barra ya funciona */}
       <GlobalAudioBar />
+      <ExamGlobalGuard />
 
       <Routes>
         {/* ===================== RUTAS PÚBLICAS ===================== */}
@@ -123,6 +128,14 @@ export default function AppRouter() {
           element={
             <ProtectedRoute roles={["STUDENT"]}>
               <ResultadosHomologacion />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/exam/:attemptId"
+          element={
+            <ProtectedRoute roles={["STUDENT"]}>
+              <ExamRunner />
             </ProtectedRoute>
           }
         />

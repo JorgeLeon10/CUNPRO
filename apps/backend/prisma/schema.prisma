@@ -192,6 +192,10 @@ model Attempt {
   attemptNumber Int           @default(1)
   timedOut      Boolean       @default(false)
 
+  // 👇 NUEVO
+  questionOrder Json?
+  currentIndex  Int           @default(0)
+
   items AttemptItem[]
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)

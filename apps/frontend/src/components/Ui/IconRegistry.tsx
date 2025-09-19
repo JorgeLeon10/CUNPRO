@@ -30,11 +30,11 @@ import {
   FaShareAlt,
   FaEnvelope,
 
-  // Contenido/Flujos genéricos que también usas en seeds
+  // Contenido/Flujos genéricos
   FaList,
   FaBook,
 
-  // Tech (por si los usas en otras pantallas)
+  // Tech
   FaReact,
   FaVuejs,
   FaAngular,
@@ -43,8 +43,14 @@ import {
   FaCss3Alt,
   FaPython,
   FaNodeJs,
+
+  // 👇 FALTABAN ESTOS (usados en seeds)
+  FaIndustry,
+  FaStickyNote,
 } from "react-icons/fa";
-import { MdPrecisionManufacturing } from "react-icons/md";
+
+// Para alias de "FaReceipt" (si tu paquete no trae FaReceipt en 'react-icons/fa')
+import { MdPrecisionManufacturing, MdReceipt } from "react-icons/md";
 
 // Mapa único de iconos disponibles por nombre (string)
 export const ICONS = {
@@ -91,28 +97,25 @@ export const ICONS = {
   FaPython,
   FaNodeJs,
 
-  // Manufactura (usado en tus preguntas interactivas)
-  MdPrecisionManufacturing,
+  // Manufactura / documentos (faltantes)
+  FaIndustry,              // ← usado en "El Circuito Económico"
+  FaStickyNote,            // ← usado en AED02 (Memorando)
+  FaReceipt: MdReceipt,    // ← alias para "FaReceipt" (si no existe en tu set FA)
+  MdPrecisionManufacturing // lo dejas si además lo usas en otras vistas
 } as const;
 
-// Tipo de nombre de icono válido
 export type IconName = keyof typeof ICONS;
 
 type IconProps = {
-  name?: IconName | string; // tolera string libre y cae a fallback si no está
+  name?: IconName | string;
   className?: string;
-  size?: number | string;   // opcional: atajo para tamaño
-  title?: string;           // accesibilidad
+  size?: number | string;
+  title?: string;
 };
 
-/**
- * IconRegistry: renderiza el icono por nombre (ej. "FaSearch").
- * Si no existe, cae a FaQuestion y loguea un warning.
- */
 const IconRegistry: React.FC<IconProps> = ({ name, className, size, title }) => {
-  const IconComponent =
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (name && (ICONS as Record<string, React.ComponentType<any>>)[name]) || FaQuestion;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const IconComponent = (name && (ICONS as Record<string, React.ComponentType<any>>)[name]) || FaQuestion;
 
   if (!name || !(name in ICONS)) {
     console.warn(`Icono "${name}" no encontrado en el registro. Usando FaQuestion.`);

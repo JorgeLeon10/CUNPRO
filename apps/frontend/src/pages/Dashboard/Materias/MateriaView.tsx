@@ -4,32 +4,26 @@ import { useParams, useNavigate } from "react-router-dom";
 import type { QuestionBE } from "@/types/backend";
 import type { UiTemplate } from "../Materias/Preguntas/templates.registry";
 
-// UI
-import ContenedorPreguntas from "./ContenedorPreguntas";
+// UI (solo usamos Bienvenida y pantallas auxiliares)
 import Bienvenida from "./Bienvenida";
 import RachaIntermedia from "./Rachas/Rachaintermedia";
 import RachaFinal from "./Rachas/Rachafinal";
 
-// Timer global
+// Timer global (se mantiene por si usas el descanso entre rachas vacías)
 import {
   RestTimerProvider,
   useRestTimer,
 } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
 
 // Datos desde backend
-import {
-  apiGetBlocks,
-  apiGetQuestions,
-  apiStartAttempt,
-  apiSubmitAttempt,
-} from "@/services/questionService";
+import { apiGetBlocks, apiGetQuestions } from "@/services/questionService";
+import { startAttempt } from "@/services/attemptsService"; // 👈 NUEVO
 import { mapQuestionBE } from "@/services/questionMappers";
 import type { PreguntaConfig } from "@/services/semestres.config";
-import type { SubmitItem, SubmitAttemptRes } from "@/types/attempts";
 
 const DURACION_DESCANSO = 5 * 60; // 5 minutos
 
-type FaseVista = "bienvenida" | "en-racha" | "fin-racha" | "fin-materia" | "racha-vacia";
+type FaseVista = "bienvenida" | "fin-racha" | "fin-materia" | "racha-vacia";
 type Racha = { id: number; preguntas: PreguntaConfig[] };
 type MateriaUI = { nombre?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
 
@@ -47,12 +41,6 @@ function MateriaViewInner() {
   const [materia, setMateria] = useState<MateriaUI | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // attemptId por bloque (racha)
-  const [attemptIds, setAttemptIds] = useState<Record<number, number>>({});
-
-  // resultado de la racha actual (para mostrar en la pausa)
-  const [rachaResult, setRachaResult] = useState<SubmitAttemptRes | null>(null);
-
   const subjectId =
     idMateria && !isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
 
@@ -68,32 +56,32 @@ function MateriaViewInner() {
 
         const blocks = await apiGetBlocks(subjectId); // p. ej. [1,2,3,4]
         let subjectName: string | undefined;
-        let uiTemplate: UiTemplate | undefined; // 👈 declarar aquí
+        let uiTemplate: UiTemplate | undefined;
 
         const rachasCrudas: Racha[] = await Promise.all(
           blocks.map(async (b) => {
             const data = await apiGetQuestions(subjectId, b);
             if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
             if (!uiTemplate && data?.subject?.uiTemplate)
-              uiTemplate = data.subject.uiTemplate as UiTemplate; // 👈 guardar plantilla
+              uiTemplate = data.subject.uiTemplate as UiTemplate;
 
-            const raw = Array.isArray(data?.items) ? (data.items as unknown as QuestionBE[]) : [];
+            const raw = Array.isArray(data?.items)
+              ? (data.items as unknown as QuestionBE[])
+              : [];
             const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
             return { id: b, preguntas };
-          })
+          }),
         );
 
         // filtra rachas sin preguntas para no romper la UI
         const rachas = rachasCrudas.filter(
-          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0
+          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
         );
 
         setMateria({ nombre: subjectName, uiTemplate, rachas });
         setEstado("ok");
         setFase("bienvenida");
         setRachaActualIndex(0);
-        setAttemptIds({}); // reset por si se recarga
-        setRachaResult(null);
       } catch (e: unknown) {
         const msg =
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -107,83 +95,49 @@ function MateriaViewInner() {
     fetchAll();
   }, [subjectId]);
 
-  // ======== LÓGICA DE INTENTOS ========
-  useEffect(() => {
-    if (fase !== "en-racha" || !materia || !subjectId) return;
-
-    const racha = materia.rachas[rachaActualIndex];
-    if (!racha) return;
-
-    const blockId = Number(racha.id);
-    const sid = Number(subjectId);
-
-    if (!Number.isFinite(sid) || !Number.isFinite(blockId)) {
-      console.error("subjectId/block inválidos:", { sid, blockId, subjectId, racha });
-      setError("ID de materia o bloque inválido.");
-      setEstado("error");
-      return;
-    }
-
-    setRachaResult(null);
-
-    if (attemptIds[blockId]) return; // ya existe
-
-    apiStartAttempt(sid, blockId)
-      .then((res) => {
-        if (!res?.attemptId) throw new Error("Respuesta sin attemptId");
-        setAttemptIds((prev) => ({ ...prev, [blockId]: res.attemptId }));
-      })
-      .catch((err) => {
-        const message =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (err as any)?.response?.data?.message ||
-          (err as Error).message ||
-          "No se pudo iniciar la racha. Intenta nuevamente.";
-        console.error("Error al crear intento:", err?.response?.data || err);
-        setError(message);
-        setEstado("error");
-      });
-  }, [fase, materia, rachaActualIndex, subjectId, attemptIds]);
-
-  // Envío de respuestas de la racha
-  const handleSubmitRacha = useCallback(
-    async (items: SubmitItem[]) => {
-      if (!materia) return;
-      const racha = materia.rachas[rachaActualIndex];
+  // ======== INICIAR RACHA → IR A /exam/:attemptId ========
+  const startRachaByIndex = useCallback(
+    async (index: number) => {
+      if (!materia || !subjectId) return;
+      const racha = materia.rachas[index];
       if (!racha) return;
 
-      const attemptId = attemptIds[racha.id];
-      if (!attemptId) return;
-
       try {
-        const res = await apiSubmitAttempt(attemptId, items);
-        setRachaResult(res);
-
-        if (rachaActualIndex < materia.rachas.length - 1) setFase("fin-racha");
-        else setFase("fin-materia");
+        const res = await startAttempt(Number(subjectId), Number(racha.id));
+        // startAttempt ya guarda EXAM_ATTEMPT_ID en sessionStorage
+        navigate(`/exam/${res.attemptId}`, { replace: true });
       } catch (err) {
-        console.error("Error enviando racha:", err);
-        setError("No se pudo enviar la racha. Intenta nuevamente.");
+        console.error("No se pudo iniciar la racha:", err);
+        setError(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (err as any)?.response?.data?.message ||
+            (err as Error).message ||
+            "No se pudo iniciar la racha. Intenta de nuevo.",
+        );
         setEstado("error");
       }
     },
-    [materia, rachaActualIndex, attemptIds]
+    [materia, subjectId, navigate],
   );
 
-  // ======== LÓGICA DE FLUJO ========
   const handleSiguienteRacha = useCallback(() => {
-    setRachaActualIndex((prev) => prev + 1);
-    setRachaResult(null);
-    setFase("en-racha");
-  }, []);
-
-  const handleRachaCompleta = useCallback(() => {
     if (!materia) return;
-    if (rachaActualIndex < materia.rachas.length - 1) setFase("fin-racha");
-    else setFase("fin-materia");
-  }, [materia, rachaActualIndex]);
+    const next = rachaActualIndex + 1;
+    setRachaActualIndex(next);
 
-  // Timer de descanso
+    if (next < materia.rachas.length) {
+      // si la siguiente tiene preguntas, arrancamos; si no, mostramos racha-vacia
+      const hasQs =
+        materia.rachas[next]?.preguntas?.length &&
+        materia.rachas[next].preguntas.length > 0;
+      if (hasQs) startRachaByIndex(next);
+      else setFase("racha-vacia");
+    } else {
+      setFase("fin-materia");
+    }
+  }, [materia, rachaActualIndex, startRachaByIndex]);
+
+  // Timer de descanso para racha-vacia (lo mantenemos por si usas esta pantalla)
   useEffect(() => {
     if (fase === "fin-racha")
       startTimer(DURACION_DESCANSO, { onExpire: handleSiguienteRacha });
@@ -216,7 +170,11 @@ function MateriaViewInner() {
       return (
         <Bienvenida
           materiaId={materia.nombre || `Materia ${idMateria}`}
-          onContinue={() => setFase(hayPregs ? "en-racha" : "racha-vacia")}
+          onContinue={() => {
+            // en lugar de entrar en el contenedor local, arrancamos /exam/:attemptId
+            if (hayPregs) startRachaByIndex(rachaActualIndex);
+            else setFase("racha-vacia");
+          }}
           onBack={() => navigate(-1)}
         />
       );
@@ -228,15 +186,7 @@ function MateriaViewInner() {
           <p className="text-white/80 mb-6">Puedes continuar con la siguiente racha o volver.</p>
           <div className="flex gap-3">
             <button
-              onClick={() => {
-                if (rachaActualIndex < materia.rachas.length - 1) {
-                  setRachaActualIndex((i) => i + 1);
-                  const next = materia.rachas[rachaActualIndex + 1];
-                  setFase(next?.preguntas?.length ? "en-racha" : "racha-vacia");
-                } else {
-                  setFase("fin-materia");
-                }
-              }}
+              onClick={handleSiguienteRacha}
               className="px-5 py-2 rounded bg-green-500 hover:bg-green-600"
             >
               Siguiente racha
@@ -251,25 +201,13 @@ function MateriaViewInner() {
         </div>
       );
 
-    case "en-racha":
-      if (!hayPregs) return <div className="text-white text-center mt-10">No hay preguntas para esta racha.</div>;
-      return (
-        <ContenedorPreguntas
-          key={rachaActual.id}
-          preguntas={rachaActual.preguntas}
-          uiTemplate={materia.uiTemplate ?? "P1"}
-          onRachaCompleta={handleRachaCompleta}
-          onSubmitRacha={handleSubmitRacha}
-        />
-      );
-
     case "fin-racha":
+      // esta pantalla solo se usa si vuelves aquí entre rachas (por ahora el examen termina en resultados)
       return (
         <RachaIntermedia
           rachaActual={rachaActualIndex + 1}
           totalRachas={materia.rachas.length}
           onContinuar={handleSiguienteRacha}
-          result={rachaResult ?? undefined}
         />
       );
 

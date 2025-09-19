@@ -1,3 +1,4 @@
+// apps/frontend/src/Dashboard/Materias/ContenedorPreguntas.tsx
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import type { PreguntaConfig } from "@/services/semestres.config";
