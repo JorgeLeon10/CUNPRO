@@ -1,3 +1,4 @@
+// apps/src/types/attempts.ts
 export type AnswerGiven = string | string[];
 export type SubmitItem = {
   questionId: number;

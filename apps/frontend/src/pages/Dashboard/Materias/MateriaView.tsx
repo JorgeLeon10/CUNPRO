@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import type { QuestionBE } from "@/types/backend";
+import type { UiTemplate } from "../Materias/Preguntas/templates.registry";
 
 // UI
 import ContenedorPreguntas from "./ContenedorPreguntas";
@@ -22,20 +23,15 @@ import {
   apiStartAttempt,
   apiSubmitAttempt,
 } from "@/services/questionService";
-import { mapQuestionBE } from "@/services/mappers";
+import { mapQuestionBE } from "@/services/questionMappers";
 import type { PreguntaConfig } from "@/services/semestres.config";
 import type { SubmitItem, SubmitAttemptRes } from "@/types/attempts";
 
 const DURACION_DESCANSO = 5 * 60; // 5 minutos
 
-type FaseVista =
-  | "bienvenida"
-  | "en-racha"
-  | "fin-racha"
-  | "fin-materia"
-  | "racha-vacia";
+type FaseVista = "bienvenida" | "en-racha" | "fin-racha" | "fin-materia" | "racha-vacia";
 type Racha = { id: number; preguntas: PreguntaConfig[] };
-type MateriaUI = { nombre?: string; rachas: Racha[] };
+type MateriaUI = { nombre?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
 
 function MateriaViewInner() {
   const { idMateria } = useParams<{ idMateria: string }>();
@@ -72,19 +68,17 @@ function MateriaViewInner() {
 
         const blocks = await apiGetBlocks(subjectId); // p. ej. [1,2,3,4]
         let subjectName: string | undefined;
+        let uiTemplate: UiTemplate | undefined; // 👈 declarar aquí
 
         const rachasCrudas: Racha[] = await Promise.all(
           blocks.map(async (b) => {
-            const data = await apiGetQuestions(subjectId, b); // { subject, block, items }
-            if (!subjectName && data?.subject?.name)
-              subjectName = data.subject.name;
+            const data = await apiGetQuestions(subjectId, b);
+            if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
+            if (!uiTemplate && data?.subject?.uiTemplate)
+              uiTemplate = data.subject.uiTemplate as UiTemplate; // 👈 guardar plantilla
 
-            const raw = Array.isArray(data?.items)
-              ? (data.items as unknown as QuestionBE[])
-              : [];
-            const preguntas: PreguntaConfig[] = raw
-              .map(mapQuestionBE)
-              .filter(Boolean);
+            const raw = Array.isArray(data?.items) ? (data.items as unknown as QuestionBE[]) : [];
+            const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
             return { id: b, preguntas };
           })
         );
@@ -94,7 +88,7 @@ function MateriaViewInner() {
           (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0
         );
 
-        setMateria({ nombre: subjectName, rachas });
+        setMateria({ nombre: subjectName, uiTemplate, rachas });
         setEstado("ok");
         setFase("bienvenida");
         setRachaActualIndex(0);
@@ -114,7 +108,6 @@ function MateriaViewInner() {
   }, [subjectId]);
 
   // ======== LÓGICA DE INTENTOS ========
-  // Al entrar en "en-racha", garantiza que exista un attempt para ese bloque
   useEffect(() => {
     if (fase !== "en-racha" || !materia || !subjectId) return;
 
@@ -131,7 +124,6 @@ function MateriaViewInner() {
       return;
     }
 
-    // limpiar resultado visual al comenzar racha
     setRachaResult(null);
 
     if (attemptIds[blockId]) return; // ya existe
@@ -165,9 +157,8 @@ function MateriaViewInner() {
 
       try {
         const res = await apiSubmitAttempt(attemptId, items);
-        setRachaResult(res); // 👈 guardamos el detalle del submit
+        setRachaResult(res);
 
-        // pasamos a descanso o fin de materia
         if (rachaActualIndex < materia.rachas.length - 1) setFase("fin-racha");
         else setFase("fin-materia");
       } catch (err) {
@@ -209,10 +200,7 @@ function MateriaViewInner() {
       <div className="text-white text-center text-xl">
         <h2>Error al Cargar</h2>
         <p className="mt-2 text-red-400">{error || "Materia no encontrada o ID inválido."}</p>
-        <button
-          onClick={() => navigate(-1)}
-          className="mt-4 px-4 py-2 bg-blue-500 rounded"
-        >
+        <button onClick={() => navigate(-1)} className="mt-4 px-4 py-2 bg-blue-500 rounded">
           Volver
         </button>
       </div>
@@ -221,9 +209,7 @@ function MateriaViewInner() {
 
   const rachaActual = materia.rachas[rachaActualIndex];
   const hayPregs =
-    rachaActual &&
-    Array.isArray(rachaActual.preguntas) &&
-    rachaActual.preguntas.length > 0;
+    rachaActual && Array.isArray(rachaActual.preguntas) && rachaActual.preguntas.length > 0;
 
   switch (fase) {
     case "bienvenida":
@@ -239,9 +225,7 @@ function MateriaViewInner() {
       return (
         <div className="min-h-[60vh] flex flex-col items-center justify-center text-white">
           <h2 className="text-2xl font-bold mb-2">Esta racha no tiene preguntas</h2>
-          <p className="text-white/80 mb-6">
-            Puedes continuar con la siguiente racha o volver.
-          </p>
+          <p className="text-white/80 mb-6">Puedes continuar con la siguiente racha o volver.</p>
           <div className="flex gap-3">
             <button
               onClick={() => {
@@ -268,18 +252,14 @@ function MateriaViewInner() {
       );
 
     case "en-racha":
-      if (!hayPregs)
-        return (
-          <div className="text-white text-center mt-10">
-            No hay preguntas para esta racha.
-          </div>
-        );
+      if (!hayPregs) return <div className="text-white text-center mt-10">No hay preguntas para esta racha.</div>;
       return (
         <ContenedorPreguntas
           key={rachaActual.id}
           preguntas={rachaActual.preguntas}
-          onRachaCompleta={handleRachaCompleta} // opcional (visual)
-          onSubmitRacha={handleSubmitRacha} // importante
+          uiTemplate={materia.uiTemplate ?? "P1"}
+          onRachaCompleta={handleRachaCompleta}
+          onSubmitRacha={handleSubmitRacha}
         />
       );
 
@@ -289,7 +269,7 @@ function MateriaViewInner() {
           rachaActual={rachaActualIndex + 1}
           totalRachas={materia.rachas.length}
           onContinuar={handleSiguienteRacha}
-          result={rachaResult ?? undefined} // 👈 mostramos métricas de la racha
+          result={rachaResult ?? undefined}
         />
       );
 

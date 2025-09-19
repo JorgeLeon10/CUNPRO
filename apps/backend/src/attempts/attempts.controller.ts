@@ -1,50 +1,39 @@
 // apps/backend/src/attempts/attempts.controller.ts
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { AttemptsService } from './attempts.service';
-import { StartAttemptDto, StartAttemptResDto } from './dto/start-attempt.dto';
+import { StartAttemptDto } from './dto/start-attempt.dto';
 import { SubmitAttemptDto } from './dto/submit-attempt.dto';
-import { SubmitAttemptResDto } from './dto/submit-attempt.res';
-import { SubjectProgressResDto } from './dto/progress.res';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-
-type AuthReq = Request & { user?: { id?: number; sub?: number } };
-
-function getAuthUserId(req: AuthReq): number {
-  const uid = req?.user?.id ?? req?.user?.sub;
-  if (!uid) throw new Error('No authenticated user id in request.');
-  return Number(uid);
-}
 
 @UseGuards(JwtAuthGuard)
 @Controller('attempts')
 export class AttemptsController {
-  constructor(private readonly service: AttemptsService) {}
+  constructor(private readonly attempts: AttemptsService) {}
 
   @Post('start')
-  async startAttempt(
-    @Req() req: AuthReq,
-    @Body() dto: StartAttemptDto
-  ): Promise<StartAttemptResDto> {
-    const userId = getAuthUserId(req);
-    return this.service.startAttempt(userId, dto);
+  start(@Req() req: any, @Body() dto: StartAttemptDto) {
+    // 👇 toma id de múltiples alias por si la estrategia usa 'sub' o 'userId'
+    const userId = Number(req.user?.id ?? req.user?.userId ?? req.user?.sub);
+    if (!Number.isFinite(userId)) {
+      // útil en desarrollo, te dirá exactamente qué llegó
+      console.error('JWT payload inesperado:', req.user);
+      throw new Error('No se pudo determinar userId desde el token');
+    }
+    return this.attempts.startAttempt(userId, {
+      subjectId: Number(dto.subjectId),
+      block: Number(dto.block),
+    });
   }
 
-  @Post(':attemptId/submit')
-  async submitAttempt(
-    @Req() req: AuthReq,
-    @Param('attemptId', ParseIntPipe) attemptId: number,
-    @Body() dto: SubmitAttemptDto
-  ): Promise<SubmitAttemptResDto> {
-    const userId = getAuthUserId(req);
-    return this.service.submitAttempt(userId, attemptId, dto);
+  @Post(':id/submit')
+  submit(@Req() req: any, @Param('id', ParseIntPipe) attemptId: number, @Body() body: SubmitAttemptDto) {
+    const userId = Number(req.user?.id ?? req.user?.userId ?? req.user?.sub);
+    return this.attempts.submitAttempt(userId, attemptId, body);
   }
 
   @Get('progress/subject/:subjectId')
-  async getSubjectProgress(
-    @Req() req: AuthReq,
-    @Param('subjectId', ParseIntPipe) subjectId: number
-  ): Promise<SubjectProgressResDto> {
-    const userId = getAuthUserId(req);
-    return this.service.getSubjectProgress(userId, subjectId);
+  getProgress(@Req() req: any, @Param('subjectId', ParseIntPipe) subjectId: number) {
+    const userId = Number(req.user?.id ?? req.user?.userId ?? req.user?.sub);
+    return this.attempts.getSubjectProgress(userId, subjectId);
   }
 }

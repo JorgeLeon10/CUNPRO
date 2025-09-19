@@ -1,5 +1,5 @@
 // apps/backend/prisma/seeds/seed-core.ts
-import { PrismaClient, Role, Prisma } from "@prisma/client";
+import { PrismaClient, Role, UiTemplate } from "@prisma/client"; 
 // @ts-ignore – para compatibilidad ESM/CJS
 import * as bcrypt from "bcryptjs";
 
@@ -19,6 +19,13 @@ const SEM1_SUBJECTS = [
   { name: "Habilidades Comunicativas", code: "TI008", credits: 2, semester: 1 },
   { name: "Proyecto de Vida", code: "TI004", credits: 2, semester: 1 },
 ];
+const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
+  AED04: 'P1', // Fundamentos de Mercadeo
+  AED01: 'P2', // Fundamentos de Administración
+  AED02: 'P3', // Contabilidad Básica
+  // agrega más códigos cuando quieras
+};
+
 
 export async function seedCore(prisma: PrismaClient) {
   console.log("🏫 Asegurando escuela/programa...");
@@ -55,6 +62,38 @@ export async function seedCore(prisma: PrismaClient) {
     });
   }
 
+   // 👇 SOLO ESTE BUCLE
+  for (const s of SEM1_SUBJECTS) {
+    const existing = await prisma.subject.findFirst({
+      where: { programId: program.id, code: s.code },
+    });
+
+    const uiTemplate = SUBJECT_TEMPLATES[s.code] ?? 'P1';
+
+    if (existing) {
+      await prisma.subject.update({
+        where: { id: existing.id },
+        data: {
+          name: s.name,
+          credits: s.credits,
+          semester: s.semester,
+          gridVersion: GRID_VERSION,
+          uiTemplate,
+        },
+      });
+    } else {
+      await prisma.subject.create({
+        data: {
+          ...s,
+          programId: program.id,
+          gridVersion: GRID_VERSION,
+          uiTemplate,
+        },
+      });
+    }
+  }
+
+
   console.log("📚 Asegurando materias del semestre 1...");
   for (const s of SEM1_SUBJECTS) {
     // Buscar por combinación (programId, code) sin asumir unique
@@ -86,6 +125,8 @@ export async function seedCore(prisma: PrismaClient) {
   console.log("👤 Asegurando usuarios de demostración (PreRegistered)...");
   // Volvemos a usar PreRegistered como tenías originalmente.
   // Esto evita el error de 'programId' en User si tu modelo User no lo tiene.
+
+
  // ADMIN
 // ---------- USERS DEMO (PreRegistered) ----------
 const passAdmin   = await bcrypt.hash('admin123', 10);

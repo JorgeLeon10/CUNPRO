@@ -18,7 +18,7 @@ async function bootstrap() {
   });
 
   // Prefijo global
-  app.setGlobalPrefix('/api');
+  app.setGlobalPrefix('api');
 
   // Validación global
   app.useGlobalPipes(

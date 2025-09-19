@@ -1,11 +1,12 @@
 // apps/backend/src/attempts/dto/start-attempt.dto.ts
 import { IsInt, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class StartAttemptDto {
-  @IsInt() @Min(1)
+  @Type(() => Number) @IsInt() @Min(1)
   subjectId!: number;
 
-  @IsInt() @Min(1)
+  @Type(() => Number) @IsInt() @Min(1)
   block!: number;
 }
 

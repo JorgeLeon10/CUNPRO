@@ -1,23 +1,23 @@
-// apps/frontend/src/pages/Dashboard/Materias/ContenedorPreguntas.tsx
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { PLANTILLAS, type TipoPlantilla } from "@/services/registry";
 import type { PreguntaConfig } from "@/services/semestres.config";
 import type { SubmitItem } from "@/types/attempts";
 import PreguntaTimerBar from "./Preguntas/PreguntaTimerBar";
+import { TEMPLATE_COMPONENTS, type UiTemplate } from "./Preguntas/templates.registry";
 
 type Props = {
   preguntas: PreguntaConfig[];
+  uiTemplate: UiTemplate;                 // 'P1' | 'P2' | 'P3'
   onRachaCompleta: () => void;
-  onSubmitRacha?: (items: SubmitItem[]) => void; // batch al backend
-  /** Límite de tiempo por pregunta (segundos). Default: 180 (3 min) */
-  limitSec?: number;
+  onSubmitRacha?: (items: SubmitItem[]) => void;
+  limitSec?: number;                      // opcional (default 180)
 };
 
 type Respuesta = string[] | string | null;
 
 export default function ContenedorPreguntas({
   preguntas,
+  uiTemplate,
   onRachaCompleta,
   onSubmitRacha,
   limitSec = 180,
@@ -25,35 +25,28 @@ export default function ContenedorPreguntas({
   const [indexActual, setIndexActual] = useState(0);
   const [puedeContinuar, setPuedeContinuar] = useState(false);
   const [respuestaActual, setRespuestaActual] = useState<Respuesta>(null);
-
-  // Acumula el paquete que se enviará al backend
   const [items, setItems] = useState<SubmitItem[]>([]);
   const [questionStart, setQuestionStart] = useState<number>(Date.now());
-
-  // Timer por pregunta
   const [remaining, setRemaining] = useState<number>(limitSec);
-
-  // Guard para evitar doble avance (click + timeout simultáneos)
   const advancingRef = useRef(false);
 
   const lista = preguntas ?? [];
   const pregunta = lista[indexActual];
 
+  // Selecciona la plantilla correcta según uiTemplate + tipo de pregunta
   const Plantilla = useMemo(() => {
     if (!pregunta) return null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const key = (pregunta as any).tipo as TipoPlantilla;
-    return key && PLANTILLAS[key] ? PLANTILLAS[key] : null;
-  }, [pregunta]);
+    const tipo = pregunta.tipo; // 'multiple' | 'caso' | 'interactiva'
+    const pack = TEMPLATE_COMPONENTS[uiTemplate];
+    return pack?.[tipo] ?? null;
+  }, [pregunta, uiTemplate]);
 
-  // Reset de cronómetro y tiempo restante al cambiar de pregunta
   useEffect(() => {
     setQuestionStart(Date.now());
     setRemaining(limitSec);
     advancingRef.current = false;
   }, [indexActual, limitSec]);
 
-  // Intervalo de cuenta regresiva (1s)
   useEffect(() => {
     if (!pregunta) return;
     const id = setInterval(() => {
@@ -62,30 +55,25 @@ export default function ContenedorPreguntas({
     return () => clearInterval(id);
   }, [pregunta]);
 
-  // Auto-avance al llegar a 0s
   useEffect(() => {
     if (remaining === 0) {
-      void avanzar(true); // forzado: respuesta vacía
+      void avanzar(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
   const avanzar = useCallback(
     async (forced = false) => {
-      if (advancingRef.current) return; // evita dobles
+      if (advancingRef.current) return;
       advancingRef.current = true;
-
       if (!pregunta) return;
 
       const elapsed = Math.max(0, Date.now() - questionStart);
-
       const currentItem: SubmitItem = {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        questionId: Number((pregunta as any).id),
-        answerGiven: forced ? "" : ((respuestaActual ?? "") as string | string[]),
+        questionId: Number(pregunta.id),
+        answerGiven: forced ? "" : (respuestaActual ?? ""),
         timeMs: elapsed,
       };
-
       const nextItems = [...items, currentItem];
       setItems(nextItems);
       setRespuestaActual(null);
@@ -95,10 +83,7 @@ export default function ContenedorPreguntas({
         setIndexActual((i) => i + 1);
       } else {
         try {
-          const maybe = onSubmitRacha?.(nextItems);
-          if (maybe && typeof (maybe as Promise<unknown>).then === "function") {
-            await (maybe as Promise<unknown>);
-          }
+          await onSubmitRacha?.(nextItems);
         } finally {
           onRachaCompleta();
         }
@@ -116,7 +101,6 @@ export default function ContenedorPreguntas({
 
   return (
     <div className="w-full overflow-hidden">
-      {/* Barra global de tiempo + contador + Pregunta N/M */}
       <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
         <div className="flex items-center gap-3">
           <div className="flex-1 h-8">
@@ -125,7 +109,6 @@ export default function ContenedorPreguntas({
           <div className="w-[64px] text-right font-mono text-white/90">{mm}:{ss}</div>
         </div>
 
-        {/* ➜ “Pregunta N de M” */}
         <div className="mt-1 text-center text-white/80 text-sm">
           Pregunta <span className="font-semibold">{indexActual + 1}</span> / {lista.length}
         </div>
@@ -142,12 +125,12 @@ export default function ContenedorPreguntas({
           {Plantilla && pregunta ? (
             <Plantilla
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              {...(pregunta as any)}
+              {...(pregunta as any)}                 // enunciado, contexto, items/opciones, etc.
               onChange={setRespuestaActual}
               onValidityChange={setPuedeContinuar}
             />
           ) : (
-            <p className="text-white text-center">Cargando pregunta...</p>
+            <p className="text-white text-center">Cargando pregunta…</p>
           )}
         </motion.div>
       </AnimatePresence>

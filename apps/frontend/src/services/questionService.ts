@@ -30,7 +30,7 @@ export async function apiGetQuestions(subjectId: number, block: number) {
   const { data } = await api.get<QuestionBlockResponse>("/questions", {
     params: { subjectId, block },
   });
-  return data;
+  return data; // data.subject.uiTemplate ahora viene del BE
 }
 
 // ► Iniciar intento (IMPORTANTE: usar 'api' y mandar claves exactas)
