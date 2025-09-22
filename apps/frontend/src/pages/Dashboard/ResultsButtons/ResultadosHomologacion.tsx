@@ -10,11 +10,15 @@ import {
   FiTrendingUp,
   FiArrowRight,
   FiChevronDown,
+  FiMenu, // Se importa el ícono del menú
 } from "react-icons/fi";
 
 import Card from "../../../components/Stadistics/Card";
-// Usa el path que tengas realmente (singular o plural)
 import { mockHomologation } from "../../../types/homologationResult";
+
+// Importa tu componente de Menú
+// Asegúrate de que la ruta sea la correcta para tu proyecto
+import Menu from "../../../components/Ui/Menu";
 
 /* ===================== Tipos derivados del mock ===================== */
 type H = typeof mockHomologation;
@@ -146,7 +150,7 @@ function RulesPanel({ rules }: { rules: EquivalenceRule[] }) {
         {rules.map((r) => {
           const totalSourceCredits = r.sources.reduce(
             (acc, s) => acc + s.credits,
-            0,
+            0
           );
 
           return (
@@ -314,6 +318,7 @@ function SemesterProgress({ blocks }: { blocks: H["bySemester"] }) {
 export default function ResultadosHomologacion() {
   const navigate = useNavigate();
   const [data, setData] = useState<H | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setData(mockHomologation), 120);
@@ -322,13 +327,16 @@ export default function ResultadosHomologacion() {
 
   return (
     <div
-      className="min-h-screen text-white"
+      className="min-h-screen text-white relative"
       style={{
         background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
       }}
     >
-      {/* Header */}
+      <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
+
+      {/* --- MODIFICADO --- Header con fecha y botón de menú */}
       <header className="p-6 flex items-center justify-between">
+        {/* Lado izquierdo del header */}
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate("/dashboard")}
@@ -345,10 +353,24 @@ export default function ResultadosHomologacion() {
             </p>
           </div>
         </div>
-        <div className="text-sm text-white/60">
-          {data
-            ? `Actualizado: ${new Date(data.summary.lastComputedAt).toLocaleString()}`
-            : "Cargando..."}
+
+        {/* Lado derecho del header */}
+        <div className="flex items-center gap-4">
+          {/* La fecha, que se oculta en pantallas pequeñas (sm) para no saturar */}
+          <div className="hidden sm:block text-sm text-white/60">
+            {data
+              ? `Actualizado: ${new Date(
+                  data.summary.lastComputedAt
+                ).toLocaleString()}`
+              : "Cargando..."}
+          </div>
+          {/* El botón del menú */}
+          <button
+            className="p-2 rounded-xl hover:bg-white/10 transition-colors"
+            onClick={() => setIsMenuOpen(true)}
+          >
+            <FiMenu size={28} />
+          </button>
         </div>
       </header>
 
@@ -367,7 +389,9 @@ export default function ResultadosHomologacion() {
             <JustificationAccordion items={data.justification} />
             <SemesterProgress blocks={data.bySemester} />
           </>
-        ) : null}
+        ) : (
+          <div className="text-center text-white/70">Cargando datos...</div>
+        )}
       </motion.main>
     </div>
   );
