@@ -111,23 +111,12 @@ model User {
   role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-
-<<<<<<< HEAD
-  // Relaciones
   schoolId Int?
   school   School? @relation(fields: [schoolId], references: [id])
-
-  programId Int? // 👈 NUEVO
+  programId Int?
   program   Program? @relation(fields: [programId], references: [id])
-
-  results Result[]
-=======
-  schoolId Int?
-  school   School? @relation(fields: [schoolId], references: [id])
-
   results  Result[]
   attempts Attempt[]
->>>>>>> 0a8e946141548386dbcf024c777fb90805771e39
 }
 
 model PreRegistered {
