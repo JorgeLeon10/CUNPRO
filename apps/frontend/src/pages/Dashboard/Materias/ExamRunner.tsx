@@ -103,7 +103,15 @@ export default function ExamRunner() {
 
       if (st.status !== "IN_PROGRESS") {
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-        nav("/dashboard", { replace: true });
+        // 👇 manda de vuelta a la materia con el block terminado
+        nav(`/dashboard/materia/${st.subjectId}`, {
+          replace: true,
+          state: {
+            afterAttempt: true,
+            finishedBlock: state.block,   // <-- MUY IMPORTANTE
+            // result: opcional 
+          },
+        });
         return;
       }
 
@@ -143,7 +151,7 @@ export default function ExamRunner() {
           </div>
         </div>
 
-        <div className="max-w-5xl mx-auto px-4">
+        <div className="mx-auto px-4">
           {Plantilla ? (
             <Plantilla
               // eslint-disable-next-line @typescript-eslint/no-explicit-any

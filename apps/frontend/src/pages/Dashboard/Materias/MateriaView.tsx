@@ -1,6 +1,6 @@
 // apps/frontend/src/pages/Dashboard/Materias/MateriaView.tsx
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import type { QuestionBE } from "@/types/backend";
 import type { UiTemplate } from "../Materias/Preguntas/templates.registry";
 
@@ -17,7 +17,7 @@ import {
 
 // Datos desde backend
 import { apiGetBlocks, apiGetQuestions } from "@/services/questionService";
-import { startAttempt } from "@/services/attemptsService"; // 👈 NUEVO
+import { startAttempt } from "@/services/attemptsService"; 
 import { mapQuestionBE } from "@/services/questionMappers";
 import type { PreguntaConfig } from "@/services/semestres.config";
 
@@ -30,6 +30,7 @@ type MateriaUI = { nombre?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
 function MateriaViewInner() {
   const { idMateria } = useParams<{ idMateria: string }>();
   const navigate = useNavigate();
+  const location = useLocation() as { state?: { afterAttempt?: boolean; finishedBlock?: number } };
 
   const [fase, setFase] = useState<FaseVista>("bienvenida");
   const [rachaActualIndex, setRachaActualIndex] = useState(0);
@@ -52,45 +53,70 @@ function MateriaViewInner() {
         return;
       }
       try {
-        setEstado("cargando");
+          setEstado("cargando");
 
-        const blocks = await apiGetBlocks(subjectId); // p. ej. [1,2,3,4]
-        let subjectName: string | undefined;
-        let uiTemplate: UiTemplate | undefined;
+          const blocks = await apiGetBlocks(subjectId);
+          console.debug("[blocks desde BE]", blocks);
 
-        const rachasCrudas: Racha[] = await Promise.all(
-          blocks.map(async (b) => {
-            const data = await apiGetQuestions(subjectId, b);
-            if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
-            if (!uiTemplate && data?.subject?.uiTemplate)
-              uiTemplate = data.subject.uiTemplate as UiTemplate;
+          let subjectName: string | undefined;
+          let uiTemplate: UiTemplate | undefined;
 
-            const raw = Array.isArray(data?.items)
-              ? (data.items as unknown as QuestionBE[])
-              : [];
-            const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
-            return { id: b, preguntas };
-          }),
-        );
+          const rachasCrudas: Racha[] = await Promise.all(
+            blocks.map(async (b) => {
+              const data = await apiGetQuestions(subjectId, b);
+              if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
+              if (!uiTemplate && data?.subject?.uiTemplate)
+                uiTemplate = data.subject.uiTemplate as UiTemplate;
 
-        // filtra rachas sin preguntas para no romper la UI
-        const rachas = rachasCrudas.filter(
-          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
-        );
+              const raw = Array.isArray(data?.items)
+                ? (data.items as unknown as QuestionBE[])
+                : [];
+              const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
+              return { id: b, preguntas };
+            }),
+          );
 
-        setMateria({ nombre: subjectName, uiTemplate, rachas });
-        setEstado("ok");
-        setFase("bienvenida");
-        setRachaActualIndex(0);
-      } catch (e: unknown) {
-        const msg =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (e as any)?.response?.data?.message ||
-          (e as Error)?.message ||
-          "Error cargando preguntas.";
-        setEstado("error");
-        setError(msg);
-      }
+          const rachas = rachasCrudas.filter(
+            (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
+          );
+
+          setMateria({ nombre: subjectName, uiTemplate, rachas });
+          setEstado("ok");
+
+          // comportamiento por defecto
+          setFase("bienvenida");
+          setRachaActualIndex(0);
+
+          // 👇 si venimos de una racha recién terminada, abrir RachaIntermedia
+          if (location?.state?.afterAttempt) {
+            const finishedBlock = location.state.finishedBlock;
+            const idx = rachas.findIndex(r => Number(r.id) === Number(finishedBlock));
+            if (idx >= 0) {
+            // ¿era la última racha?
+            const esUltima = idx >= rachas.length - 1;
+
+            if (esUltima) {
+              // Ir directo a la pantalla final
+              setFase("fin-materia");
+            } else {
+              // Mostrar zona de descanso entre rachas
+              setRachaActualIndex(idx);
+              setFase("fin-racha");
+            }
+          }
+
+            // limpiar el state para no repetir al refrescar
+            navigate(".", { replace: true, state: null });
+          }
+        } catch (e: unknown) {
+          const msg =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (e as any)?.response?.data?.message ||
+            (e as Error)?.message ||
+            "Error cargando preguntas.";
+          setEstado("error");
+          setError(msg);
+        }
     };
     fetchAll();
   }, [subjectId]);
