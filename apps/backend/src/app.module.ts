@@ -10,6 +10,8 @@ import { QuestionsModule } from './questions/questions.module';
 import { ResultsModule } from './results/results.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { PrismaModule} from './prisma/prisma.module';
+import { AttemptsModule } from './attempts/attempts.module';
+
 
 @Module({
   imports: [
@@ -23,6 +25,8 @@ import { PrismaModule} from './prisma/prisma.module';
     QuestionsModule,
     ResultsModule,
     DashboardModule,
+    AuthModule,
+    AttemptsModule
   ],
 })
 export class AppModule {}

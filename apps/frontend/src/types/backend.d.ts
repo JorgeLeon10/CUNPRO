@@ -13,7 +13,7 @@ export type QuestionBE = {
 };
 
 export type QuestionsByBlockBE = {
-  subject: { id: number; name: string; credits: 2 | 3 };
+  subject: { id: number; name: string; credits: 2 | 3; uiTemplate?: 'P1' | 'P2' | 'P3' }; // 👈 añadido
   block: number;
   items: QuestionBE[];
 };

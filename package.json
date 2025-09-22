@@ -5,9 +5,15 @@
 		"tsx": "^4.20.5"
 	},
 	"dependencies": {
+		"@nestjs/jwt": "^11.0.0",
+		"@nestjs/passport": "^11.0.5",
 		"@tanstack/react-query": "^5.87.1",
 		"bcryptjs": "^3.0.2",
+		"class-transformer": "^0.5.1",
+		"class-validator": "^0.14.2",
 		"howler": "^2.2.4",
-		"lottie-react": "^2.4.1"
+		"lottie-react": "^2.4.1",
+		"passport": "^0.7.0",
+		"passport-jwt": "^4.0.1"
 	}
 }

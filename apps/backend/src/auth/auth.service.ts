@@ -5,16 +5,9 @@ import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 
-const comparePassword = async (
-  raw: string,
-  stored?: string | null
-): Promise<boolean> => {
+const compareMaybeHashed = async (raw: string, stored?: string | null) => {
   if (!stored) return false;
-  // si parece hash bcrypt ($2a/$2b/$2y)
-  if (stored.startsWith('$2')) {
-    return (await import('bcryptjs')).compare(raw, stored);
-  }
-  // texto plano (solo dev)
+  if (stored.startsWith('$2')) return bcrypt.compare(raw, stored);
   return raw === stored;
 };
 
@@ -23,47 +16,71 @@ export class AuthService {
   constructor(private prisma: PrismaService, private jwt: JwtService) {}
 
   async login(email: string, password: string) {
-  // 👇 normaliza para evitar 401 por mayúsculas/espacios
-  const norm = (email ?? '').trim().toLowerCase();
+    const norm = (email ?? '').trim().toLowerCase();
 
-  // 1) Intentar con PreRegistered
-  const pre = await this.prisma.preRegistered.findUnique({ where: { email: norm } });
-  if (pre) {
-    const ok = await bcrypt.compare(password, pre.password);
+    // 1) Intentar con PreRegistered
+    const pre = await this.prisma.preRegistered.findUnique({ where: { email: norm } });
+    if (pre) {
+      const ok = await compareMaybeHashed(password, pre.password);
+      if (!ok) throw new UnauthorizedException('Credenciales inválidas');
+
+      // Asegurar que exista User (SIN programId en data)
+      let user = await this.prisma.user.findUnique({ where: { email: norm } });
+      if (!user) {
+        user = await this.prisma.user.create({
+          data: {
+            email: pre.email,
+            password: pre.password,
+            cedula: pre.cedula ?? '0000',
+            name: pre.name ?? 'Estu',
+            lastName: pre.lastName ?? 'Demo',
+            role: pre.role ?? Role.STUDENT,
+            schoolId: pre.schoolId ?? null, // este sí existe en tu modelo
+            // ❌ NO pongas programId aquí; tu modelo User no lo tiene
+          },
+        });
+      }
+
+      const payload = { sub: user.id, role: user.role };
+      const access_token = await this.jwt.signAsync(payload);
+
+      return {
+        user: {
+          id: user.id,
+          email: user.email,
+          role: user.role,
+          name: user.name,
+          lastName: user.lastName,
+          fullName: `${user.name ?? ''} ${user.lastName ?? ''}`.trim(),
+          schoolId: user.schoolId ?? pre.schoolId ?? null,
+          programId: pre.programId ?? null, // 👈 lo exponemos desde PreRegistered
+        },
+        access_token,
+      };
+    }
+
+    // 2) Fallback: tabla User (aquí NO sabemos programId)
+    const u = await this.prisma.user.findUnique({ where: { email: norm } });
+    if (!u) throw new UnauthorizedException('Credenciales inválidas');
+
+    const ok = await compareMaybeHashed(password, (u as any).password);
     if (!ok) throw new UnauthorizedException('Credenciales inválidas');
 
-    const user = {
-      id: pre.id,
-      email: pre.email,
-      role: pre.role as Role,
-      programId: pre.programId,
-      schoolId: pre.schoolId,
-      name: pre.name,
-      lastName: pre.lastName,
-      fullName: `${pre.name ?? ''} ${pre.lastName ?? ''}`.trim(),
+    const payload = { sub: u.id, role: u.role };
+    const access_token = await this.jwt.signAsync(payload);
+
+    return {
+      user: {
+        id: u.id,
+        email: u.email,
+        role: u.role,
+        name: u.name,
+        lastName: u.lastName,
+        fullName: `${u.name ?? ''} ${u.lastName ?? ''}`.trim(),
+        schoolId: (u as any).schoolId ?? null,
+        programId: null, // en este camino no lo tenemos
+      },
+      access_token,
     };
-    const access_token = this.jwt.sign({ sub: pre.id, role: pre.role });
-    return { user, access_token };
   }
-
-  // 2) Fallback: tabla User
-  const u = await this.prisma.user.findUnique({ where: { email: norm } });
-  if (!u) throw new UnauthorizedException('Credenciales inválidas');
-
-  const ok = await bcrypt.compare(password, (u as any).password ?? '');
-  if (!ok) throw new UnauthorizedException('Credenciales inválidas');
-
-  const user = {
-    id: u.id,
-    email: u.email,
-    role: u.role as Role,
-    programId: (u as any).programId ?? null,
-    schoolId: (u as any).schoolId ?? null,
-    name: u.name,
-    lastName: u.lastName,
-    fullName: `${u.name ?? ''} ${u.lastName ?? ''}`.trim(),
-  };
-  const access_token = this.jwt.sign({ sub: u.id, role: u.role });
-  return { user, access_token };
-}
 }

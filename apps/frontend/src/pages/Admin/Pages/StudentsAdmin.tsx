@@ -18,6 +18,7 @@ import {
 } from "../../../types/mockData";
 import { apiService } from "@/services/api";
 
+
 // Importa tipos de datos y utilitarios
 import type { Estudiante } from "@/types/academico";
 import { sumCreditsByMateriaId, sumCreditsBySemester } from "@/types/credits";

@@ -1,6 +1,8 @@
 // src/types/academico.ts
 import type { ElementType } from "react";
 
+export type UiTemplate = 'P1' | 'P2' | 'P3';
+
 /**
  * Representa una Escuela o Facultad.
  */
@@ -99,14 +101,6 @@ export type SemesterSummary = {
   completedSubjects: number; // si lo calculas luego
 };
 
-export type SubjectLite = {
-  id: number;
-  name: string;
-  code: string;
-  credits: number;
-  semester: number;
-};
-
 export type QuestionItem = {
   id: number;
   type: number;         // tu enum 1..6
@@ -116,8 +110,17 @@ export type QuestionItem = {
   // ... cualquier otro campo que tengas
 };
 
+export type SubjectLite = {
+  id: number;
+  name: string;
+  code: string;
+  credits: number;
+  semester: number;
+  uiTemplate?: 'P1' | 'P2' | 'P3'; 
+};
+
 export type QuestionBlockResponse = {
-  subject: { id: number; name: string; credits: number };
+  subject: { id: number; name: string; credits: number; uiTemplate?: 'P1'|'P2'|'P3' }; 
   block: number;
   items: QuestionItem[]; // SIEMPRE 6
 };

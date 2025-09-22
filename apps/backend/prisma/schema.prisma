@@ -1,5 +1,4 @@
 // prisma/schema.prisma
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -20,13 +19,27 @@ enum QuestionType {
   CASE_STUDY
 }
 
+enum AttemptStatus {
+  IN_PROGRESS
+  FINISHED
+  TIMED_OUT
+}
+
+/**
+ * Plantilla visual por materia
+ */
+enum UiTemplate {
+  P1
+  P2
+  P3
+}
+
 model School {
   id        Int      @id @default(autoincrement())
   name      String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relaciones
   users         User[]
   programs      Program[]
   PreRegistered PreRegistered[]
@@ -36,12 +49,11 @@ model Program {
   id             Int      @id @default(autoincrement())
   name           String   @unique
   schoolId       Int
-  totalSemesters Int      @default(8) // 👈 NUEVO
-  gridVersion    String? // 👈 NUEVO (ej. "V15")
+  totalSemesters Int      @default(8)
+  gridVersion    String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  // Relaciones
   school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   subjects      Subject[]
   PreRegistered PreRegistered[]
@@ -53,7 +65,7 @@ model Program {
 model Subject {
   id          Int      @id @default(autoincrement())
   name        String
-  code        String // 👈 antes era String?
+  code        String
   credits     Int      @default(2)
   semester    Int      @default(1)
   gridVersion String?
@@ -61,10 +73,16 @@ model Subject {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  /**
+   * Plantilla visual elegida para renderizar sus preguntas
+   */
+  uiTemplate UiTemplate @default(P1)
+
   program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
   modules   Module[]
   questions Question[]
   results   Result[]
+  attempts  Attempt[]
 
   @@unique([programId, code], name: "programId_code")
   @@index([programId])
@@ -94,6 +112,7 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+<<<<<<< HEAD
   // Relaciones
   schoolId Int?
   school   School? @relation(fields: [schoolId], references: [id])
@@ -102,23 +121,29 @@ model User {
   program   Program? @relation(fields: [programId], references: [id])
 
   results Result[]
+=======
+  schoolId Int?
+  school   School? @relation(fields: [schoolId], references: [id])
+
+  results  Result[]
+  attempts Attempt[]
+>>>>>>> 0a8e946141548386dbcf024c777fb90805771e39
 }
 
 model PreRegistered {
   id        Int      @id @default(autoincrement())
-  cedula    String? // 👈 NUEVO (opcional si no siempre la tienes)
+  cedula    String?
   email     String   @unique
-  password  String // hash bcrypt
-  name      String? // 👈 NUEVO
-  lastName  String? // 👈 NUEVO
-  role      Role? // opcional (default a STUDENT en lógica)
-  schoolId  Int? // 👈 NUEVO
-  programId Int? // 👈 NUEVO
-  semester  Int? // 👈 NUEVO (para habilitar materias)
+  password  String
+  name      String?
+  lastName  String?
+  role      Role?
+  schoolId  Int?
+  programId Int?
+  semester  Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relaciones (opcionales)
   school  School?  @relation(fields: [schoolId], references: [id])
   program Program? @relation(fields: [programId], references: [id])
 
@@ -133,17 +158,23 @@ model Question {
   type      QuestionType
   block     Int
   options   Json?
-  answer    String
+  /**
+   * Respuesta como JSON:
+   * - MULTIPLE_CHOICE: string (p.ej. "B" o texto de la opción)
+   * - INTERACTIVE: string[] (orden correcto)
+   * - CASE_STUDY: string (opción correcta)
+   */
+  answer    Json
   subjectId Int
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
-  @@unique([subjectId, block, text])
+  @@unique([subjectId, block, text]) // para upsert por (materia, racha, enunciado)
   @@index([subjectId])
-  @@index([subjectId, block]) // ⇦ NUEVO: filtrar por racha
-  @@index([type]) // ⇦ NUEVO: si harás stats por tipo
+  @@index([subjectId, block])
+  @@index([type])
 }
 
 model Result {
@@ -156,6 +187,46 @@ model Result {
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
-  @@unique([userId, subjectId]) // un resultado actual por user/subject
+  @@unique([userId, subjectId])
   @@index([subjectId])
+}
+
+model Attempt {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  subjectId     Int
+  block         Int
+  status        AttemptStatus @default(IN_PROGRESS)
+  startedAt     DateTime      @default(now())
+  finishedAt    DateTime?
+  score         Int           @default(0)
+  total         Int           @default(6)
+  attemptNumber Int           @default(1)
+  timedOut      Boolean       @default(false)
+
+  // 👇 NUEVO
+  questionOrder Json?
+  currentIndex  Int           @default(0)
+
+  items AttemptItem[]
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId, block])
+  @@index([userId])
+  @@index([subjectId, block])
+}
+
+model AttemptItem {
+  id          Int     @id @default(autoincrement())
+  attemptId   Int
+  questionId  Int
+  answerGiven Json
+  isCorrect   Boolean
+  timeMs      Int     @default(0)
+
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
 }

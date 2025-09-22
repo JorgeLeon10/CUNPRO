@@ -2,29 +2,30 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import type { QuestionBE } from "@/types/backend";
+import type { UiTemplate } from "../Materias/Preguntas/templates.registry";
 
-
-// UI
-import ContenedorPreguntas from "./ContenedorPreguntas";
+// UI (solo usamos Bienvenida y pantallas auxiliares)
 import Bienvenida from "./Bienvenida";
 import RachaIntermedia from "./Rachas/Rachaintermedia";
 import RachaFinal from "./Rachas/Rachafinal";
 
-// Timer global
-import { RestTimerProvider, useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
+// Timer global (se mantiene por si usas el descanso entre rachas vacías)
+import {
+  RestTimerProvider,
+  useRestTimer,
+} from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
 
 // Datos desde backend
 import { apiGetBlocks, apiGetQuestions } from "@/services/questionService";
-import { mapQuestionBE } from "@/services/mappers";
+import { startAttempt } from "@/services/attemptsService"; // 👈 NUEVO
+import { mapQuestionBE } from "@/services/questionMappers";
 import type { PreguntaConfig } from "@/services/semestres.config";
 
 const DURACION_DESCANSO = 5 * 60; // 5 minutos
 
-type FaseVista = "bienvenida" | "en-racha" | "fin-racha" | "fin-materia" | "racha-vacia";
-
+type FaseVista = "bienvenida" | "fin-racha" | "fin-materia" | "racha-vacia";
 type Racha = { id: number; preguntas: PreguntaConfig[] };
-type MateriaUI = { nombre?: string; rachas: Racha[] };
-
+type MateriaUI = { nombre?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
 
 function MateriaViewInner() {
   const { idMateria } = useParams<{ idMateria: string }>();
@@ -35,73 +36,111 @@ function MateriaViewInner() {
 
   const { start: startTimer, reset: resetTimer } = useRestTimer();
 
-  // ======== CARGA DESDE BACKEND (sin hooks antiguos) ========
+  // ======== CARGA DESDE BACKEND ========
   const [estado, setEstado] = useState<"cargando" | "ok" | "error">("cargando");
   const [materia, setMateria] = useState<MateriaUI | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const subjectId = idMateria && !isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
+  const subjectId =
+    idMateria && !isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
 
   useEffect(() => {
-  const fetchAll = async () => {
-    if (!subjectId) {
-      setEstado("error");
-      setError("ID de materia inválido.");
-      return;
-    }
-    try {
-      setEstado("cargando");
+    const fetchAll = async () => {
+      if (!subjectId) {
+        setEstado("error");
+        setError("ID de materia inválido.");
+        return;
+      }
+      try {
+        setEstado("cargando");
 
-      const blocks = await apiGetBlocks(subjectId); // p. ej. [1,2,3,4]
-      let subjectName: string | undefined;
+        const blocks = await apiGetBlocks(subjectId); // p. ej. [1,2,3,4]
+        let subjectName: string | undefined;
+        let uiTemplate: UiTemplate | undefined;
 
-      const rachasCrudas: Racha[] = await Promise.all(
-        blocks.map(async (b) => {
-          const data = await apiGetQuestions(subjectId, b); // { subject, block, items }
-          // guarda el nombre de la materia del primer bloque que lo traiga
-          if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
+        const rachasCrudas: Racha[] = await Promise.all(
+          blocks.map(async (b) => {
+            const data = await apiGetQuestions(subjectId, b);
+            if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
+            if (!uiTemplate && data?.subject?.uiTemplate)
+              uiTemplate = data.subject.uiTemplate as UiTemplate;
 
-          const raw = Array.isArray(data?.items) ? (data.items as unknown as QuestionBE[]) : [];
-          const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
-          return { id: b, preguntas };
-        })
-      );
+            const raw = Array.isArray(data?.items)
+              ? (data.items as unknown as QuestionBE[])
+              : [];
+            const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
+            return { id: b, preguntas };
+          }),
+        );
 
-      // filtra rachas sin preguntas para no romper la UI
-      const rachas = rachasCrudas.filter((r) => Array.isArray(r.preguntas) && r.preguntas.length > 0);
+        // filtra rachas sin preguntas para no romper la UI
+        const rachas = rachasCrudas.filter(
+          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
+        );
 
-      setMateria({ nombre: subjectName, rachas });
-      setEstado("ok");
-      setFase("bienvenida");
-      setRachaActualIndex(0);
-    } catch (e: unknown) {
-      const msg =
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (e as any)?.response?.data?.message ||
-        (e as Error)?.message ||
-        "Error cargando preguntas.";
-      setEstado("error");
-      setError(msg);
-    }
-  };
-  fetchAll();
-}, [subjectId]);
+        setMateria({ nombre: subjectName, uiTemplate, rachas });
+        setEstado("ok");
+        setFase("bienvenida");
+        setRachaActualIndex(0);
+      } catch (e: unknown) {
+        const msg =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (e as any)?.response?.data?.message ||
+          (e as Error)?.message ||
+          "Error cargando preguntas.";
+        setEstado("error");
+        setError(msg);
+      }
+    };
+    fetchAll();
+  }, [subjectId]);
 
-  // ======== LÓGICA DE FLUJO ========
+  // ======== INICIAR RACHA → IR A /exam/:attemptId ========
+  const startRachaByIndex = useCallback(
+    async (index: number) => {
+      if (!materia || !subjectId) return;
+      const racha = materia.rachas[index];
+      if (!racha) return;
+
+      try {
+        const res = await startAttempt(Number(subjectId), Number(racha.id));
+        // startAttempt ya guarda EXAM_ATTEMPT_ID en sessionStorage
+        navigate(`/exam/${res.attemptId}`, { replace: true });
+      } catch (err) {
+        console.error("No se pudo iniciar la racha:", err);
+        setError(
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (err as any)?.response?.data?.message ||
+            (err as Error).message ||
+            "No se pudo iniciar la racha. Intenta de nuevo.",
+        );
+        setEstado("error");
+      }
+    },
+    [materia, subjectId, navigate],
+  );
 
   const handleSiguienteRacha = useCallback(() => {
-    setRachaActualIndex((prev) => prev + 1);
-    setFase("en-racha");
-  }, []);
-  const handleRachaCompleta = useCallback(() => {
     if (!materia) return;
-    if (rachaActualIndex < materia.rachas.length - 1) setFase("fin-racha");
-    else setFase("fin-materia");
-  }, [materia, rachaActualIndex]);
+    const next = rachaActualIndex + 1;
+    setRachaActualIndex(next);
 
-  // Timer de descanso gobernado por la fase
+    if (next < materia.rachas.length) {
+      // si la siguiente tiene preguntas, arrancamos; si no, mostramos racha-vacia
+      const hasQs =
+        materia.rachas[next]?.preguntas?.length &&
+        materia.rachas[next].preguntas.length > 0;
+      if (hasQs) startRachaByIndex(next);
+      else setFase("racha-vacia");
+    } else {
+      setFase("fin-materia");
+    }
+  }, [materia, rachaActualIndex, startRachaByIndex]);
+
+  // Timer de descanso para racha-vacia (lo mantenemos por si usas esta pantalla)
   useEffect(() => {
-    if (fase === "fin-racha") startTimer(DURACION_DESCANSO, { onExpire: handleSiguienteRacha });
+    if (fase === "fin-racha")
+      startTimer(DURACION_DESCANSO, { onExpire: handleSiguienteRacha });
     else resetTimer();
   }, [fase, startTimer, resetTimer, handleSiguienteRacha]);
 
@@ -123,81 +162,62 @@ function MateriaViewInner() {
   }
 
   const rachaActual = materia.rachas[rachaActualIndex];
-const hayPregs = rachaActual && Array.isArray(rachaActual.preguntas) && rachaActual.preguntas.length > 0;
+  const hayPregs =
+    rachaActual && Array.isArray(rachaActual.preguntas) && rachaActual.preguntas.length > 0;
 
-switch (fase) {
-  case "bienvenida":
-    return (
-      <Bienvenida
-        materiaId={materia.nombre || `Materia ${idMateria}`}
-        onContinue={() => setFase(hayPregs ? "en-racha" : "racha-vacia")}
-        onBack={() => navigate(-1)}
-      />
-    );
-
-  case "racha-vacia":
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center text-white">
-        <h2 className="text-2xl font-bold mb-2">Esta racha no tiene preguntas</h2>
-        <p className="text-white/80 mb-6">Puedes continuar con la siguiente racha o volver.</p>
-        <div className="flex gap-3">
-          <button
-            onClick={() => {
-              if (rachaActualIndex < materia.rachas.length - 1) {
-                setRachaActualIndex((i) => i + 1);
-                const next = materia.rachas[rachaActualIndex + 1];
-                setFase(next?.preguntas?.length ? "en-racha" : "racha-vacia");
-              } else {
-                setFase("fin-materia");
-              }
-            }}
-            className="px-5 py-2 rounded bg-green-500 hover:bg-green-600"
-          >
-            Siguiente racha
-          </button>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-5 py-2 rounded bg-slate-600 hover:bg-slate-500"
-          >
-            Volver
-          </button>
-        </div>
-      </div>
-    );
-
-  case "en-racha":
-    if (!hayPregs) {
-      // si por cualquier razón llegamos sin preguntas, cae al estado seguro
+  switch (fase) {
+    case "bienvenida":
       return (
-        <div className="text-white text-center mt-10">No hay preguntas para esta racha.</div>
+        <Bienvenida
+          materiaId={materia.nombre || `Materia ${idMateria}`}
+          onContinue={() => {
+            // en lugar de entrar en el contenedor local, arrancamos /exam/:attemptId
+            if (hayPregs) startRachaByIndex(rachaActualIndex);
+            else setFase("racha-vacia");
+          }}
+          onBack={() => navigate(-1)}
+        />
       );
-    }
-    return (
-      <ContenedorPreguntas
-        key={rachaActual.id}
-        preguntas={rachaActual.preguntas}
-        onRachaCompleta={handleRachaCompleta}
-      />
-    );
 
-  case "fin-racha":
-    return (
-      <RachaIntermedia
-        rachaActual={rachaActualIndex + 1}
-        totalRachas={materia.rachas.length}
-        onContinuar={handleSiguienteRacha}
-      />
-    );
+    case "racha-vacia":
+      return (
+        <div className="min-h-[60vh] flex flex-col items-center justify-center text-white">
+          <h2 className="text-2xl font-bold mb-2">Esta racha no tiene preguntas</h2>
+          <p className="text-white/80 mb-6">Puedes continuar con la siguiente racha o volver.</p>
+          <div className="flex gap-3">
+            <button
+              onClick={handleSiguienteRacha}
+              className="px-5 py-2 rounded bg-green-500 hover:bg-green-600"
+            >
+              Siguiente racha
+            </button>
+            <button
+              onClick={() => navigate(-1)}
+              className="px-5 py-2 rounded bg-slate-600 hover:bg-slate-500"
+            >
+              Volver
+            </button>
+          </div>
+        </div>
+      );
 
-  case "fin-materia":
-    return <RachaFinal />;
+    case "fin-racha":
+      // esta pantalla solo se usa si vuelves aquí entre rachas (por ahora el examen termina en resultados)
+      return (
+        <RachaIntermedia
+          rachaActual={rachaActualIndex + 1}
+          totalRachas={materia.rachas.length}
+          onContinuar={handleSiguienteRacha}
+        />
+      );
 
-  default:
-    return null;
- }
+    case "fin-materia":
+      return <RachaFinal />;
+
+    default:
+      return null;
+  }
 }
-
-
 
 export default function MateriaView() {
   return (

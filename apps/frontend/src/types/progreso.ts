@@ -1,4 +1,4 @@
-// src/semestres.config.ts
+// apps/frontend/src/types/progreso.ts
 
 export const semesterLabels: Record<string, string> = {
   "1": "Primer semestre",

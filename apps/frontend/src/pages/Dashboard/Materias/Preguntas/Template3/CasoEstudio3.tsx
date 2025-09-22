@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import Alejito from "@/assets/Rive/RiveTransversal/05_alejito_animation_casoestudio.riv";
 
@@ -19,6 +18,7 @@ type Props = {
 const RIVE_STATE_MACHINE = "State Machine 1";
 
 export default function CasoEstudioV3({
+  enunciado,
   contexto,
   pregunta,
   contextoAmpliado,
@@ -29,13 +29,7 @@ export default function CasoEstudioV3({
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [mostrarMas, setMostrarMas] = useState(false);
 
-  // --- Lógica de Rive ---
-  const { RiveComponent } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
+  // Personaje (se mantiene)
   const RiveCharacterAnimation = () => {
     const { RiveComponent } = useRive({
       src: Alejito,
@@ -53,25 +47,25 @@ export default function CasoEstudioV3({
 
   return (
     <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
-      {/* 1. Header: Enunciado y Barra de Rive */}
+      {/* (Eliminada la barra local) */}
+
+      {/* Enunciado */}
       <motion.h1
-        className="text-2xl md:text-3xl font-bold text-center mb-0 text-balance"
+        className="text-2xl md:text-3xl font-bold text-center mb-4 text-balance"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
-      ></motion.h1>
-      <div className="w-full max-w-2xl mx-auto h-16 mb-6 ">
-        <RiveComponent />
-      </div>
+      >
+        {enunciado}
+      </motion.h1>
 
-      {/* 2. Contenido Principal: Layout asimétrico */}
-      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start ">
-        {/* Columna Izquierda: Personaje en su contenedor */}
-
+      {/* Layout asimétrico */}
+      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start">
+        {/* Columna izquierda: personaje */}
         <div className="w-full h-full border rounded-xl border-cyan-400">
           <RiveCharacterAnimation />
         </div>
 
-        {/* Columna Derecha: Contenido de la Pregunta */}
+        {/* Columna derecha: contenido */}
         <div className="w-full h-full flex flex-col gap-5">
           {/* Contexto */}
           <motion.div
@@ -132,7 +126,7 @@ export default function CasoEstudioV3({
         </div>
       </div>
 
-      {/* Modal "Leer más" */}
+      {/* Modal “Leer más” */}
       <AnimatePresence>
         {mostrarMas && contextoAmpliado && (
           <>
@@ -150,13 +144,8 @@ export default function CasoEstudioV3({
               exit={{ opacity: 0, scale: 0.92 }}
             >
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-lg md:text-xl font-bold">
-                  Contexto ampliado
-                </h3>
-                <button
-                  onClick={() => setMostrarMas(false)}
-                  className="text-white/60 hover:text-white"
-                >
+                <h3 className="text-lg md:text-xl font-bold">Contexto ampliado</h3>
+                <button onClick={() => setMostrarMas(false)} className="text-white/60 hover:text-white">
                   <IconRegistry name="FaTimes" className="text-2xl" />
                 </button>
               </div>

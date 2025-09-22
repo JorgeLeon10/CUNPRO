@@ -1,16 +1,17 @@
-// src/types/User.ts
-export interface User {
+
+export type User = {
   id: number;
-  name: string;
-  lastName: string;
   email: string;
-  school: string;
-  program: string;
-  semester: number;
-  assignedSubjects: number[];
-  role: 'ADMIN' | 'STUDENT'; 
-  fullName?: string;
-  programId: number;
-  progress: number;
-  
-}
+  role: 'ADMIN' | 'STUDENT' | 'TEACHER' | string;
+
+  name?: string | null;
+  lastName?: string | null;
+  fullName?: string | null;
+
+  programId?: number | null;  // 👈 necesarios para Dashboard
+  schoolId?: number | null;
+
+  // opcionales si luego mandas nombres
+  program?: string | null;
+  school?: string | null;
+};
