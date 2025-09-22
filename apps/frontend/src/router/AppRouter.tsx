@@ -9,8 +9,6 @@ import { ProtectedRoute } from "./ProtectedRoute";
 import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
 import ExamGlobalGuard from "./ExamGlobalGuard";
 
-
-
 // --- Auth & Onboarding (públicas) ---
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";

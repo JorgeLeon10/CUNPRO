@@ -1,8 +1,8 @@
-// apps/frontend/src/pages/Dashboard/Materias/Rachas/Rachaintermedia.tsx
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Logo from "@/assets/images/LogoBlanco.svg";
 import kunjr from "@/assets/Rive/cunjr.riv";
+import kunjrTriste from "@/assets/Rive/cunjr_triste.riv";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
 import { MdOutlineSchool } from "react-icons/md";
@@ -14,14 +14,11 @@ import {
 } from "../Minijuegos/minijuego.registry";
 import { RestCountdown } from "@/pages/Dashboard/Materias/TimerGlobal/RestCountdown";
 import { useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
-import type { SubmitAttemptRes } from "@/types/attempts";
 
 type RachaProps = {
   rachaActual: number;
   totalRachas: number;
   onContinuar: () => void;
-  /** Resultado de la racha recién terminada (opcional) */
-  result?: SubmitAttemptRes;
 };
 
 // --- Rive animación ---
@@ -29,9 +26,11 @@ const RIVE_STATE_MACHINE = "State Machine 1";
 const RiveCharacterAnimation = ({
   src,
   stateMachine,
+  className = "",
 }: {
   src: string;
   stateMachine: string;
+  className?: string;
 }) => {
   const { RiveComponent } = useRive({
     src,
@@ -39,7 +38,7 @@ const RiveCharacterAnimation = ({
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
-  return <RiveComponent className="w-full h-full" />;
+  return <RiveComponent className={`w-full h-full ${className}`} />;
 };
 
 const ConfirmAdvanceModal: React.FC<{
@@ -117,7 +116,6 @@ const ResultadosView = ({
   onContinuar,
   minijuegoPerdido,
   reiniciarMinijuegoPerdido,
-  result,
 }: {
   rachaActual: number;
   totalRachas: number;
@@ -125,155 +123,125 @@ const ResultadosView = ({
   onContinuar: () => void;
   minijuegoPerdido: boolean;
   reiniciarMinijuegoPerdido: () => void;
-  result?: SubmitAttemptRes;
-}) => {
-  const stats = useMemo(() => {
-    if (!result) return null;
-    const totalMs =
-      result.perQuestion?.reduce((acc, q) => acc + (q.timeMs || 0), 0) ?? 0;
-    const avgMs = result.total > 0 ? totalMs / result.total : 0;
-    return {
-      aciertos: result.correctCount ?? 0,
-      total: result.total ?? 0,
-      score: result.score ?? 0,
-      avgSec: Math.round(avgMs / 1000),
-    };
-  }, [result]);
-
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 items-center">
-      <div className="flex justify-center md:col-span-1">
-        <div className="w-64 h-64">
-          <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
-        </div>
-      </div>
-      <div className="md:col-span-2 text-center md:text-left">
+}) => (
+  <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-16 items-center">
+    <div className="flex justify-center md:col-span-1">
+      <div className="w-80 h-80 flex items-center justify-center">
         {minijuegoPerdido ? (
-          <motion.h1
-            className="text-4xl sm:text-5xl md:text-6xl font-bold text-rose-400 mb-3 leading-tight"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            ¡Juego Fallido! 😥
-          </motion.h1>
+          <RiveCharacterAnimation
+            src={kunjrTriste}
+            stateMachine={RIVE_STATE_MACHINE}
+            className="ml-10 -mt-5"
+          />
         ) : (
-          <motion.h1
-            className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-3 leading-tight"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            Felicitaciones
-          </motion.h1>
+          <RiveCharacterAnimation
+            src={kunjr}
+            stateMachine={RIVE_STATE_MACHINE}
+          />
         )}
-
-        {/* Métricas de la racha */}
-        {result && (
-          <div className="mt-2 mb-4 grid grid-cols-3 gap-3 text-sm text-white/90">
-            <div className="rounded-lg bg-white/10 p-3">
-              <p className="font-semibold">Aciertos</p>
-              <p className="text-cyan-300 font-bold text-lg">
-                {stats?.aciertos}/{stats?.total}
-              </p>
-            </div>
-            <div className="rounded-lg bg-white/10 p-3">
-              <p className="font-semibold">Score</p>
-              <p className="text-emerald-300 font-bold text-lg">
-                {stats?.score}
-              </p>
-            </div>
-            <div className="rounded-lg bg-white/10 p-3">
-              <p className="font-semibold">Tiempo prom.</p>
-              <p className="text-yellow-300 font-bold text-lg">
-                {stats?.avgSec}s
-              </p>
-            </div>
-          </div>
-        )}
-
-        <motion.p
-          className="text-lg sm:text-xl text-white/80 max-w-xl mb-4"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          {minijuegoPerdido
-            ? "No te rindas, inténtalo de nuevo para continuar."
-            : "Has demostrado tus habilidades, ¡vamos por más!"}
-        </motion.p>
-        <motion.p
-          className="text-xl sm:text-2xl font-semibold text-cyan-300 mb-2"
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.35 }}
-        >
-          Racha: {rachaActual} / {totalRachas}
-        </motion.p>
-        {rachaActual < totalRachas && (
-          <motion.p
-            className="text-xl sm:text-2xl font-semibold text-cyan-300 mb-8"
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            Siguiente Ronda: {rachaActual + 1}
-          </motion.p>
-        )}
-        <motion.div
-          className="flex flex-col sm:flex-row justify-center md:justify-start gap-4"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
-        >
-          {minijuegoPerdido ? (
-            <>
-              <button
-                onClick={reiniciarMinijuegoPerdido}
-                className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-              >
-                Reintentar
-              </button>
-              <button
-                onClick={onContinuar}
-                className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-              >
-                Continuar con la racha
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={onContinuar}
-                className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-              >
-                Continuar
-              </button>
-              <button
-                onClick={onJugar}
-                className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
-              >
-                Jugar Minijuego
-              </button>
-            </>
-          )}
-        </motion.div>
       </div>
     </div>
-  );
-};
+    <div className="md:col-span-2 text-center md:text-left">
+      {minijuegoPerdido ? (
+        <motion.h1
+          className="text-4xl sm:text-5xl md:text-6xl font-bold text-rose-400 mb-3 leading-tight"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          ¡Juego Fallido!
+        </motion.h1>
+      ) : (
+        <motion.h1
+          className="text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-3 leading-tight"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          Felicitaciones
+        </motion.h1>
+      )}
+      <motion.p
+        className="text-lg sm:text-xl text-white/80 max-w-xl mb-4"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
+      >
+        {minijuegoPerdido
+          ? "No te rindas, inténtalo de nuevo para continuar."
+          : "Has demostrado tus habilidades, ¡vamos por más!"}
+      </motion.p>
+      <motion.p
+        className="text-xl sm:text-2xl font-semibold text-cyan-300 mb-2"
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.35 }}
+      >
+        Racha: {rachaActual} / {totalRachas}
+      </motion.p>
+      {rachaActual < totalRachas && (
+        <motion.p
+          className="text-xl sm:text-2xl font-semibold text-cyan-300 mb-8"
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+        >
+          Siguiente Ronda: {rachaActual + 1}
+        </motion.p>
+      )}
+      <motion.div
+        className="flex flex-col sm:flex-row justify-center md:justify-start gap-4"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.5 }}
+      >
+        {minijuegoPerdido ? (
+          <>
+            <button
+              onClick={reiniciarMinijuegoPerdido}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Reintentar
+            </button>
+            <button
+              onClick={onContinuar}
+              className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Continuar con la racha
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={onContinuar}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Continuar
+            </button>
+            <button
+              onClick={onJugar}
+              className="border-2 border-cyan-400 text-cyan-400 hover:bg-cyan-400/10 hover:text-cyan-300 px-8 py-3 rounded-md font-bold text-md shadow-md hover:scale-105 transition-all"
+            >
+              Jugar Minijuego
+            </button>
+          </>
+        )}
+      </motion.div>
+    </div>
+  </div>
+);
 
 // --- Componente principal ---
 const RachaIntermedia: React.FC<RachaProps> = ({
   rachaActual,
   totalRachas,
   onContinuar,
-  result,
 }) => {
   const [view, setView] = useState<"results" | "info" | "minigame">("results");
-  const [, setJuegosDisponibles] = useState<TipoMinijuego[]>(() => [
-    ...TODOS_LOS_MINIJUEGOS,
-  ]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(
+    () => [...TODOS_LOS_MINIJUEGOS]
+  );
   const [juegoSeleccionado, setJuegoSeleccionado] =
     useState<TipoMinijuego | null>(null);
   const [minijuegoPerdido, setMinijuegoPerdido] = useState(false);
@@ -327,7 +295,6 @@ const RachaIntermedia: React.FC<RachaProps> = ({
             onContinuar={requestAdvance}
             minijuegoPerdido={minijuegoPerdido}
             reiniciarMinijuegoPerdido={handleReintentar}
-            result={result}
           />
         </motion.div>
       );
@@ -344,7 +311,10 @@ const RachaIntermedia: React.FC<RachaProps> = ({
         >
           <div className="relative w-44 h-44 sm:w-56 sm:h-56 mb-8">
             <div className="absolute inset-0 rounded-full bg-cyan-400/10 blur-3xl animate-pulse" />
-            <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
+            <RiveCharacterAnimation
+              src={kunjr}
+              stateMachine={RIVE_STATE_MACHINE}
+            />
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent drop-shadow-lg mb-4">
@@ -409,6 +379,13 @@ const RachaIntermedia: React.FC<RachaProps> = ({
 
       <div className="max-w-5xl w-full relative border-2 border-cyan-400 rounded-[1.5rem] p-6 sm:p-12 bg-[#02013a]/80 backdrop-blur-sm z-10">
         <img src={Logo} alt="Logo" className="absolute top-5 left-5 w-20" />
+
+        {view !== "minigame" && (
+          <div className="absolute top-5 right-5">
+            <RestCountdown showSkip={false} />
+          </div>
+        )}
+
         <AnimatePresence mode="wait">{renderizarVista()}</AnimatePresence>
 
         <ConfirmAdvanceModal
