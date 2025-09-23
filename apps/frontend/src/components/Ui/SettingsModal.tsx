@@ -62,20 +62,21 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.9, opacity: 0, y: 40 }}
             transition={{ duration: 0.3 }}
-            className="relative bg-[#02013Agit] border border-white/10 text-white rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] w-full max-w-4xl p-8 transform transition-all duration-300"
-            // Se ajusta el borde y el fondo del contenedor principal
+            className="relative text-white rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] w-full max-w-4xl p-8 transform transition-all duration-300 border border-[#00D3F2]"
             style={{
-              borderColor: "#00D3F2",
-              backgroundColor: "rgba(2, 1, 58, 0.8)",
+              background:
+                "linear-gradient(to top, rgba(2, 1, 58, 0.8), rgba(18, 44, 79, 0.8))",
             }}
           >
             {/* Botón cerrar */}
-            <button
+            <motion.button
               onClick={onClose}
               className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 transition-all duration-200"
+              whileHover={{ rotate: 90 }} // Efecto de rotación al pasar el mouse
+              whileTap={{ scale: 0.95 }} // Efecto de escala al hacer clic
             >
               <FiX size={24} className="text-white" />
-            </button>
+            </motion.button>
 
             <h1 className="text-3xl font-extrabold mb-8 text-center bg-clip-text text-transparent bg-white">
               Configuración
@@ -109,8 +110,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                     <div className="w-16 h-8 bg-white/20 rounded-full peer-checked:bg-gradient-to-r peer-checked:from-cyan-500 peer-checked:to-blue-600 transition-all duration-300 relative">
                       <motion.span
                         className="absolute left-1 top-1 w-6 h-6 bg-white rounded-full shadow-lg"
-                        initial={{ x: darkMode ? "24px" : "0" }}
-                        animate={{ x: darkMode ? "24px" : "0" }}
+                        initial={{ x: darkMode ? "33px" : "0" }}
+                        animate={{ x: darkMode ? "33px" : "0" }}
                         transition={{ duration: 0.3, ease: "easeInOut" }}
                       />
                     </div>
