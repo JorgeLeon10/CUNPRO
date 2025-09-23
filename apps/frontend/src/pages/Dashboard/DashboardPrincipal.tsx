@@ -78,8 +78,14 @@ const VideoSlider: React.FC<{
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const next = useCallback(() => setIdx((i) => (i + 1) % items.length), [items.length]);
-  const prev = useCallback(() => setIdx((i) => (i - 1 + items.length) % items.length), [items.length]);
+  const next = useCallback(
+    () => setIdx((i) => (i + 1) % items.length),
+    [items.length]
+  );
+  const prev = useCallback(
+    () => setIdx((i) => (i - 1 + items.length) % items.length),
+    [items.length]
+  );
 
   // Reproducción & auto-next
   useEffect(() => {
@@ -148,7 +154,9 @@ const VideoSlider: React.FC<{
 
   if (!items.length) {
     return (
-      <div className={`relative rounded-2xl border border-white/40 bg-black/20 ${heightClass} ${className} flex items-center justify-center`}>
+      <div
+        className={`relative rounded-2xl border border-white/40 bg-black/20 ${heightClass} ${className} flex items-center justify-center`}
+      >
         <span className="text-sm text-white/70">
           Agrega videos al arreglo <code>videoItems</code>
         </span>
@@ -194,7 +202,11 @@ const VideoSlider: React.FC<{
           title={audioOn ? "Desactivar audio" : "Activar audio"}
           aria-label={audioOn ? "Desactivar audio" : "Activar audio"}
         >
-          {audioOn ? <FiVolume2 className="h-5 w-5 text-white drop-shadow" /> : <FiVolumeX className="h-5 w-5 text-white drop-shadow" />}
+          {audioOn ? (
+            <FiVolume2 className="h-5 w-5 text-white drop-shadow" />
+          ) : (
+            <FiVolumeX className="h-5 w-5 text-white drop-shadow" />
+          )}
         </button>
 
         <button
@@ -203,7 +215,11 @@ const VideoSlider: React.FC<{
           title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
           aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
         >
-          {isFs ? <FiMinimize className="h-5 w-5 text-white drop-shadow" /> : <FiMaximize className="h-5 w-5 text-white drop-shadow" />}
+          {isFs ? (
+            <FiMinimize className="h-5 w-5 text-white drop-shadow" />
+          ) : (
+            <FiMaximize className="h-5 w-5 text-white drop-shadow" />
+          )}
         </button>
       </div>
 
@@ -224,7 +240,12 @@ const VideoSlider: React.FC<{
 
       <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
         {items.map((_, i) => (
-          <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-2 bg-white/50"}`} />
+          <span
+            key={i}
+            className={`h-1.5 rounded-full transition-all ${
+              i === idx ? "w-5 bg-white" : "w-2 bg-white/50"
+            }`}
+          />
         ))}
       </div>
     </motion.div>
@@ -252,7 +273,11 @@ const BotonAnimadoRive: React.FC<BotonAnimadoRiveProps> = ({
       alignment: Alignment.Center,
     }),
   });
-  const hoverInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, "ButtonHover");
+  const hoverInput = useStateMachineInput(
+    rive,
+    RIVE_STATE_MACHINE,
+    "ButtonHover"
+  );
 
   return (
     <motion.div
@@ -271,11 +296,11 @@ const BotonAnimadoRive: React.FC<BotonAnimadoRiveProps> = ({
 
 /* ================= ProgressBar ================= */
 type BarColor = "red-500" | "gray-500" | "green-500";
-const ProgressBar: React.FC<{ completed: number; total: number; color: BarColor }> = ({
-  completed,
-  total,
-  color,
-}) => {
+const ProgressBar: React.FC<{
+  completed: number;
+  total: number;
+  color: BarColor;
+}> = ({ completed, total, color }) => {
   const pct = total > 0 ? (completed / total) * 100 : 0;
   const map = {
     "red-500": "bg-red-500",
@@ -284,7 +309,10 @@ const ProgressBar: React.FC<{ completed: number; total: number; color: BarColor 
   } as const;
   return (
     <div className="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
-      <div className={`h-full ${map[color]} transition-all duration-500`} style={{ width: `${pct}%` }} />
+      <div
+        className={`h-full ${map[color]} transition-all duration-500`}
+        style={{ width: `${pct}%` }}
+      />
     </div>
   );
 };
@@ -302,11 +330,14 @@ type UISemester = {
 const toUISemester = (s: SemesterSummary): UISemester => {
   const anyS = s as unknown as Record<string, unknown>;
   const id = (anyS["id"] as number) ?? (anyS["semester"] as number) ?? 0;
-  const total = (anyS["total"] as number) ?? (anyS["totalSubjects"] as number) ?? 0;
-  const completed = (anyS["completed"] as number) ?? (anyS["completedSubjects"] as number) ?? 0;
+  const total =
+    (anyS["total"] as number) ?? (anyS["totalSubjects"] as number) ?? 0;
+  const completed =
+    (anyS["completed"] as number) ?? (anyS["completedSubjects"] as number) ?? 0;
 
   const ratio = total > 0 ? completed / total : 0;
-  const color: BarColor = ratio >= 0.66 ? "green-500" : ratio > 0 ? "gray-500" : "red-500";
+  const color: BarColor =
+    ratio >= 0.66 ? "green-500" : ratio > 0 ? "gray-500" : "red-500";
 
   return {
     id,
@@ -335,32 +366,39 @@ const Dashboard: React.FC = () => {
     autoplay: true,
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.TopCenter }),
   });
-  const trofeoHoveringInput = useStateMachineInput(riveTrofeo, RIVE_STATE_MACHINE, "isHovering");
+  const trofeoHoveringInput = useStateMachineInput(
+    riveTrofeo,
+    RIVE_STATE_MACHINE,
+    "isHovering"
+  );
 
   // Carga semestres (validando programId)
   useEffect(() => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pid = Number((user as any)?.programId);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pid = Number((user as any)?.programId);
 
-  if (!isAuthLoading && (!Number.isFinite(pid) || pid <= 0)) {
-    console.warn("programId inválido, omito carga de semestres:", user?.programId);
-    setIsSemestersLoading(false);
-    setSemesters([]);
-    return;
-  }
+    if (!isAuthLoading && (!Number.isFinite(pid) || pid <= 0)) {
+      console.warn(
+        "programId inválido, omito carga de semestres:",
+        user?.programId
+      );
+      setIsSemestersLoading(false);
+      setSemesters([]);
+      return;
+    }
 
-  if (Number.isFinite(pid) && pid > 0) {
-    setIsSemestersLoading(true);
-    apiGetSemestersSummary(pid)
-      .then((data) => setSemesters((data || []).map(toUISemester)))
-      .catch((err) => {
-        console.error("Error cargando el resumen de semestres:", err);
-        setSemesters([]);
-      })
-      .finally(() => setIsSemestersLoading(false));
-  }
-  // 👇 incluye 'user' además de isAuthLoading
-}, [isAuthLoading, user]);
+    if (Number.isFinite(pid) && pid > 0) {
+      setIsSemestersLoading(true);
+      apiGetSemestersSummary(pid)
+        .then((data) => setSemesters((data || []).map(toUISemester)))
+        .catch((err) => {
+          console.error("Error cargando el resumen de semestres:", err);
+          setSemesters([]);
+        })
+        .finally(() => setIsSemestersLoading(false));
+    }
+    // 👇 incluye 'user' además de isAuthLoading
+  }, [isAuthLoading, user]);
 
   // Redirección si no hay usuario
   useEffect(() => {
@@ -383,8 +421,10 @@ const Dashboard: React.FC = () => {
     { src: V9, title: "Anuncio 8" },
   ];
 
-  const handleTrofeoMouseEnter = () => trofeoHoveringInput && (trofeoHoveringInput.value = true);
-  const handleTrofeoMouseLeave = () => trofeoHoveringInput && (trofeoHoveringInput.value = false);
+  const handleTrofeoMouseEnter = () =>
+    trofeoHoveringInput && (trofeoHoveringInput.value = true);
+  const handleTrofeoMouseLeave = () =>
+    trofeoHoveringInput && (trofeoHoveringInput.value = false);
 
   if (isAuthLoading || isSemestersLoading) {
     return <div className="text-white text-center p-10">Cargando...</div>;
@@ -399,7 +439,12 @@ const Dashboard: React.FC = () => {
       <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       {/* Header */}
-      <motion.header variants={fadeUp} initial="hidden" animate="show" className="flex items-center justify-between mb-6">
+      <motion.header
+        variants={fadeUp}
+        initial="hidden"
+        animate="show"
+        className="flex items-center justify-between mb-6"
+      >
         <div className="flex items-center gap-4">
           <img
             src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
@@ -410,27 +455,42 @@ const Dashboard: React.FC = () => {
           />
           <div>
             <h1 className="text-2xl font-bold">{user?.name || "Nombre"}</h1>
-            <p className="text-lg font-medium">{user?.lastName || "Apellido"}</p>
+            <p className="text-lg font-medium">
+              {user?.lastName || "Apellido"}
+            </p>
           </div>
         </div>
         <button
-          className="text-indigo-100 p-1 rounded-sm hover:bg-indigo-200 hover:text-slate-950 transition"
+          className="p-2 rounded-xl hover:bg-white/10 transition-colors"
           onClick={() => setIsMenuOpen(true)}
         >
-          <FiMenu size={34} />
+          <FiMenu size={28} />
         </button>
       </motion.header>
 
       {/* Título escuela/programa */}
-      <motion.h2 variants={fadeUp} initial="hidden" animate="show" className="text-4xl font-semibold mb-5">
+      <motion.h2
+        variants={fadeUp}
+        initial="hidden"
+        animate="show"
+        className="text-4xl font-semibold mb-5"
+      >
         {user?.school ? `Escuela ${user.school}` : "Escuela"}
       </motion.h2>
 
       {/* Panel superior */}
-      <motion.div variants={stagger} initial="hidden" animate="show" className="w-full mb-6">
+      <motion.div
+        variants={stagger}
+        initial="hidden"
+        animate="show"
+        className="w-full mb-6"
+      >
         <div className="grid grid-cols-1 gap-3 mb-5 items-start md:grid-cols-2 lg:[grid-template-columns:2.2fr_1fr_1.25fr]">
           {/* Tarjeta principal */}
-          <motion.div variants={fadeUp} className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]">
+          <motion.div
+            variants={fadeUp}
+            className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]"
+          >
             <div
               ref={trophyRef}
               onMouseEnter={handleTrofeoMouseEnter}
@@ -441,34 +501,69 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div>
-              <p className="text-xl font-semibold">{user?.school ? user.school.split(" ")[0] : "Programa"}</p>
-              <h3 className="text-3xl font-bold">{user?.program || "Programa"}</h3>
+              <p className="text-xl font-semibold">
+                {user?.school ? user.school.split(" ")[0] : "Programa"}
+              </p>
+              <h3 className="text-3xl font-bold">
+                {user?.program || "Programa"}
+              </h3>
             </div>
 
             <div className="mt-4">
-              <p className="text-sm font-semibold text-gray-400 mb-1">Avance 50%</p>
+              <p className="text-sm font-semibold text-gray-400 mb-1">
+                Avance 50%
+              </p>
               <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-                <div className="h-full bg-yellow-400 transition-all duration-500" style={{ width: "50%" }} />
+                <div
+                  className="h-full bg-yellow-400 transition-all duration-500"
+                  style={{ width: "50%" }}
+                />
               </div>
             </div>
           </motion.div>
 
           {/* Botones animados */}
           <div className="grid grid-cols-1 gap-4">
-            <BotonAnimadoRive onClick={goToProgress} riveSrc={BotonProcesoAcademico} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToStats} riveSrc={BotonEstadisticasCurso} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToMessages} riveSrc={BotonCentroMensajes} aspectRatio="aspect-[365/72]" />
+            <BotonAnimadoRive
+              onClick={goToProgress}
+              riveSrc={BotonProcesoAcademico}
+              aspectRatio="aspect-[365/72]"
+            />
+            <BotonAnimadoRive
+              onClick={goToStats}
+              riveSrc={BotonEstadisticasCurso}
+              aspectRatio="aspect-[365/72]"
+            />
+            <BotonAnimadoRive
+              onClick={goToMessages}
+              riveSrc={BotonCentroMensajes}
+              aspectRatio="aspect-[365/72]"
+            />
           </div>
 
           {/* Slider de videos */}
-          <VideoSlider items={videoItems} heightClass="h-56 md:h-62 xl:h-70" audioPos="tr" />
+          <VideoSlider
+            items={videoItems}
+            heightClass="h-56 md:h-62 xl:h-70"
+            audioPos="tr"
+          />
         </div>
       </motion.div>
 
       {/* Tarjetas de semestre */}
-      <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">
+      <motion.div
+        variants={stagger}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5"
+      >
         {semesters.map((semester, i) => (
-          <motion.div key={semester.id} variants={fadeUp} whileHover={{ y: -2 }} transition={{ delay: i * 0.04 }}>
+          <motion.div
+            key={semester.id}
+            variants={fadeUp}
+            whileHover={{ y: -2 }}
+            transition={{ delay: i * 0.04 }}
+          >
             <SemesterCard semester={semester} />
           </motion.div>
         ))}
@@ -488,11 +583,17 @@ const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
       className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
     >
       <div>
-        <p className="text-xs font-semibold leading-snug text-slate-500">{semester.subtitle}</p>
+        <p className="text-xs font-semibold leading-snug text-slate-500">
+          {semester.subtitle}
+        </p>
         <h3 className="text-lg font-semibold">{semester.title}</h3>
       </div>
       <div className="mt-2">
-        <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />
+        <ProgressBar
+          completed={semester.completed}
+          total={semester.total}
+          color={semester.color}
+        />
         <p className="text-right text-sm font-bold text-gray-400 mt-1">
           {semester.completed}/{semester.total}
         </p>
