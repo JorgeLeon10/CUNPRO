@@ -29,7 +29,7 @@ import { useAudio } from "../audio/useAudio";
 
 // Rive
 import { useRive, useStateMachineInput } from "@rive-app/react-canvas";
-import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejito_animation_dashboard.riv";
+import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejiro_animation2_dashboard.riv";
 
 // Tipos y API
 import type { Subject } from "@/types/academico";

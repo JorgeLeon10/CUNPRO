@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import alejito from "@/assets/Rive/RiveTransversal/07_alejito_template2_casoEstudio.riv.riv"; // ojo: una sola .riv
+import alejito from "@/assets/Rive/RiveTransversal/09_alejito_template2_pc.riv"; // ojo: una sola .riv
 
 type Props = {
   enunciado?: string;         // ahora opcional
@@ -122,7 +122,7 @@ export default function OpcionMultipleV2({
 
         {/* Personaje central */}
         <motion.div>
-          <div className="w-40 h-80 cursor-pointer" onClick={handleClickPersonaje}>
+          <div className="w-60 h-80 cursor-pointer" onClick={handleClickPersonaje}>
             <RivePersonaje />
           </div>
         </motion.div>

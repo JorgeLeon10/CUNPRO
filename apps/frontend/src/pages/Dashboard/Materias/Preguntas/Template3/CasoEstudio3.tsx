@@ -17,6 +17,16 @@ type Props = {
 
 const RIVE_STATE_MACHINE = "State Machine 1";
 
+const RiveCharacterAnimation = () => {
+    const { RiveComponent } = useRive({
+      src: Alejito,
+      stateMachines: RIVE_STATE_MACHINE,
+      autoplay: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+    });
+    return <RiveComponent className="w-full h-full" />;
+  };
+
 export default function CasoEstudioV3({
   enunciado,
   contexto,
@@ -30,15 +40,7 @@ export default function CasoEstudioV3({
   const [mostrarMas, setMostrarMas] = useState(false);
 
   // Personaje (se mantiene)
-  const RiveCharacterAnimation = () => {
-    const { RiveComponent } = useRive({
-      src: Alejito,
-      stateMachines: RIVE_STATE_MACHINE,
-      autoplay: true,
-      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    });
-    return <RiveComponent className="w-full h-full" />;
-  };
+  
 
   useEffect(() => {
     onChange(seleccion);
@@ -61,7 +63,7 @@ export default function CasoEstudioV3({
       {/* Layout asimétrico */}
       <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start">
         {/* Columna izquierda: personaje */}
-        <div className="w-full h-full border rounded-xl border-cyan-400">
+        <div className="w-full h-full border rounded-xl ">
           <RiveCharacterAnimation />
         </div>
 
