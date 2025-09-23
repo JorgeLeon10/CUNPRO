@@ -63,7 +63,7 @@ export default function CasoEstudioV3({
       {/* Layout asimétrico */}
       <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start">
         {/* Columna izquierda: personaje */}
-        <div className="w-full h-full border rounded-xl ">
+        <div className="w-full h-full border border-[#00D3F2] rounded-xl ">
           <RiveCharacterAnimation />
         </div>
 

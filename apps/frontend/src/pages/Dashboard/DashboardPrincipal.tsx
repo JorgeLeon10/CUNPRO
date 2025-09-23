@@ -455,9 +455,9 @@ const Dashboard: React.FC = () => {
 
           {/* Botones animados */}
           <div className="grid grid-cols-1 gap-4">
-            <BotonAnimadoRive onClick={goToProgress} riveSrc={BotonProcesoAcademico} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToStats} riveSrc={BotonEstadisticasCurso} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToMessages} riveSrc={BotonCentroMensajes} aspectRatio="aspect-[365/72]" />
+            <BotonAnimadoRive onClick={goToProgress} riveSrc={BotonProcesoAcademico} aspectRatio="aspect-[370/75]" />
+            <BotonAnimadoRive onClick={goToStats} riveSrc={BotonEstadisticasCurso} aspectRatio="aspect-[370/75]" />
+            <BotonAnimadoRive onClick={goToMessages} riveSrc={BotonCentroMensajes} aspectRatio="aspect-[370/75]" />
           </div>
 
           {/* Slider de videos */}
