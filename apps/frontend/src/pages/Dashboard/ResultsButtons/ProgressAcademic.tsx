@@ -23,8 +23,11 @@ import type { Settings } from "react-slick";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import { useNavigate } from "react-router-dom";
 
+// ✅ Importación de los hooks y componentes
+import { useAuth } from "@/context/useAuth";
 import Menu from "../../../components/Ui/Menu";
 
+// Nota: La función fetchAcademicData NO recibe argumentos
 import { fetchAcademicData } from "@/services/ProgressServices";
 import { semesterLabels } from "@/types/progreso";
 import type {
@@ -446,15 +449,23 @@ const ErrorMessage = ({ message }: { message: string }) => (
 // --- 6. Componente Principal `ProgressAcademic` ---
 const ProgressAcademic = () => {
   const navigate = useNavigate();
+  // Obtén el usuario del contexto de autenticación
+  const { user, isLoading: isAuthLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [data, setData] = useState<AcademicDataResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Si los datos de autenticación aún están cargando, no hagas nada
+    if (isAuthLoading) {
+      return;
+    }
+
     const loadData = async () => {
       try {
         setLoading(true);
+        // Llama a fetchAcademicData sin argumentos
         const result = await fetchAcademicData();
         setData(result);
         setError(null);
@@ -465,126 +476,136 @@ const ProgressAcademic = () => {
         setLoading(false);
       }
     };
-    loadData();
-  }, []);
+    // Asegúrate de que el usuario exista antes de llamar a la API
+    if (user) {
+      loadData();
+    } else {
+      // Si el usuario no tiene datos, también terminamos la carga
+      setLoading(false);
+    }
+  }, [user, isAuthLoading]);
 
   const renderContent = () => {
-    if (loading) return <LoadingSpinner />;
+    // Muestra un mensaje de carga si los datos de autenticación o los datos académicos están cargando
+    if (isAuthLoading || loading) return <LoadingSpinner />;
     if (error) return <ErrorMessage message={error} />;
-    if (data) {
-      const { student, coursesBySemester, announcements, performanceData } =
-        data;
-      return (
-        <>
-          <header className="mb-8">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <motion.button
-                  onClick={() => navigate("/dashboard")}
-                  className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-                  initial={{ opacity: 0, x: -12 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.35 }}
-                >
-                  <FiArrowLeft className="text-lg" />
-                  <span className="font-medium">Volver</span>
-                </motion.button>
-                <img
-                  src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                    student.fullName
-                  )}`}
-                  alt="Perfil"
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"
-                />
-                <div>
-                  <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
-                    Hola, <span className="text-white/90">{student.name}</span>
-                  </h1>
-                  <p className="text-sm text-slate-300/90">
-                    {student.lastName}
-                  </p>
-                </div>
-              </div>
-              <button
-                className="p-2 rounded-xl hover:bg-white/10 transition-colors"
-                onClick={() => setIsMenuOpen(true)}
+
+    // Si los datos no están disponibles, regresa un estado vacío
+    if (!data) return null;
+
+    const { student, coursesBySemester, announcements, performanceData } = data;
+    return (
+      <>
+        <header className="mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <motion.button
+                onClick={() => navigate("/dashboard")}
+                className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35 }}
               >
-                <FiMenu size={28} />
-              </button>
+                <FiArrowLeft className="text-lg" />
+                <span className="font-medium">Volver</span>
+              </motion.button>
+              <img
+                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+                  user?.fullName || "Estudiante"
+                )}`}
+                alt="Perfil"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"
+              />
+              <div>
+                <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
+                  Hola,{" "}
+                  <span className="text-white/90">
+                    {user?.name || "Estudiante"}
+                  </span>
+                </h1>
+                <p className="text-sm text-slate-300/90">
+                  {user?.lastName || ""}
+                </p>
+              </div>
             </div>
-          </header>
-
-          <div className="mb-8">
-            <AnnouncementsCarousel items={announcements} />
+            <button
+              className="p-2 rounded-xl hover:bg-white/10 transition-colors"
+              onClick={() => setIsMenuOpen(true)}
+            >
+              <FiMenu size={28} />
+            </button>
           </div>
+        </header>
 
-          <div className="space-y-8">
-            <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-12 gap-6">
-              <div className="md:col-span-2 xl:col-span-4 relative overflow-hidden rounded-2xl">
-                <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-indigo-500/10 to-transparent" />
-                <div className="relative flex flex-col xl:flex-row items-center gap-6 h-full p-8 bg-white/5 backdrop-blur-xl border border-white/10">
-                  <img
-                    src={TrophyImage}
-                    alt="Trofeo de Progreso"
-                    className="w-28 h-28 md:w-32 md:h-32 object-contain"
-                  />
-                  <div className="text-center xl:text-left">
-                    <h2 className="text-2xl font-bold mb-1 tracking-tight">
-                      Tu progreso académico
-                    </h2>
-                    <p className="text-slate-200/85 mb-4">
-                      Resumen actualizado de tu avance.
+        <div className="mb-8">
+          <AnnouncementsCarousel items={announcements} />
+        </div>
+
+        <div className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-5 xl:grid-cols-12 gap-6">
+            <div className="md:col-span-2 xl:col-span-4 relative overflow-hidden rounded-2xl">
+              <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-indigo-500/10 to-transparent" />
+              <div className="relative flex flex-col xl:flex-row items-center gap-6 h-full p-8 bg-white/5 backdrop-blur-xl border border-white/10">
+                <img
+                  src={TrophyImage}
+                  alt="Trofeo de Progreso"
+                  className="w-28 h-28 md:w-32 md:h-32 object-contain"
+                />
+                <div className="text-center xl:text-left">
+                  <h2 className="text-2xl font-bold mb-1 tracking-tight">
+                    Tu progreso académico
+                  </h2>
+                  <p className="text-slate-200/85 mb-4">
+                    Resumen actualizado de tu avance.
+                  </p>
+                  <div>
+                    <p className="text-slate-300 text-sm">Avance general</p>
+                    <p className="text-4xl font-extrabold">
+                      <AnimatedNumber to={student.progress} />%
                     </p>
-                    <div>
-                      <p className="text-slate-300 text-sm">Avance general</p>
-                      <p className="text-4xl font-extrabold">
-                        <AnimatedNumber to={student.progress} />%
-                      </p>
-                    </div>
                   </div>
                 </div>
               </div>
-              <div className="hidden xl:flex xl:col-span-2 items-center justify-center min-h-[280px]">
-                <Card className="w-full h-full p-0 overflow-hidden">
-                  <RiveCharacterAnimation />
-                </Card>
-              </div>
-              <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="sm:col-span-1 space-y-4">
-                  <AnimatedMetricCard
-                    icon={<FiCheckCircle size={18} />}
-                    title="Materias aprobadas"
-                    value={student.approvedSubjects}
-                  />
-                  <AnimatedMetricCard
-                    icon={<FiBookOpen size={18} />}
-                    title="Créditos cursados"
-                    value={student.credits}
-                  />
-                  <AnimatedMetricCard
-                    icon={<FiTrendingUp size={18} />}
-                    title="Rendimiento global"
-                    value={student.performance}
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <RadarPerformanceChart performanceData={performanceData} />
-                </div>
-              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
-              <div className="md:col-span-3">
-                <ResponsiveCoursesTable allCourses={coursesBySemester} />
+            <div className="hidden xl:flex xl:col-span-2 items-center justify-center min-h-[280px]">
+              <Card className="w-full h-full p-0 overflow-hidden">
+                <RiveCharacterAnimation />
+              </Card>
+            </div>
+            <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="sm:col-span-1 space-y-4">
+                <AnimatedMetricCard
+                  icon={<FiCheckCircle size={18} />}
+                  title="Materias aprobadas"
+                  value={student.approvedSubjects}
+                />
+                <AnimatedMetricCard
+                  icon={<FiBookOpen size={18} />}
+                  title="Créditos cursados"
+                  value={student.credits}
+                />
+                <AnimatedMetricCard
+                  icon={<FiTrendingUp size={18} />}
+                  title="Rendimiento global"
+                  value={student.performance}
+                />
               </div>
-              <div className="md:col-span-2">
-                <PerformanceBarChart courses={coursesBySemester["3"] || []} />
+              <div className="sm:col-span-2">
+                <RadarPerformanceChart performanceData={performanceData} />
               </div>
             </div>
           </div>
-        </>
-      );
-    }
-    return null;
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
+            <div className="md:col-span-3">
+              <ResponsiveCoursesTable allCourses={coursesBySemester} />
+            </div>
+            <div className="md:col-span-2">
+              <PerformanceBarChart courses={coursesBySemester["3"] || []} />
+            </div>
+          </div>
+        </div>
+      </>
+    );
   };
 
   return (
@@ -594,7 +615,6 @@ const ProgressAcademic = () => {
         background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
       }}
     >
-      {/* ✅ Menú desacoplado */}
       <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 relative">
