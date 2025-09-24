@@ -1,22 +1,16 @@
 // src/router/AppRouter.tsx
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-
-// --- Layout / Audio ---
 import GlobalAudioBar from "../pages/audio/GlobalAudioBar";
-
-// --- Protección ---
 import { ProtectedRoute } from "./ProtectedRoute";
 import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
 import ExamGlobalGuard from "./ExamGlobalGuard";
 
-// --- Auth & Onboarding (públicas) ---
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import Terms from "../pages/onboarding/Terms";
 import Welcome from "../pages/onboarding/Welcome";
 import Homologacion from "../pages/onboarding/Homologacion";
 
-// --- Tutorial (públicas por ahora; si quieres, protégelas) ---
 import Saludo from "../pages/Tutorial/Saludo";
 import TutorialIntro from "../pages/Tutorial/TutorialIntro";
 import Tutorialpreg2 from "../pages/Tutorial/Tutorialpreg2";
@@ -26,7 +20,6 @@ import Tutorialpreg5 from "../pages/Tutorial/Tutorialpreg5";
 import Tutorialpreg6 from "../pages/Tutorial/Tutorialpreg6";
 import PerfilUsuario from "../pages/Tutorial/PerfilUsuario";
 
-// --- Dashboard Estudiante (protegidas) ---
 import Dashboard from "../pages/Dashboard/DashboardPrincipal";
 import DashboardSemestre from "../pages/Dashboard/DashboardSemestre";
 import MateriaView from "../pages/Dashboard/Materias/MateriaView";
@@ -34,7 +27,6 @@ import CentroMensajes from "../pages/Dashboard/ResultsButtons/CentroMensajes";
 import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
 import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
-// --- Admin (protegidas) ---
 import DashboardAdmin from "../pages/Admin/Pages/ProgramsAdmin";
 import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
 import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
@@ -43,15 +35,22 @@ import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
 import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
 
+import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
+import GlobalFlowGuard from "@/router/GlobalFlowGuard";
+import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
+
 export default function AppRouter() {
   return (
     <BrowserRouter>
-      {/* Si AudioProvider envuelve AppRouter en main.tsx, esta barra ya funciona */}
       <GlobalAudioBar />
+
+      {/* ⚠️ Primero el guard de intermission */}
+      <GlobalFlowGuard />
+      {/* Luego el guard de examen */}
       <ExamGlobalGuard />
 
       <Routes>
-        {/* ===================== RUTAS PÚBLICAS ===================== */}
+        {/* PÚBLICAS */}
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -59,7 +58,7 @@ export default function AppRouter() {
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/homologacion" element={<Homologacion />} />
 
-        {/* ===================== TUTORIAL (públicas) ===================== */}
+        {/* TUTORIAL */}
         <Route path="/saludo" element={<Saludo />} />
         <Route path="/tutorial" element={<TutorialIntro />} />
         <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
@@ -69,7 +68,18 @@ export default function AppRouter() {
         <Route path="/tutorialpreg6" element={<Tutorialpreg6 />} />
         <Route path="/perfilusuario" element={<PerfilUsuario />} />
 
-        {/* =============== RUTAS ESTUDIANTE (PROTEGIDAS) =============== */}
+        <Route
+        path="/intermission/:subjectId"
+        element={
+          <ProtectedRoute roles={["STUDENT"]}>
+            <RestTimerProvider /* si tu provider requiere props, ver nota abajo */>
+              <RachaIntermediaPage />
+            </RestTimerProvider>
+          </ProtectedRoute>
+        }
+      />
+
+        {/* ESTUDIANTE */}
         <Route
           path="/dashboard"
           element={
@@ -86,8 +96,6 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
-
-        {/* Usamos dos paths que apuntan a la misma vista para compatibilidad */}
         <Route
           path="/materia/:idMateria"
           element={
@@ -104,7 +112,6 @@ export default function AppRouter() {
             </ProtectedRoute>
           }
         />
-
         <Route
           path="/dashboard/mensajes"
           element={
@@ -138,7 +145,7 @@ export default function AppRouter() {
           }
         />
 
-        {/* ================= RUTAS ADMIN (PROTEGIDAS) ================= */}
+        {/* ADMIN */}
         <Route
           path="/admin/dashboard"
           element={

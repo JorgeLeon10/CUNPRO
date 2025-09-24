@@ -7,6 +7,7 @@ import { useExamLock } from "@/hooks/useExamLock";
 import type { PreguntaConfig, TipoPreguntaFE } from "@/services/semestres.config";
 import PreguntaTimerBar from "../Materias/Preguntas/PreguntaTimerBar";
 import { TEMPLATE_COMPONENTS, type UiTemplate } from "../Materias/Preguntas/templates.registry";
+import { startIntermission } from "@/services/intermissionsService";
 
 const LIMIT_SEC = 180;
 
@@ -103,15 +104,19 @@ export default function ExamRunner() {
 
       if (st.status !== "IN_PROGRESS") {
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-        // 👇 manda de vuelta a la materia con el block terminado
-        nav(`/dashboard/materia/${st.subjectId}`, {
-          replace: true,
-          state: {
-            afterAttempt: true,
-            finishedBlock: state.block,   // <-- MUY IMPORTANTE
-            // result: opcional 
-          },
-        });
+
+        // 👉 crea/activa la racha intermedia para este subject
+        //    blockFrom = el bloque que acabas de terminar (state.block)
+        //    blockNext es opcional; puedes pasarlo si lo tienes
+        try {
+          await startIntermission(st.subjectId, state.block /*, state.block + 1, "default" */);
+        } catch (e) {
+          // si ya existe activa, el servicio la devuelve; si falla igual navegamos
+          console.warn("startIntermission fallo o ya existe:", e);
+        }
+
+        // 👉 envía a la ruta dedicada de intermission (el guard mantendrá el candado)
+        nav(`/intermission/${st.subjectId}`, { replace: true });
         return;
       }
 

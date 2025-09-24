@@ -234,7 +234,7 @@ export class AttemptsService {
     const a = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
       include: {
-        subject: { select: { uiTemplate: true } }, // plantilla de la materia
+        subject: { select: { uiTemplate: true } },
       },
     });
     if (!a) throw new NotFoundException('Intento no encontrado.');
@@ -292,7 +292,7 @@ export class AttemptsService {
     const a = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
       include: {
-        subject: { select: { uiTemplate: true } }, // necesitamos uiTemplate para el return
+        subject: { select: { uiTemplate: true } },
       },
     });
     if (!a) throw new NotFoundException('Intento no encontrado.');

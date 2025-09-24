@@ -364,7 +364,7 @@ export const questionsBySubjectCode: Record<string, QuestionSeedData[]> = {
       }),
   ],
   AED02: [
-    interactiveFillBlanks(`Estados Financieros Básicos`, 1, `"El ___BLANK___ muestra los ingresos y gastos el ___BLANK___ presenta activos, pasivos"`, [ { id: "er", label: "Estado de Resultados" }, { id: "bg", label: "Balance General" }, { id: "fe", label: "Flujo de Efectivo" }, { id: "cc", label: "Costos de Conversión" } ], ["er","bg"]),
+    interactiveFillBlanks(`Estados Financieros Básicos`, 1, `"El __BLANK__ muestra los ingresos y gastos el __BLANK__ presenta activos, pasivos"`, [ { id: "er", label: "Estado de Resultados" }, { id: "bg", label: "Balance General" }, { id: "fe", label: "Flujo de Efectivo" }, { id: "cc", label: "Costos de Conversión" } ], ["er","bg"]),
     mcq(`Escuelas de la Administración`, 1, { question: `¿Qué enfoque de la administración se centra en la motivación y las relaciones humanas dentro de la empresa?`, context: `Herramientas de teoría administrativa.`, a: `Escuela Clásica`, b: `Escuela de Relaciones Humanas`, c: `Escuela Cuantitativa`, d: `Escuela Sistémica`, correct: `Escuela de Relaciones Humanas` }),
     caseStudy(`Cultura Organizacional`, 1, {
         context: `Una empresa multinacional fomenta valores como la innovación, el trabajo en equipo y la diversidad.`,
