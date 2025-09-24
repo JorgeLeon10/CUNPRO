@@ -8,7 +8,7 @@ import { FiUser, FiSettings, FiLogOut, FiX } from "react-icons/fi";
 import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
 import { BiMessageRoundedDetail } from "react-icons/bi";
-import SettingsModal from "./SettingsModal"; // Modal importado
+import SettingsModal from "./SettingsModal";
 
 type MenuProps = {
   isMenuOpen: boolean;

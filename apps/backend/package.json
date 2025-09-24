@@ -37,6 +37,10 @@
     "dc:seed": "docker compose exec backend npx prisma db seed",
     "dc:reset": "docker compose exec backend npx prisma migrate reset --force",
     "dc:studio": "docker compose exec -it backend npx prisma studio",
+    "csv:gen": "ts-node prisma/seed-data/generate-from-csv.ts",
+    "csv:seed": "ts-node ./prisma/seeds/seed-questions.ts",
+    "db:reset": "prisma migrate reset --force",
+    "seed:csv": "pnpm csv:gen && pnpm db:seed",
     "db:dupcheck": "docker compose exec cun-pro-db psql -U fabricadev -d cun_platform_db -c \"SELECT \\\"subjectId\\\", block, text, COUNT(*) FROM \\\"Question\\\" GROUP BY 1,2,3 HAVING COUNT(*) > 1 ORDER BY 4 DESC;\"",
     "db:dupfix": "docker compose exec cun-pro-db psql -U fabricadev -d cun_platform_db -c \"WITH d AS (SELECT id, ROW_NUMBER() OVER (PARTITION BY \\\"subjectId\\\", \\\"block\\\", \\\"text\\\" ORDER BY id) AS rn FROM \\\"Question\\\") DELETE FROM \\\"Question\\\" q USING d WHERE q.id = d.id AND d.rn > 1;\""
   },
@@ -49,6 +53,7 @@
     "bcryptjs": "^2.4.3",
     "class-transformer": "0.5.1",
     "class-validator": "0.14.2",
+    "csv-parse": "^6.1.0",
     "dotenv": "17.2.1",
     "jsonwebtoken": "9.0.2",
     "reflect-metadata": "0.1.14",
