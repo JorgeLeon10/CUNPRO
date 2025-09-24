@@ -1,20 +1,28 @@
 // prisma/seed.ts
-import { PrismaClient } from '@prisma/client';
-import { seedCore } from './seeds/seed-core';
-import { seedQuestions } from './seeds/seed-questions';
+import { PrismaClient } from "@prisma/client";
+import { seedCore } from "./seeds/seed-core";
+import { seedUsers } from "./seeds/seed-users"; // 👈 importa tu nuevo seed
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Iniciando seed...');
+  console.log("🌱 Iniciando seed...");
+
+  // ⚡ Primero corre el core (escuela, programa, materias, preregistered)
   await seedCore(prisma);
-  await seedQuestions(prisma);
-  console.log('✅ Seed completo.');
+
+  // ⚡ Luego corre los usuarios directos en tabla User
+  await seedUsers();
+
+  console.log("✅ Seed completo.");
 }
 
 main()
-  .catch((e) => {
-    console.error('❌ Error en seed:', e);
-    process.exit(1);
+  .then(async () => {
+    await prisma.$disconnect();
   })
-  .finally(async () => prisma.$disconnect());
+  .catch(async (e) => {
+    console.error(e);
+    await prisma.$disconnect();
+    process.exit(1);
+  });

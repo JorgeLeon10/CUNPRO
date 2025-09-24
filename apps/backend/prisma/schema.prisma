@@ -83,6 +83,7 @@ model Subject {
   questions Question[]
   results   Result[]
   attempts  Attempt[]
+  cycles    SubjectCycle[] 
 
   @@unique([programId, code], name: "programId_code")
   @@index([programId])
@@ -205,6 +206,15 @@ model Attempt {
   @@unique([userId, subjectId, block])
   @@index([userId])
   @@index([subjectId, block])
+}
+
+model SubjectCycle{
+  id        Int @id @default(autoincrement())
+  cycleCode String
+  subjectId Int
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([subjectId, cycleCode])
 }
 
 model AttemptItem {
