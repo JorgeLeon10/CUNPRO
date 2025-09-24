@@ -37,11 +37,7 @@ export default function RachaIntermediaPage() {
   const { start, reset } = useRestTimer();
 
   // bloquea botón "atrás"
-  useBackTrap({
-    enable: true,
-    message: "No puedes salir durante el descanso/minijuego.",
-    blockReloadClose: true,
-  });
+  useBackTrap(true, "intermission");
 
   const [loading, setLoading] = useState(true);
   const [step, setStep] = useState<StepFE>("results");

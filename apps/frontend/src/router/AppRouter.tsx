@@ -38,10 +38,12 @@ import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
 import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
 import GlobalFlowGuard from "@/router/GlobalFlowGuard";
 import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
+import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
 
 export default function AppRouter() {
   return (
     <BrowserRouter>
+    <ExitGuardProvider>
       <GlobalAudioBar />
 
       {/* ⚠️ Primero el guard de intermission */}
@@ -203,6 +205,7 @@ export default function AppRouter() {
           }
         />
       </Routes>
+      </ExitGuardProvider>
     </BrowserRouter>
   );
 }
