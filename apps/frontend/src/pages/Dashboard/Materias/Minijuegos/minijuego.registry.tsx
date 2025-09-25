@@ -1,11 +1,10 @@
-// src/pages/Dashboard/Materias/Minijuegos/minijuego.registry.tsx
 import React from "react";
-import FlappyKun from "./Templates/Flappycun";
+import Flappycun from "./Templates/Flappycun";
 import CaveFlyer from "./Templates/CaveFlyer";
-import TowerStack from "./Templates/Towerstack";
+import Towerstack from "./Templates/Towerstack";
 import TwoLaneRunner from "./Templates/TwoLaneRunner";
 
-// Props comunes de los minijuegos
+// Props comunes que cada minijuego debería aceptar
 export type MinijuegoCommonProps = {
   onLoseLife?: () => void;
   onTerminar: (hasWon: boolean) => void;
@@ -19,27 +18,30 @@ export type MinijuegoMeta = {
   title?: string;
 };
 
-// 👇 importante: usa `satisfies` para tipar, sin congelar a readonly
+/**
+ * 🔑 Usa IDS en minúsculas y estables.
+ * Estos ids son los que se guardan/leen en backend.
+ */
 export const MINIJUEGO_REGISTRY = {
-  Flappycun: {
-    component: FlappyKun,
+  flappycun: {
+    component: Flappycun,
     defaultLives: 3,
     defaultTime: 120,
     title: "Flappy Cun",
   },
-  CaveFlyer: {
+  caveflyer: {
     component: CaveFlyer,
     defaultLives: 4,
     defaultTime: 150,
     title: "Cave Flyer",
   },
-  Towerstack: {
-    component: TowerStack,
+  towerstack: {
+    component: Towerstack,
     defaultLives: 3,
     defaultTime: 120,
     title: "Tower Stack",
   },
-  TwoLaneRunner: {
+  twolanerunner: {
     component: TwoLaneRunner,
     defaultLives: 5,
     defaultTime: 180,
@@ -49,7 +51,13 @@ export const MINIJUEGO_REGISTRY = {
 
 export type TipoMinijuego = keyof typeof MINIJUEGO_REGISTRY;
 
-// 👇 exporta un **array mutable** del tipo correcto
+// Array mutable por si quieres sortear
 export const TODOS_LOS_MINIJUEGOS: TipoMinijuego[] = Object.keys(
-  MINIJUEGO_REGISTRY,
+  MINIJUEGO_REGISTRY
 ) as TipoMinijuego[];
+
+/** Normaliza cualquier cadena a un id válido del registro (o null si no existe) */
+export function normalizeMinijuegoId(id: string): TipoMinijuego | null {
+  const k = id.toLowerCase();
+  return (k in MINIJUEGO_REGISTRY ? (k as TipoMinijuego) : null);
+}

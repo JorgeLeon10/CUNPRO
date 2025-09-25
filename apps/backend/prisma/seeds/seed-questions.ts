@@ -36,3 +36,4 @@ export async function seedQuestions(prisma: PrismaClient) {
 
   console.log("✅ Preguntas listas.");
 }
+

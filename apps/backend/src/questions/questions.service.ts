@@ -49,7 +49,7 @@ export class QuestionsService {
       select: { id: true, name: true, code: true, credits: true, semester: true, uiTemplate: true }, // 👈
       orderBy: { name: 'asc' },
     });
-  }
+  } 
 
   async getSemestersSummary(programId: number) {
     const program = await this.prisma.program.findUnique({ where: { id: programId } });

@@ -1,23 +1,16 @@
 // src/pages/Dashboard/Materias/DashboardSemestre.tsx
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-  FiMenu,
-  FiUser,
-  FiSettings,
-  FiLogOut,
-  FiX,
+  FiMenu, // ✅ Nuevo: Importación del ícono de menú
   FiChevronLeft,
   FiChevronRight,
   FiMaximize,
   FiMinimize,
 } from "react-icons/fi";
 import { FaArrowLeft, FaClock } from "react-icons/fa";
-import { BiMessageRoundedDetail } from "react-icons/bi";
-import { RiFlashlightLine } from "react-icons/ri";
-import { MdOutlineAnalytics } from "react-icons/md";
 import { motion } from "framer-motion";
-import Logo from "@/assets/images/LogoBlanco.svg";
 // Banners
 import B1 from "@/assets/images/Banner1.jpg";
 import B2 from "@/assets/images/Banner2.jpg";
@@ -34,6 +27,9 @@ import AlejitoDashboard from "@/assets/Rive/RiveTransversal/02_alejito_animation
 // Tipos y API
 import type { Subject } from "@/types/academico";
 import { apiGetSubjectsBySemester } from "../../services/questionService";
+
+// ✅ Nuevo: Importación del componente de menú
+import Menu from "@/components/Ui/Menu";
 
 const RIVE_STATE_MACHINE = "State Machine 1";
 
@@ -67,8 +63,14 @@ const ImageSlider: React.FC<{
   const [isFs, setIsFs] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const next = useCallback(() => setIdx((i) => (i + 1) % items.length), [items.length]);
-  const prev = useCallback(() => setIdx((i) => (i - 1 + items.length) % items.length), [items.length]);
+  const next = useCallback(
+    () => setIdx((i) => (i + 1) % items.length),
+    [items.length]
+  );
+  const prev = useCallback(
+    () => setIdx((i) => (i - 1 + items.length) % items.length),
+    [items.length]
+  );
 
   // autoplay
   useEffect(() => {
@@ -144,7 +146,11 @@ const ImageSlider: React.FC<{
           title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
           aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
         >
-          {isFs ? <FiMinimize className="h-5 w-5 text-white drop-shadow" /> : <FiMaximize className="h-5 w-5 text-white drop-shadow" />}
+          {isFs ? (
+            <FiMinimize className="h-5 w-5 text-white drop-shadow" />
+          ) : (
+            <FiMaximize className="h-5 w-5 text-white drop-shadow" />
+          )}
         </button>
       </div>
 
@@ -165,14 +171,18 @@ const ImageSlider: React.FC<{
 
       <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
         {items.map((_, i) => (
-          <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-2 bg-white/50"}`} />
+          <span
+            key={i}
+            className={`h-1.5 rounded-full transition-all ${
+              i === idx ? "w-5 bg-white" : "w-2 bg-white/50"
+            }`}
+          />
         ))}
       </div>
     </motion.div>
   );
 };
 /* ================= fin ImageSlider ================= */
-
 
 /* ================= componente principal ================= */
 const DashboardSemestre: React.FC = () => {
@@ -182,6 +192,7 @@ const DashboardSemestre: React.FC = () => {
 
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // ✅ Nuevo: Estado para controlar el menú
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const { play } = useAudio();
@@ -192,12 +203,18 @@ const DashboardSemestre: React.FC = () => {
     stateMachines: RIVE_STATE_MACHINE,
     autoplay: true,
   });
-  const onClickInput = useStateMachineInput(rive, RIVE_STATE_MACHINE, "OnClick");
+  const onClickInput = useStateMachineInput(
+    rive,
+    RIVE_STATE_MACHINE,
+    "OnClick"
+  );
   const handleClick = () => onClickInput?.fire();
 
   // Carga de materias del semestre
   useEffect(() => {
-    const numericSemesterId = semesterIdParam ? parseInt(semesterIdParam, 10) : 0;
+    const numericSemesterId = semesterIdParam
+      ? parseInt(semesterIdParam, 10)
+      : 0;
 
     if (numericSemesterId > 0) {
       setIsLoading(true);
@@ -217,14 +234,19 @@ const DashboardSemestre: React.FC = () => {
 
   // Estados de carga / error
   if (isLoading) {
-    return <div className="text-white p-10 text-center">Cargando materias...</div>;
+    return (
+      <div className="text-white p-10 text-center">Cargando materias...</div>
+    );
   }
 
   if (!subjects.length) {
     return (
       <div className="text-white p-10 text-center">
         Semestre no encontrado o sin materias asignadas.
-        <button onClick={() => navigate("/dashboard")} className="mt-4 px-4 py-2 bg-blue-500 rounded">
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="mt-4 px-4 py-2 bg-blue-500 rounded"
+        >
           Volver al Dashboard
         </button>
       </div>
@@ -243,14 +265,6 @@ const DashboardSemestre: React.FC = () => {
     play("ui.continue");
     navigate("/dashboard");
   };
-  const handleMenuOpen = () => {
-    play("ui.modalOpen");
-    setIsMenuOpen(true);
-  };
-  const handleMenuClose = () => {
-    play("ui.click");
-    setIsMenuOpen(false);
-  };
 
   const imageItems: ImageItem[] = [
     { src: B1, alt: "Bienvenida" },
@@ -260,63 +274,16 @@ const DashboardSemestre: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-6 md:p-10">
-      {/* Menú lateral */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <motion.div
-            initial={{ x: -200 }}
-            animate={{ x: 0 }}
-            exit={{ x: -200 }}
-            transition={{ duration: 0.2 }}
-            className="w-72 h-full bg-[#1E1B4B] text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg"
-          >
-            <div>
-              <div className="flex justify-between items-center mb-6">
-                <img src={Logo} alt="Logo" className="w-24 h-auto object-contain" />
-                <button onClick={handleMenuClose}>
-                  <FiX className="text-white" size={24} />
-                </button>
-              </div>
-              <ul className="space-y-5">
-                {[
-                  { icon: <FiUser size={18} />, label: "Perfil del estudiante" },
-                  { icon: <RiFlashlightLine size={18} />, label: "Progreso académico" },
-                  { icon: <MdOutlineAnalytics size={18} />, label: "Estadísticas de cursos" },
-                  { icon: <BiMessageRoundedDetail size={18} />, label: "Centro de mensajes" },
-                  { icon: <FiSettings size={18} />, label: "Configuración" },
-                ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center gap-4 text-sm font-medium hover:text-violet-400 cursor-pointer"
-                    onMouseEnter={() => play("ui.hover")}
-                  >
-                    {item.icon}
-                    {item.label}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="space-y-4">
-              <button className="flex items-center gap-3 text-sm font-medium hover:text-red-500" onClick={() => play("ui.continue")}>
-                <FiLogOut size={18} /> Cerrar sesión
-              </button>
-              <div className="flex items-center gap-3 mt-4">
-                <div className="w-7 h-7 rounded-full bg-yellow-500 flex items-center justify-center text-black font-bold">
-                  A
-                </div>
-                <p className="text-sm">Paula Camila</p>
-              </div>
-            </div>
-          </motion.div>
-          <div className="flex-1 bg-[#00000070]" onClick={handleMenuClose} />
-        </div>
-      )}
+      {/* ✅ Nuevo: Componente del menú */}
+      <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
 
       {/* Header */}
       <header className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4">
           <img
-            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.fullName || "Estudiante")}`}
+            src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
+              user?.fullName || "Estudiante"
+            )}`}
             alt="Perfil"
             className="w-20 h-20 rounded-full bg-white"
           />
@@ -333,7 +300,11 @@ const DashboardSemestre: React.FC = () => {
             </button>
           </div>
         </div>
-        <button className="text-white hover:text-violet-300" onClick={handleMenuOpen}>
+        {/* ✅ Nuevo: Botón para abrir el menú */}
+        <button
+          className="text-white hover:text-violet-300"
+          onClick={() => setIsMenuOpen(true)}
+        >
           <FiMenu size={30} />
         </button>
       </header>
@@ -351,14 +322,26 @@ const DashboardSemestre: React.FC = () => {
           gap-6 mb-5 items-stretch"
       >
         {/* Tarjeta del semestre */}
-        <motion.div variants={fadeUp} className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]">
+        <motion.div
+          variants={fadeUp}
+          className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]"
+        >
           <div className="relative z-10">
-            <p className="text-sm font-semibold text-gray-500">{semesterData.subtitle}</p>
+            <p className="text-sm font-semibold text-gray-500">
+              {semesterData.subtitle}
+            </p>
             <h2 className="text-2xl font-bold">{semesterData.title}</h2>
-            <p className="text-md mt-2 font-semibold text-gray-500">0/{semesterData.subjects.length}</p>
-            <p className="text-sm font-medium text-gray-400 mt-4 mb-1">Avance 50%</p>
+            <p className="text-md mt-2 font-semibold text-gray-500">
+              0/{semesterData.subjects.length}
+            </p>
+            <p className="text-sm font-medium text-gray-400 mt-4 mb-1">
+              Avance 50%
+            </p>
             <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-              <div className="h-full bg-purple-400 transition-all duration-500" style={{ width: "50%" }} />
+              <div
+                className="h-full bg-purple-400 transition-all duration-500"
+                style={{ width: "50%" }}
+              />
             </div>
           </div>
 
@@ -381,7 +364,12 @@ const DashboardSemestre: React.FC = () => {
       </motion.div>
 
       {/* Tarjetas de materias */}
-      <motion.div variants={stagger} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+      <motion.div
+        variants={stagger}
+        initial="hidden"
+        animate="show"
+        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6"
+      >
         {subjects.map((subject) => (
           <motion.div
             key={subject.id}
@@ -396,7 +384,8 @@ const DashboardSemestre: React.FC = () => {
               navigate(`/dashboard/materia/${subject.id}`);
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") navigate(`/dashboard/materia/${subject.id}`);
+              if (e.key === "Enter")
+                navigate(`/dashboard/materia/${subject.id}`);
             }}
             className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start shadow-sm cursor-pointer"
           >

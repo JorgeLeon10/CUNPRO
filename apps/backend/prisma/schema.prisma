@@ -34,6 +34,31 @@ enum UiTemplate {
   P3
 }
 
+enum IntermissionStep {
+  RESULTS
+  MINIGAME
+  FINISHED
+}
+
+model Intermission {
+  id         Int              @id @default(autoincrement())
+  userId     Int
+  subjectId  Int
+  blockFrom  Int
+  blockNext  Int?
+  step       IntermissionStep @default(RESULTS)
+  minigameId String?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId], name: "user_subject_intermission_unique")
+  @@index([subjectId])
+  @@index([userId])
+}
+
 model School {
   id        Int      @id @default(autoincrement())
   name      String   @unique
@@ -57,7 +82,7 @@ model Program {
   school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   subjects      Subject[]
   PreRegistered PreRegistered[]
-  users         User[]
+  users         User[]          @relation("ProgramUsers")   // 👈 relación nombrada
 
   @@index([schoolId])
 }
@@ -83,7 +108,8 @@ model Subject {
   questions Question[]
   results   Result[]
   attempts  Attempt[]
-  cycles    SubjectCycle[] 
+  cycles    SubjectCycle[]
+  intermissions Intermission[]
 
   @@unique([programId, code], name: "programId_code")
   @@index([programId])
@@ -112,12 +138,16 @@ model User {
   role      Role     @default(STUDENT)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  schoolId Int?
-  school   School? @relation(fields: [schoolId], references: [id])
+
+  schoolId  Int?
   programId Int?
-  program   Program? @relation(fields: [programId], references: [id])
-  results  Result[]
-  attempts Attempt[]
+
+  school   School?  @relation(fields: [schoolId], references: [id])
+  program  Program? @relation("ProgramUsers", fields: [programId], references: [id])  // 👈 inversa
+
+  results       Result[]
+  attempts      Attempt[]
+  intermissions Intermission[]
 }
 
 model PreRegistered {
@@ -196,7 +226,7 @@ model Attempt {
 
   // 👇 NUEVO
   questionOrder Json?
-  currentIndex  Int           @default(0)
+  currentIndex  Int   @default(0)
 
   items AttemptItem[]
 
