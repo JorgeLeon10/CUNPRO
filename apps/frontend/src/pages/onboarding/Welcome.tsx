@@ -1,6 +1,8 @@
 // src/pages/auth/WelcomeScreen.tsx
 import React, { useRef, useState, useEffect } from "react";
 import Lottie from "lottie-react";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import KunjrAnimation from "../../assets/Rive/cunjr.riv";
 import CUNLogo from "../../assets/images/logoblanco.svg";
 import { useNavigate } from "react-router-dom";
 import WelcomeAnimation from "../../assets/Animations/mascota_cun_mover.json";
@@ -26,7 +28,20 @@ import {
   FileText,
 } from "lucide-react";
 
-// --- Sub-componentes (sin cambios) ---
+// --- Sub-componentes ---
+
+const RIVE_STATE_MACHINE = "State Machine 1";
+const RiveCharacterAnimation = () => {
+  const { RiveComponent } = useRive({
+    src: KunjrAnimation,
+    stateMachines: RIVE_STATE_MACHINE,
+    autoplay: true,
+    // AJUSTE 1: Volvemos a Fit.Contain para asegurar que la animación completa sea visible.
+    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+  });
+  // El componente Rive no necesita clases aquí, ya que el contenedor padre le dará el tamaño.
+  return <RiveComponent />;
+};
 
 const BenefitIcon = ({ icon: Icon }: { icon: React.ElementType }) => (
   <motion.div
@@ -444,9 +459,21 @@ const WelcomeScreen: React.FC = () => {
           </motion.div>
         </section>
 
-        <section className="h-screen flex flex-col items-center justify-center p-8 text-center snap-start">
+        {/* --- SECCIÓN 4: AJUSTADA CON ANIMACIÓN RIVE --- */}
+        <section className="h-screen flex flex-col lg:flex-row items-center justify-center p-8 gap-12 snap-start">
           <motion.div
-            className="max-w-4xl w-full rounded-3xl"
+            // AJUSTE 2: Aumentamos significativamente el tamaño del contenedor.
+            className="hidden lg:block w-1/3 max-w-md h-[28rem]"
+            variants={sectionVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <RiveCharacterAnimation />
+          </motion.div>
+
+          <motion.div
+            className="w-full lg:w-2/3 max-w-2xl"
             variants={sectionVariants}
             initial="hidden"
             whileInView="visible"
@@ -470,7 +497,6 @@ const WelcomeScreen: React.FC = () => {
                 Para continuar, es necesario que aceptes nuestros términos de
                 uso, políticas de privacidad y tratamiento de datos.
               </motion.p>
-
               <div className="flex flex-col items-center gap-6 mt-4">
                 <motion.span
                   variants={{
@@ -495,10 +521,10 @@ const WelcomeScreen: React.FC = () => {
           </motion.div>
         </section>
 
-        {/* --- SECCIÓN 5: AJUSTADA PARA SER SIEMPRE VERTICAL Y CENTRADA --- */}
+        {/* --- SECCIÓN 5: DISEÑO ORIGINAL RESTAURADO --- */}
         <section className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
           <motion.div
-            className="w-full max-w-sm" // Simplificado para ser consistente
+            className="w-full max-w-sm"
             variants={sectionVariants}
             initial="hidden"
             whileInView="visible"
@@ -506,9 +532,8 @@ const WelcomeScreen: React.FC = () => {
           >
             <Lottie animationData={ReadyAnimation} loop autoPlay />
           </motion.div>
-
           <motion.div
-            className="flex flex-col items-center" // Se quita lg:items-start para centrar siempre
+            className="flex flex-col items-center"
             variants={sectionVariants}
             initial="hidden"
             whileInView="visible"
@@ -520,7 +545,7 @@ const WelcomeScreen: React.FC = () => {
               className="text-4xl md:text-5xl font-extrabold mb-8 text-white"
             />
             <motion.p
-              className="text-lg text-gray-300 mb-10 max-w-lg mx-auto leading-relaxed" // Se quita lg:mx-0
+              className="text-lg text-gray-300 mb-10 max-w-lg mx-auto leading-relaxed"
               variants={{
                 hidden: { opacity: 0 },
                 visible: { opacity: 1 },
@@ -530,7 +555,7 @@ const WelcomeScreen: React.FC = () => {
               directamente al panel.
             </motion.p>
             <motion.div
-              className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10" // Se quita lg:justify-start
+              className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10"
               variants={{
                 hidden: { opacity: 0, y: 20 },
                 visible: { opacity: 1, y: 0 },
