@@ -7,6 +7,8 @@ import { useExamLock } from "@/hooks/useExamLock";
 import type { PreguntaConfig, TipoPreguntaFE } from "@/services/semestres.config";
 import PreguntaTimerBar from "../Materias/Preguntas/PreguntaTimerBar";
 import { TEMPLATE_COMPONENTS, type UiTemplate } from "../Materias/Preguntas/templates.registry";
+import { startIntermission } from "@/services/intermissionsService";
+import { useBackTrap } from "@/hooks/useBackTrap";
 
 const LIMIT_SEC = 180;
 
@@ -37,6 +39,9 @@ export default function ExamRunner() {
   const advancingRef = useRef(false);
 
   useExamLock(true, aId);
+
+  // ⬇️ Activa el guard moderno
+  useBackTrap(true, "exam"); 
 
   useEffect(() => {
     let mounted = true;
@@ -103,15 +108,16 @@ export default function ExamRunner() {
 
       if (st.status !== "IN_PROGRESS") {
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-        // 👇 manda de vuelta a la materia con el block terminado
-        nav(`/dashboard/materia/${st.subjectId}`, {
-          replace: true,
-          state: {
-            afterAttempt: true,
-            finishedBlock: state.block,   // <-- MUY IMPORTANTE
-            // result: opcional 
-          },
-        });
+
+        // crea/activa la racha intermedia del subject
+        try {
+          await startIntermission(st.subjectId, state.block /*, state.block + 1, "default" */);
+        } catch (e) {
+          console.warn("startIntermission fallo o ya existe:", e);
+        }
+
+        // navega a Intermission
+        nav(`/intermission/${st.subjectId}`, { replace: true });
         return;
       }
 

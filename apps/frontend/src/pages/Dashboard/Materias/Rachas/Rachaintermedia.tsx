@@ -15,13 +15,19 @@ import {
 import { RestCountdown } from "@/pages/Dashboard/Materias/TimerGlobal/RestCountdown";
 import { useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
 
+/* ================== Props ================== */
 type RachaProps = {
   rachaActual: number;
   totalRachas: number;
   onContinuar: () => void;
+
+  // NUEVAS / EXISTENTES
+  minijuegoId: TipoMinijuego;              // sugerido desde la página
+  onJugarRemote?: () => Promise<void>;     // persiste step=MINIGAME en backend
+  initialView?: "results" | "minigame";    // para reanudar donde quedó
 };
 
-// --- Rive animación ---
+/* ================== Rive ================== */
 const RIVE_STATE_MACHINE = "State Machine 1";
 const RiveCharacterAnimation = ({
   src,
@@ -41,6 +47,7 @@ const RiveCharacterAnimation = ({
   return <RiveComponent className={`w-full h-full ${className}`} />;
 };
 
+/* ================== Modal confirmar ================== */
 const ConfirmAdvanceModal: React.FC<{
   open: boolean;
   onCancel: () => void;
@@ -73,8 +80,8 @@ const ConfirmAdvanceModal: React.FC<{
               <span className="text-cyan-300 font-semibold">
                 {mm}:{ss}
               </span>{" "}
-              de descanso. Si continúas ahora, el descanso se dará por terminado
-              y se iniciará la siguiente racha.
+              de descanso. Si continúas ahora, el descanso se dará por
+              terminado y se iniciará la siguiente racha.
             </>
           ) : (
             <>Se iniciará la siguiente racha de inmediato.</>
@@ -108,7 +115,7 @@ const ConfirmAdvanceModal: React.FC<{
   );
 };
 
-// --- Vista de resultados ---
+/* ================== Resultados ================== */
 const ResultadosView = ({
   rachaActual,
   totalRachas,
@@ -231,23 +238,22 @@ const ResultadosView = ({
   </div>
 );
 
-// --- Componente principal ---
+/* ================== Componente principal ================== */
 const RachaIntermedia: React.FC<RachaProps> = ({
   rachaActual,
   totalRachas,
   onContinuar,
+  minijuegoId,
+  onJugarRemote,
+  initialView = "results",
 }) => {
-  const [view, setView] = useState<"results" | "info" | "minigame">("results");
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [juegosDisponibles, setJuegosDisponibles] = useState<TipoMinijuego[]>(
-    () => [...TODOS_LOS_MINIJUEGOS]
-  );
+  const [view, setView] = useState<"results" | "info" | "minigame">(initialView === "minigame" ? "minigame" : "results");
   const [juegoSeleccionado, setJuegoSeleccionado] =
     useState<TipoMinijuego | null>(null);
   const [minijuegoPerdido, setMinijuegoPerdido] = useState(false);
   const { remaining } = useRestTimer();
 
-  // 2) Estado del modal + helpers
+  // Modal de confirmación
   const [confirmOpen, setConfirmOpen] = useState(false);
   const requestAdvance = () => setConfirmOpen(true);
   const confirmAdvance = () => {
@@ -255,19 +261,33 @@ const RachaIntermedia: React.FC<RachaProps> = ({
     onContinuar();
   };
 
-  // Selección aleatoria SIN repetición y SIN re-sorteo si ya hay elegido
-  useEffect(() => {
-    if (view !== "info" && view !== "minigame") return;
-    if (juegoSeleccionado) return;
+  // Selección del minijuego:
+  // - si viene por prop (minijuegoId), úsalo (idempotente)
+  // - si no, sortea una sola vez cuando entras a "info" o "minigame"
+      useEffect(() => {
+      if (juegoSeleccionado) return;
 
-    setJuegosDisponibles((prev) => {
-      const pool = prev.length ? prev : Array.from(TODOS_LOS_MINIJUEGOS);
+      // Si viene por prop, úsalo
+      if (minijuegoId) {
+        setJuegoSeleccionado(minijuegoId);
+        return;
+      }
+
+      // Si no, elige aleatorio una sola vez al entrar a info/minigame
+      if (view !== "info" && view !== "minigame") return;
+
+      const pool = TODOS_LOS_MINIJUEGOS;
       const idx = Math.floor(Math.random() * pool.length);
-      const elegido = pool[idx];
-      setJuegoSeleccionado(elegido);
-      return pool.filter((j) => j !== elegido);
-    });
-  }, [view, juegoSeleccionado]);
+      setJuegoSeleccionado(pool[idx]);
+    }, [view, minijuegoId, juegoSeleccionado]);
+
+  const goMinigame = async () => {
+    // Persistir en backend step=MINIGAME solo la primera vez
+    if (onJugarRemote && view !== "minigame") {
+      await onJugarRemote();
+    }
+    setView("minigame");
+  };
 
   const handleMinijuegoTerminado = (hasWon: boolean) => {
     if (hasWon) {
@@ -281,7 +301,7 @@ const RachaIntermedia: React.FC<RachaProps> = ({
 
   const handleReintentar = () => {
     setMinijuegoPerdido(false);
-    setView("minigame");
+    setView("minigame"); // reintento no vuelve a llamar onJugarRemote
   };
 
   const renderizarVista = () => {
@@ -311,10 +331,7 @@ const RachaIntermedia: React.FC<RachaProps> = ({
         >
           <div className="relative w-44 h-44 sm:w-56 sm:h-56 mb-8">
             <div className="absolute inset-0 rounded-full bg-cyan-400/10 blur-3xl animate-pulse" />
-            <RiveCharacterAnimation
-              src={kunjr}
-              stateMachine={RIVE_STATE_MACHINE}
-            />
+            <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
           </div>
 
           <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent drop-shadow-lg mb-4">
@@ -330,7 +347,7 @@ const RachaIntermedia: React.FC<RachaProps> = ({
 
           <div className="flex flex-col sm:flex-row justify-center gap-4 w-full sm:w-auto">
             <button
-              onClick={() => setView("minigame")}
+              onClick={goMinigame}
               className="px-8 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-cyan-500 to-teal-400 hover:from-cyan-400 hover:to-teal-300 shadow-lg shadow-cyan-500/25 transition-all duration-300 hover:scale-105"
             >
               🚀 Iniciar Minijuego

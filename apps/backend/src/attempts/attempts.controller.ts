@@ -5,6 +5,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -22,7 +23,6 @@ export class AttemptsController {
   private getUserId(req: any): number {
     const userId = Number(req.user?.id ?? req.user?.userId ?? req.user?.sub);
     if (!Number.isFinite(userId)) {
-      // útil en desarrollo
       console.error('JWT payload inesperado:', req.user);
       throw new Error('No se pudo determinar userId desde el token');
     }
@@ -51,10 +51,7 @@ export class AttemptsController {
 
   // Estado actual (reanudación)
   @Get(':id/state')
-  getState(
-    @Req() req: any,
-    @Param('id', ParseIntPipe) attemptId: number,
-  ) {
+  getState(@Req() req: any, @Param('id', ParseIntPipe) attemptId: number) {
     const userId = this.getUserId(req);
     return this.attempts.getState(userId, attemptId);
   }
@@ -70,13 +67,20 @@ export class AttemptsController {
     return this.attempts.answerOne(userId, attemptId, body);
   }
 
-  // Progreso por materia
+  // ✅ Progreso por materia (tu ruta original con :subjectId)
   @Get('progress/subject/:subjectId')
-  getProgress(
+  getProgressPathParam(
     @Req() req: any,
     @Param('subjectId', ParseIntPipe) subjectId: number,
   ) {
     const userId = this.getUserId(req);
     return this.attempts.getSubjectProgress(userId, subjectId);
+  }
+
+  // ✅ Alias opcional con query param (por si el FE alguna vez llama ?subjectId=)
+  @Get('subject-progress')
+  getProgressQuery(@Req() req: any, @Query('subjectId') subjectId: string) {
+    const userId = this.getUserId(req);
+    return this.attempts.getSubjectProgress(userId, Number(subjectId));
   }
 }
