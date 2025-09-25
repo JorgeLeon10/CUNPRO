@@ -3,27 +3,9 @@ import { PrismaClient, UiTemplate } from "@prisma/client";
 
 const SCHOOL_NAME = "Escuela de transformación empresarial";
 const PROGRAM_NAME = "Administración de Empresas";
-const GRID_VERSION = "V15";
+const GRID_VERSION = "1036";
 const TOTAL_SEMESTERS = 9;
 
-const SEM1_SUBJECTS = [
-  { name: "Fundamentos de Mercadeo", code: "AED04", credits: 3, semester: 1 },
-  { name: "Lógica para Ciencias Administrativas", code: "AEE01", credits: 3, semester: 1 },
-  { name: "Fundamentos de Administración", code: "AED01", credits: 2, semester: 1 },
-  { name: "Introducción al Pensamiento Lógico", code: "AE009", credits: 2, semester: 1 },
-  { name: "Contabilidad Básica", code: "AED02", credits: 2, semester: 1 },
-  { name: "Fundamentos de Economía", code: "AED03", credits: 2, semester: 1 },
-  { name: "Informática y Convergencia Tecnológica", code: "TI010", credits: 2, semester: 1 },
-  { name: "Habilidades Comunicativas", code: "TI008", credits: 2, semester: 1 },
-  { name: "Proyecto de Vida", code: "TI004", credits: 2, semester: 1 },
-];
-
-const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
-  AED04: 'P1', // Fundamentos de Mercadeo
-  AED01: 'P2', // Fundamentos de Administración
-  AED02: 'P3', // Contabilidad Básica
-  // agrega más códigos cuando quieras
-};
 
 export async function seedCore(prisma: PrismaClient) {
   console.log("🏫 Asegurando escuela/programa...");
@@ -56,37 +38,5 @@ export async function seedCore(prisma: PrismaClient) {
       },
     });
   }
-
-  // ---------- SUBJECTS ----------
-  for (const s of SEM1_SUBJECTS) {
-    const existing = await prisma.subject.findFirst({
-      where: { programId: program.id, code: s.code },
-    });
-
-    const uiTemplate = SUBJECT_TEMPLATES[s.code] ?? 'P1';
-
-    if (existing) {
-      await prisma.subject.update({
-        where: { id: existing.id },
-        data: {
-          name: s.name,
-          credits: s.credits,
-          semester: s.semester,
-          gridVersion: GRID_VERSION,
-          uiTemplate,
-        },
-      });
-    } else {
-      await prisma.subject.create({
-        data: {
-          ...s,
-          programId: program.id,
-          gridVersion: GRID_VERSION,
-          uiTemplate,
-        },
-      });
-    }
-  }
-
   console.log("✅ Core listo.");
 }

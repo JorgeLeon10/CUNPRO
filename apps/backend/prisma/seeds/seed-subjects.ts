@@ -2,13 +2,20 @@
 import {PrismaClient, UiTemplate} from '@prisma/client';
 import { SrvRecord } from 'dns';
 
-const prisma = new PrismaClient();
+console.log("⚡ Cargando seed-subjects.ts");
+
+export async function seedSubjects(prisma: PrismaClient){
+  console.log('📚 Seed de subjects (toda la malla)...');
+
 const SCHOOL_NAME = "Escuela de transformación empresarial";
 const PROGRAM_NAME = "Administración de Empresas"
 const GRID_VERSION = "1036";
 
 
-//MAPEO DE PLANTILLAS POR MATERIA
+
+
+
+  //MAPEO DE PLANTILLAS POR MATERIA
 
 const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
     ADE04: 'P1', // Fundametos Mercadeo
@@ -52,10 +59,6 @@ const ALL_SUBJECTS: S[] = [
     ...SEM8, ...SEM9,
 
 ];
-
-export async function seedSubjects(prisma: PrismaClient){
-  console.log('📚 Seed de subjects (toda la malla)...');
-
 // Funcion de busqueda de escuaela y programas
 
 const school = await prisma.school.findFirst({where: { name: SCHOOL_NAME}});

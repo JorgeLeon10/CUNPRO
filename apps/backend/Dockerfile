@@ -7,6 +7,9 @@ COPY package*.json ./
 # Instala ignorando conflictos de peer deps
 RUN npm install --legacy-peer-deps
 
+# instala dependencias con pnpm (más rápido y consistente)
+RUN pnpm install --frozen-lockfile --legacy-peer-deps
+
 # Ahora copia el resto del código
 COPY . .
 

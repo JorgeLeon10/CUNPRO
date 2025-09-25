@@ -2,10 +2,10 @@
 import { PrismaClient, Role } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 
-const prisma = new PrismaClient();
-type Role = "ADMIN" | "STUDENT";
 
-export async function seedUsers() {
+
+
+export async function seedUsers(prisma: PrismaClient) {
   console.log("👤 Creando usuarios en tabla User...");
 
   const adminPassword = await bcrypt.hash("admin123", 10);

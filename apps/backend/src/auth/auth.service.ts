@@ -5,6 +5,7 @@ import * as bcrypt from 'bcryptjs';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '@prisma/client';
 
+
 const compareMaybeHashed = async (raw: string, stored?: string | null) => {
   if (!stored) return false;
   if (stored.startsWith('$2')) return bcrypt.compare(raw, stored);
