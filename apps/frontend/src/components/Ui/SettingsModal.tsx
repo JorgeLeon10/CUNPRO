@@ -65,7 +65,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             className="relative text-white rounded-3xl shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] w-full max-w-4xl p-8 transform transition-all duration-300 border border-[#00D3F2]"
             style={{
               background:
-                "linear-gradient(to top, rgba(2, 1, 70, 0.8), rgba(18, 44, 79, 0.8))",
+                "linear-gradient(to top, rgba(2, 1, 58, 0.8), rgba(18, 44, 79, 0.8))",
             }}
           >
             {/* Botón cerrar */}

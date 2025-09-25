@@ -15,6 +15,7 @@
 		"howler": "^2.2.4",
 		"iconv-lite": "^0.7.0",
 		"lottie-react": "^2.4.1",
+		"lucide-react": "^0.544.0",
 		"passport": "^0.7.0",
 		"passport-jwt": "^4.0.1"
 	}
