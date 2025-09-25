@@ -30,6 +30,41 @@ import {
 
 // --- Sub-componentes ---
 
+
+const FixedFrame: React.FC = () => {
+  return (
+    <div className="pointer-events-none fixed inset-0 z-30">
+      {/* padding para que el borde no “pegue” al borde de la ventana */}
+      <div className="h-full w-full px-3 py-3">
+        <div
+          className="
+          h-full w-full rounded-2xl
+          border-t-[32px] md:border-t-[40px]
+          border-r-[12px] border-b-[12px] border-l-[12px]
+          border-[#3654c7]
+          bg-transparent
+          shadow-[inset_0_0_0_10px_rgba(2,1,58,0.9),inset_0_0_60px_rgba(0,211,242,0.12)]
+          transition-colors duration-500
+          "
+        />
+      </div>
+
+      {/* Faja inferior opcional (como en tu mock) */}
+      
+    </div>
+  );
+};
+
+const PALETTES = {
+  intro:      { bg: "#1e0638", accent: "#00D3F2" },
+  bienvenida:       { bg: "#cad7ff", accent: "#17D26E" },
+  homologacion: { bg: "#1e0638", accent: "#00D3F2" },
+  condiciones:   { bg: "#cad7ff", frame: "#F59E0B", band: "#B45309", accent: "#F59E0B" },
+  interactua:      { bg: "#1e0638", accent: "#A855F7" },
+  continuar:      { bg: "#1a1030",  accent: "#A855F7" },
+} as const;
+
+
 const RIVE_STATE_MACHINE = "State Machine 1";
 const RiveCharacterAnimation = () => {
   const { RiveComponent } = useRive({
@@ -55,6 +90,7 @@ const BenefitIcon = ({ icon: Icon }: { icon: React.ElementType }) => (
     </div>
   </motion.div>
 );
+
 
 const BenefitCard = ({
   icon,
@@ -138,6 +174,7 @@ const AnimatedText = ({
 };
 
 // --- Componente Principal ---
+// --- Componente Principal ---
 
 const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -156,6 +193,7 @@ const WelcomeScreen: React.FC = () => {
     damping: 30,
   });
 
+  
   const y1 = useTransform(scrollYProgress, [0, 1], [0, 250]);
   const y2 = useTransform(scrollYProgress, [0, 1], [0, -500]);
   const y3 = useTransform(scrollYProgress, [0, 1], [0, 150]);
@@ -218,12 +256,19 @@ const WelcomeScreen: React.FC = () => {
       transition: { staggerChildren: 0.2, duration: 0.5 },
     },
   };
+  type PaletteKey = keyof typeof PALETTES;
+  type Theme = (typeof PALETTES)[PaletteKey];
+  const [theme, setTheme] = useState<Theme>(PALETTES.intro);
+
+  const setSection = (k: PaletteKey) => setTheme(PALETTES[k]);
 
   return (
     <div
       ref={containerRef}
-      className="h-screen w-full overflow-y-auto overflow-x-hidden bg-[#02013A] text-white snap-y snap-mandatory relative"
+      className="h-screen w-full overflow-y-auto overflow-x-hidden
+               bg-[var(--bg)] text-white snap-y  relative"
     >
+      <FixedFrame />
       <div className="fixed inset-0 z-0 pointer-events-none">
         <motion.div
           className="absolute top-[5%] left-[5%] h-40 w-40 rounded-full bg-teal-500/10 blur-2xl"
@@ -259,7 +304,7 @@ const WelcomeScreen: React.FC = () => {
       ></div>
 
       <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-[#00D3F2] origin-left z-50"
+        className="fixed top-0 left-0 right-0 h-1 bg-[var(--accent)] origin-left z-50"
         style={{ scaleX: smoothScrollProgress }}
       />
 
@@ -272,7 +317,13 @@ const WelcomeScreen: React.FC = () => {
       />
 
       <div className="relative z-10">
-        <section className="h-screen w-full flex flex-col lg:flex-row items-center justify-center p-8 gap-8 snap-start">
+
+
+        {/* Intro */ }
+
+
+        <motion.section 
+        className="h-screen w-full flex flex-col lg:flex-row items-center justify-center   bg-[#1e0638]">
           <motion.div
             className="w-full max-w-md lg:w-1/2 flex justify-center lg:justify-end"
             initial={{ opacity: 0, x: -50 }}
@@ -320,7 +371,7 @@ const WelcomeScreen: React.FC = () => {
               </p>
             </motion.div>
           </motion.div>
-        </section>
+        </motion.section>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -340,8 +391,11 @@ const WelcomeScreen: React.FC = () => {
             <ChevronDown className="w-6 h-6 text-gray-400" />
           </motion.div>
         </motion.div>
+        
+        {/* Bienvenida */ }
 
-        <section className="h-screen flex flex-col items-center justify-center p-8 snap-start gap-16">
+        <motion.section 
+        className="h-screen flex flex-col items-center justify-center p-8 snap-start gap-16 bg-[#cad7ff]">
           <AnimatedText
             text="Tu Ruta de Homologación"
             el="h2"
@@ -419,9 +473,12 @@ const WelcomeScreen: React.FC = () => {
               </motion.div>
             </div>
           </motion.div>
-        </section>
+        </motion.section>
 
-        <section className="min-h-screen flex flex-col items-center justify-center py-24 px-8 snap-start">
+        <motion.section 
+        onViewportEnter={() => setSection('homologacion')}
+        viewport={{ amount: 0.6, once: false }} 
+        className="min-h-screen flex flex-col items-center justify-center py-24 px-8 snap-start">         
           <AnimatedText
             text="Beneficios Clave"
             el="h2"
@@ -457,10 +514,13 @@ const WelcomeScreen: React.FC = () => {
               Al homologar, reduces los costos asociados a tu matrícula.
             </BenefitCard>
           </motion.div>
-        </section>
+        </motion.section>
 
         {/* --- SECCIÓN 4: AJUSTADA CON ANIMACIÓN RIVE --- */}
-        <section className="h-screen flex flex-col lg:flex-row items-center justify-center p-8 gap-12 snap-start">
+        <motion.section 
+        onViewportEnter={() => setSection('condiciones')}
+        viewport={{ amount: 0.6, once: false }} 
+        className="h-screen flex flex-col lg:flex-row items-center justify-center p-8 gap-12 snap-start">
           <motion.div
             // AJUSTE 2: Aumentamos significativamente el tamaño del contenedor.
             className="hidden lg:block w-1/3 max-w-md h-[28rem]"
@@ -519,10 +579,13 @@ const WelcomeScreen: React.FC = () => {
               </div>
             </div>
           </motion.div>
-        </section>
+        </motion.section>
 
         {/* --- SECCIÓN 5: DISEÑO ORIGINAL RESTAURADO --- */}
-        <section className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
+       <motion.section 
+        onViewportEnter={() => setSection('interactua')}
+        viewport={{ amount: 0.6, once: false }} 
+        className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
           <motion.div
             className="w-full max-w-sm"
             variants={sectionVariants}
@@ -579,8 +642,72 @@ const WelcomeScreen: React.FC = () => {
               </motion.button>
             </motion.div>
           </motion.div>
-        </section>
+        </motion.section>
+
+        <motion.section 
+        onViewportEnter={() => setSection('continuar')}
+        viewport={{ amount: 0.6, once: false }} 
+        className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
+          <motion.div
+            className="w-full max-w-sm"
+            variants={sectionVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <Lottie animationData={ReadyAnimation} loop autoPlay />
+          </motion.div>
+          <motion.div
+            className="flex flex-col items-center"
+            variants={sectionVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            <AnimatedText
+              text="¿Listo para comenzar?"
+              el="h2"
+              className="text-4xl md:text-5xl font-extrabold mb-8 text-white"
+            />
+            <motion.p
+              className="text-lg text-gray-300 mb-10 max-w-lg mx-auto leading-relaxed"
+              variants={{
+                hidden: { opacity: 0 },
+                visible: { opacity: 1 },
+              }}
+            >
+              Usa los botones a continuación para ir al tutorial o saltar
+              directamente al panel.
+            </motion.p>
+            <motion.div
+              className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10"
+              variants={{
+                hidden: { opacity: 0, y: 20 },
+                visible: { opacity: 1, y: 0 },
+              }}
+            >
+              <motion.button
+                variants={buttonVariants}
+                onClick={() => handleNavigation("/tutorial", "ui.continue")}
+                className="bg-gradient-to-r from-[#17D26E] to-[#04A657] text-white px-10 py-4 rounded-full font-bold text-lg shadow-lg shadow-emerald-500/30 transition-transform"
+                whileHover={{ scale: 1.05 }}
+              >
+                Continuar
+              </motion.button>
+              <motion.button
+                variants={buttonVariants}
+                onClick={() => handleNavigation("/dashboard", "ui.click")}
+                className="bg-transparent border-2 border-white/40 hover:bg-white/10 text-white/70 hover:text-white px-8 py-3 rounded-full font-semibold text-base transition-colors"
+                whileHover={{ scale: 1.05 }}
+              >
+                Saltar Tutorial
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        </motion.section>
       </div>
+
+      
 
       <AnimatePresence>
         {showModal && (
