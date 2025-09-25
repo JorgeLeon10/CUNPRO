@@ -43,168 +43,169 @@ import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
 export default function AppRouter() {
   return (
     <BrowserRouter>
-    <ExitGuardProvider>
-      <GlobalAudioBar />
+      <ExitGuardProvider>
+        <GlobalAudioBar />
 
-      {/* ⚠️ Primero el guard de intermission */}
-      <GlobalFlowGuard />
-      {/* Luego el guard de examen */}
-      <ExamGlobalGuard />
+        {/* ⚠️ Primero el guard de intermission */}
+        <GlobalFlowGuard />
+        {/* Luego el guard de examen */}
+        <ExamGlobalGuard />
 
-      <Routes>
-        {/* PÚBLICAS */}
-        <Route path="/" element={<Login />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/terms" element={<Terms />} />
-        <Route path="/welcome" element={<Welcome />} />
-        <Route path="/homologacion" element={<Homologacion />} />
+        <Routes>
+          {/* PÚBLICAS */}
+          <Route path="/" element={<Login />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/homologacion" element={<Homologacion />} />
 
-        {/* TUTORIAL */}
-        <Route path="/saludo" element={<Saludo />} />
-        <Route path="/tutorial" element={<TutorialIntro />} />
-        <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
-        <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
-        <Route path="/tutorialpreg4" element={<Tutorialpreg4 />} />
-        <Route path="/tutorialpreg5" element={<Tutorialpreg5 />} />
-        <Route path="/tutorialpreg6" element={<Tutorialpreg6 />} />
-        <Route path="/perfilusuario" element={<PerfilUsuario />} />
+          {/* TUTORIAL */}
+          <Route path="/saludo" element={<Saludo />} />
+          <Route path="/tutorial" element={<TutorialIntro />} />
+          <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
+          <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
+          <Route path="/tutorialpreg4" element={<Tutorialpreg4 />} />
+          <Route path="/tutorialpreg5" element={<Tutorialpreg5 />} />
+          <Route path="/tutorialpreg6" element={<Tutorialpreg6 />} />
+          <Route path="/perfilusuario" element={<PerfilUsuario />} />
 
-        <Route
-        path="/intermission/:subjectId"
-        element={
-          <ProtectedRoute roles={["STUDENT"]}>
-            <RestTimerProvider /* si tu provider requiere props, ver nota abajo */>
-              <RachaIntermediaPage />
-            </RestTimerProvider>
-          </ProtectedRoute>
-        }
-      />
+          <Route
+            path="/intermission/:subjectId"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <RestTimerProvider /* si tu provider requiere props, ver nota abajo */
+                >
+                  <RachaIntermediaPage />
+                </RestTimerProvider>
+              </ProtectedRoute>
+            }
+          />
 
-        {/* ESTUDIANTE */}
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <Dashboard />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/semestre/:id"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <DashboardSemestre />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/materia/:idMateria"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <MateriaView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/materia/:idMateria"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <MateriaView />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/mensajes"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <CentroMensajes />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/ProgressAcademic"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <ProgressAcademic />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/dashboard/ResultadosHomologacion"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <ResultadosHomologacion />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/exam/:attemptId"
-          element={
-            <ProtectedRoute roles={["STUDENT"]}>
-              <ExamRunner />
-            </ProtectedRoute>
-          }
-        />
+          {/* ESTUDIANTE */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/semestre/:id"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <DashboardSemestre />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/materia/:idMateria"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <MateriaView />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/materia/:idMateria"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <MateriaView />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/mensajes"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <CentroMensajes />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/ProgressAcademic"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <ProgressAcademic />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/dashboard/ResultadosHomologacion"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <ResultadosHomologacion />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/exam/:attemptId"
+            element={
+              <ProtectedRoute roles={["STUDENT"]}>
+                <ExamRunner />
+              </ProtectedRoute>
+            }
+          />
 
-        {/* ADMIN */}
-        <Route
-          path="/admin/dashboard"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <DashboardAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/schools"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <SchoolsAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/subjects"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <SubjectsAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/subjects/:id"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <SubjectDetailAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/students"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <StudentsAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/students/search"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <StudentSearchAdmin />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/admin/students/:id"
-          element={
-            <ProtectedRoute roles={["ADMIN"]}>
-              <StudentDetailAdmin />
-            </ProtectedRoute>
-          }
-        />
-      </Routes>
+          {/* ADMIN */}
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <DashboardAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/schools"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SchoolsAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/subjects"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectsAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/subjects/:id"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/students"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <StudentsAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/students/search"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <StudentSearchAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/students/:id"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <StudentDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
       </ExitGuardProvider>
     </BrowserRouter>
   );
