@@ -146,11 +146,20 @@ export default function ExamRunner() {
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
       <div className="w-full overflow-hidden">
         <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-8">
-              <PreguntaTimerBar totalSec={LIMIT_SEC} remainingSec={remaining} className="w-full h-full" />
-            </div>
-            <div className="w-[64px] text-right font-mono text-white/90">{mm}:{ss}</div>
+          {/* Reemplaza este bloque en tu JSX (dentro del return) */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-8">
+                <PreguntaTimerBar
+                  key={`timer-${state.currentIndex}-${state.questionId ?? ""}`} // (opcional) remount duro
+                  totalSec={LIMIT_SEC}
+                  remainingSec={remaining}
+                  questionKey={state.currentIndex}  // 👈 NUEVO: clave que cambia por pregunta
+                  className="w-full h-full"
+                />
+              </div>
+              <div className="w-[64px] text-right font-mono text-white/90">
+                {mm}:{ss}
+              </div>
           </div>
           <div className="mt-1 text-center text-white/80 text-sm">
             Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}
