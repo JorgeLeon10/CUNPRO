@@ -5,7 +5,6 @@ import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import KunjrAnimation from "../../assets/Rive/cunjr.riv";
 import CUNLogo from "../../assets/images/logoblanco.svg";
 import { useNavigate } from "react-router-dom";
-import WelcomeAnimation from "../../assets/Animations/mascota_cun_mover.json";
 import ReadyAnimation from "../../assets/Animations/mascota_cun_mover.json";
 import { useAudio } from "../audio/useAudio";
 import {
@@ -21,12 +20,14 @@ import {
   BookOpen,
   Clock,
   DollarSign,
-  Target,
-  CheckCircle,
-  ArrowRight,
   ChevronDown,
   FileText,
 } from "lucide-react";
+
+//Media
+import OnboardingHero from "@/components/onboarding/onboardingHero"
+import AnimatedSplitText from "@/components/onboarding/AnimatedSplitText"
+
 
 // --- Sub-componentes ---
 
@@ -34,16 +35,31 @@ import {
 const FixedFrame: React.FC = () => {
   return (
     <div className="pointer-events-none fixed inset-0 z-30">
+
+      {/* FAJA SUPERIOR */}
+      <div className="absolute top-0 left-0 right-0 ">
+        <div className="relative h-8 md:h-10 w-full rounded-t-xl bg-[#3654c7]">
+          {/* LOGO CENTRADO SOBRE LA FAJA */}
+          <div className="absolute inset-x-0 -top-4 flex justify-center z-60 lg:pt-8">
+            {/* “Placa” oval opcional (como en tu referencia) */}              
+            <img
+                src={CUNLogo}
+                alt="CUN"
+                className="h-6 md:h-7 w-auto object-contain"
+              />
+          </div>
+        </div>
+      </div>
+
       {/* padding para que el borde no “pegue” al borde de la ventana */}
-      <div className="h-full w-full px-3 py-3">
+      <div className="h-full w-full ">
         <div
           className="
           h-full w-full rounded-2xl
-          border-t-[32px] md:border-t-[40px]
-          border-r-[12px] border-b-[12px] border-l-[12px]
+          lg:border-t-[60px] md:border-t-[40px]
+          border-r-[15px] border-b-[40px] border-l-[15px]
           border-[#3654c7]
           bg-transparent
-          shadow-[inset_0_0_0_10px_rgba(2,1,58,0.9),inset_0_0_60px_rgba(0,211,242,0.12)]
           transition-colors duration-500
           "
         />
@@ -54,15 +70,6 @@ const FixedFrame: React.FC = () => {
     </div>
   );
 };
-
-const PALETTES = {
-  intro:      { bg: "#1e0638", accent: "#00D3F2" },
-  bienvenida:       { bg: "#cad7ff", accent: "#17D26E" },
-  homologacion: { bg: "#1e0638", accent: "#00D3F2" },
-  condiciones:   { bg: "#cad7ff", frame: "#F59E0B", band: "#B45309", accent: "#F59E0B" },
-  interactua:      { bg: "#1e0638", accent: "#A855F7" },
-  continuar:      { bg: "#1a1030",  accent: "#A855F7" },
-} as const;
 
 
 const RIVE_STATE_MACHINE = "State Machine 1";
@@ -174,7 +181,6 @@ const AnimatedText = ({
 };
 
 // --- Componente Principal ---
-// --- Componente Principal ---
 
 const WelcomeScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -256,12 +262,6 @@ const WelcomeScreen: React.FC = () => {
       transition: { staggerChildren: 0.2, duration: 0.5 },
     },
   };
-  type PaletteKey = keyof typeof PALETTES;
-  type Theme = (typeof PALETTES)[PaletteKey];
-  const [theme, setTheme] = useState<Theme>(PALETTES.intro);
-
-  const setSection = (k: PaletteKey) => setTheme(PALETTES[k]);
-
   return (
     <div
       ref={containerRef}
@@ -308,49 +308,27 @@ const WelcomeScreen: React.FC = () => {
         style={{ scaleX: smoothScrollProgress }}
       />
 
-      <motion.img
-        src={CUNLogo}
-        alt="Logo CUN"
-        className="fixed top-8 left-8 w-24 sm:w-32 z-40"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-      />
+
 
       <div className="relative z-10">
 
 
         {/* Intro */ }
-
-
         <motion.section 
-        className="h-screen w-full flex flex-col lg:flex-row items-center justify-center   bg-[#1e0638]">
+          className="h-screen w-full flex flex-col items-center justify-center bg-[#1e0638]"
+        >
+          {/* Contenedor del OnboardingHero */}
           <motion.div
-            className="w-full max-w-md lg:w-1/2 flex justify-center lg:justify-end"
+            className="w-full max-w-[500px] flex justify-center items-center mt-30"
             initial={{ opacity: 0, x: -50 }}
-            animate={{
-              opacity: 1,
-              x: 0,
-              transition: { duration: 0.8, delay: 0.2 },
-            }}
+            animate={{ opacity: 1, x: 0, transition: { duration: 0.8, delay: 0.2 } }}
           >
-            <motion.div
-              className="relative w-full max-w-sm"
-              animate={{ rotate: [0, -3, 0] }}
-              transition={{
-                delay: 2,
-                duration: 3,
-                ease: "easeInOut",
-                repeat: Infinity,
-                repeatType: "mirror",
-              }}
-            >
-              <motion.div className="absolute inset-0 bg-indigo-600/20 rounded-full blur-3xl"></motion.div>
-              <Lottie animationData={WelcomeAnimation} loop autoPlay />
-            </motion.div>
+            <OnboardingHero />
           </motion.div>
 
+          {/* Texto de bienvenida */}
           <motion.div
-            className="w-full max-w-lg lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left"
+            className="w-full flex flex-col items-center text-center mt-15"
             initial="hidden"
             animate="visible"
             variants={{ visible: { transition: { staggerChildren: 0.2 } } }}
@@ -361,14 +339,12 @@ const WelcomeScreen: React.FC = () => {
                 visible: { opacity: 1, y: 0 },
               }}
             >
-              <h1 className="text-5xl md:text-6xl font-extrabold leading-tight mb-6 text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-indigo-400">
-                ¡Hola, {userName}!
+              <h1
+                className="text-5xl md:text-4xl font-regular leading-tight mb-6
+                          text-transparent bg-clip-text bg-[#ffffff] text-center w-full"
+              >
+                ¡Hola {userName}!
               </h1>
-              <p className="text-lg text-gray-300 leading-relaxed max-w-lg">
-                Bienvenido a la plataforma de **Homologación CUN**. Aquí podrás
-                validar tus conocimientos previos de una forma ágil e
-                interactiva.
-              </p>
             </motion.div>
           </motion.div>
         </motion.section>
@@ -395,13 +371,20 @@ const WelcomeScreen: React.FC = () => {
         {/* Bienvenida */ }
 
         <motion.section 
-        className="h-screen flex flex-col items-center justify-center p-8 snap-start gap-16 bg-[#cad7ff]">
-          <AnimatedText
-            text="Tu Ruta de Homologación"
-            el="h2"
-            className="text-4xl md:text-5xl font-bold text-white text-center"
+        className="h-[60vh] flex flex-col items-center justify-center p-8 gap-16 bg-[#cad7ff] gap-20">
+          <AnimatedSplitText
+            className="text-9xl font-extrabold text-center text-[#2847B8]"
+            text="BIENVENID@"
+            as="h2"
+            
           />
-          <motion.div
+          <div className="max-w-2xl mx-auto">
+            <p className="text-lg md:text-2xl text-[#2847B8] text-center leading-relaxed">
+              Resolución de problemas interactiva, eficaz y divertida para el proceso de
+              Homologación de la CUN.
+            </p>
+          </div>
+          {/** <motion.div
             className="max-w-5xl w-full rounded-3xl"
             variants={sectionVariants}
             initial="hidden"
@@ -473,16 +456,17 @@ const WelcomeScreen: React.FC = () => {
               </motion.div>
             </div>
           </motion.div>
+          */}
         </motion.section>
+          
+        {/* Homologación*/}
 
         <motion.section 
-        onViewportEnter={() => setSection('homologacion')}
-        viewport={{ amount: 0.6, once: false }} 
-        className="min-h-screen flex flex-col items-center justify-center py-24 px-8 snap-start">         
+        className="min-h-screen flex flex-col items-center justify-center py-24 px-8 bg-[#1e0638]">         
           <AnimatedText
-            text="Beneficios Clave"
+            text="Cómo es el proceso de homologación"
             el="h2"
-            className="text-4xl md:text-5xl font-bold mb-12 text-white"
+            className="text-xl md:text-5xl font-bold mb-12 text-white"
           />
           <motion.p
             className="text-lg text-gray-300 max-w-2xl text-center mx-auto mb-10 leading-relaxed"
@@ -516,11 +500,9 @@ const WelcomeScreen: React.FC = () => {
           </motion.div>
         </motion.section>
 
-        {/* --- SECCIÓN 4: AJUSTADA CON ANIMACIÓN RIVE --- */}
+        {/* --- Condiciones --- */}
         <motion.section 
-        onViewportEnter={() => setSection('condiciones')}
-        viewport={{ amount: 0.6, once: false }} 
-        className="h-screen flex flex-col lg:flex-row items-center justify-center p-8 gap-12 snap-start">
+        className="h-screen flex flex-col lg:flex-row items-center justify-center p-8 gap-12 bg-[#cad7ff]">
           <motion.div
             // AJUSTE 2: Aumentamos significativamente el tamaño del contenedor.
             className="hidden lg:block w-1/3 max-w-md h-[28rem]"
@@ -581,11 +563,10 @@ const WelcomeScreen: React.FC = () => {
           </motion.div>
         </motion.section>
 
-        {/* --- SECCIÓN 5: DISEÑO ORIGINAL RESTAURADO --- */}
+        {/* Interactiva */}
+
        <motion.section 
-        onViewportEnter={() => setSection('interactua')}
-        viewport={{ amount: 0.6, once: false }} 
-        className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
+        className="min-h-screen flex flex-col items-center justify-center py-24 px-8 bg-[#1e0638]"> 
           <motion.div
             className="w-full max-w-sm"
             variants={sectionVariants}
@@ -645,9 +626,7 @@ const WelcomeScreen: React.FC = () => {
         </motion.section>
 
         <motion.section 
-        onViewportEnter={() => setSection('continuar')}
-        viewport={{ amount: 0.6, once: false }} 
-        className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center snap-start">
+        className="h-screen flex flex-col items-center justify-center p-8 gap-8 text-center bg-[#cad7ff]">
           <motion.div
             className="w-full max-w-sm"
             variants={sectionVariants}
