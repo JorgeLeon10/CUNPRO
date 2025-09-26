@@ -49,7 +49,7 @@ export default function CasoEstudio({
         <div className="w-full max-w-6xl mx-auto">
           {/* Personaje + contexto */}
           <div className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8">
-            <div className="w-60 h-60 border">
+            <div className="w-60 h-60">
               <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
             </div>
             <motion.div

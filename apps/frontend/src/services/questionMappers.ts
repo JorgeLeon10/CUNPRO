@@ -22,21 +22,29 @@ export function mapQuestionBE(q: {
   id: number; text: string; type: QuestionTypeBE;
   options?: Record<string, unknown>; answer?: unknown;
 }): PreguntaConfig {
-  if (q.type === "MULTIPLE_CHOICE") {
-    const opts = (q.options ?? {}) as MCQOptions;
-    const opciones = [opts.a, opts.b, opts.c, opts.d].filter(
-      (v): v is string => typeof v === "string" && v.length > 0
-    );
-    return {
-      id: String(q.id),
-      tipo: "multiple",
-      enunciado: "",
-      contexto: opts.context ?? "",
-      pregunta: opts.question ?? q.text,
-      opciones,
-      respuestaCorrecta: q.answer,
-    };
-  }
+      if (q.type === "MULTIPLE_CHOICE") {
+      const opts = (q.options ?? {}) as MCQOptions;
+
+      // Normalizamos pregunta y contexto
+      const enunciado = (opts.question ?? q.text ?? "").toString().trim();
+      const contexto  = (opts.context  ?? "").toString().trim();
+
+      // Construimos el arreglo de opciones (solo strings no vacías)
+      const opciones = [opts.a, opts.b, opts.c, opts.d].filter(
+        (v): v is string => typeof v === "string" && v.trim().length > 0
+      );
+
+      return {
+        id: String(q.id),
+        tipo: "multiple",
+        enunciado,            // <- ANTES estaba "", ahora trae la pregunta
+        contexto,
+        // Mantengo 'pregunta' por compatibilidad con otras plantillas que lo lean
+        pregunta: enunciado,
+        opciones,
+        respuestaCorrecta: q.answer,
+      };
+    }
 
   if (q.type === "INTERACTIVE") {
     const opts = (q.options ?? {}) as InteractiveOptions;

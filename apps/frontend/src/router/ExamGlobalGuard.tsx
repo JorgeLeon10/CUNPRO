@@ -1,15 +1,19 @@
 import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "@/context/useAuth";
 
-/**
- * Redirige a /exam/:id si hay un intento activo, incluso en rutas públicas.
- * Se ejecuta en TODAS las páginas porque va montado por fuera de <Routes>.
- */
+/** Wrapper SOLO para rutas de estudiante. */
 export default function ExamGlobalGuard() {
   const loc = useLocation();
   const nav = useNavigate();
+  const { user, isAuthenticated } = useAuth();
+
+  const isAdmin = user?.role === "ADMIN";
 
   useEffect(() => {
+    // Bypass: si no hay sesión o es admin, no hacemos nada
+    if (!isAuthenticated || isAdmin) return;
+
     const active = sessionStorage.getItem("EXAM_ATTEMPT_ID");
     if (!active) return;
 
@@ -17,7 +21,7 @@ export default function ExamGlobalGuard() {
     if (!loc.pathname.startsWith(must)) {
       nav(must, { replace: true });
     }
-  }, [loc.pathname, nav]);
+  }, [isAuthenticated, isAdmin, loc.pathname, nav]);
 
-  return null;
+  return <Outlet />;
 }

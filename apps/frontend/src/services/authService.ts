@@ -1,13 +1,7 @@
-// apps/frontend/src/services/authService.ts
 import api from "./api";
 import type { User } from "@/types/User";
 
-/**
- * Hacemos el tipo de respuesta FLEXIBLE para soportar:
- * - token en body con nombres distintos
- * - user como "user" o "profile"
- * - backends que envían un "data" anidado
- */
+/** Respuesta flexible del login */
 export interface LoginResponse {
   message?: string;
   user?: User;
@@ -16,7 +10,6 @@ export interface LoginResponse {
   token?: string;
   accessToken?: string;
   jwt?: string;
-  // algunos backends envían otro objeto dentro de "data"
   data?: {
     user?: User;
     profile?: User;
@@ -29,11 +22,10 @@ export interface LoginResponse {
   [k: string]: unknown;
 }
 
-export function loginUser(email: string, password: string) {
-  // Tipamos el post para evitar el warning de "tipo no usado"
+export function loginUser(email: string, password: string): Promise<{ data: LoginResponse }> {
   return api.post<LoginResponse>("/auth/login", { email, password });
 }
 
-export const getUserProfile = (email: string) => {
+export function getUserProfile(email: string): Promise<{ data: User }> {
   return api.get<User>("/users/profile", { params: { email } });
-};
+}
