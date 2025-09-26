@@ -1,40 +1,21 @@
 // prisma/seeds/seed-subjects.ts
-import {PrismaClient, UiTemplate} from '@prisma/client';
-import { SrvRecord } from 'dns';
+import { PrismaClient, UiTemplate } from '@prisma/client';
 
-<<<<<<< HEAD
-console.log("⚡ Cargando seed-subjects.ts");
-
-export async function seedSubjects(prisma: PrismaClient){
-  console.log('📚 Seed de subjects (toda la malla)...');
-
-=======
 const prisma = new PrismaClient();
->>>>>>> 4bfaa76 (Sebastian camnios con prisma y rama, malla y ciclos!)
 const SCHOOL_NAME = "Escuela de transformación empresarial";
-const PROGRAM_NAME = "Administración de Empresas"
+const PROGRAM_NAME = "Administración de Empresas";
 const GRID_VERSION = "1036";
 
-
-<<<<<<< HEAD
-
-
-
-  //MAPEO DE PLANTILLAS POR MATERIA
-=======
-//MAPEO DE PLANTILLAS POR MATERIA
->>>>>>> 4bfaa76 (Sebastian camnios con prisma y rama, malla y ciclos!)
-
+// MAPEO DE PLANTILLAS POR MATERIA
 const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
-    ADE04: 'P1', // Fundametos Mercadeo
-    AED01: 'P2', // Fundamentos de administracion
-    AED02: 'P3', // Contabilidad Basica
+  AED04: 'P1', // Fundamentos Mercadeo
+  AED01: 'P2', // Fundamentos de administración
+  AED02: 'P3', // Contabilidad Básica
 };
 
 type S = { code: string; name: string; credits: number; semester: number };
 
-const SEM1: S[]=[
-
+const SEM1: S[] = [
   { code: 'AED04', name: 'Fundamentos de Mercadeo', credits: 3, semester: 1 },
   { code: 'AEE01', name: 'Lógica para Ciencias Administrativas', credits: 3, semester: 1 },
   { code: 'AED01', name: 'Fundamentos de Administración', credits: 2, semester: 1 },
@@ -44,11 +25,8 @@ const SEM1: S[]=[
   { code: 'TI010', name: 'Informática y Convergencia Tecnológica', credits: 2, semester: 1 },
   { code: 'TI008', name: 'Habilidades Comunicativas', credits: 2, semester: 1 },
   { code: 'TI004', name: 'Proyecto de Vida', credits: 2, semester: 1 },
-
 ];
 
-// Constantes vacias con excel 
-// ya lsta para las demas materias por semestre
 const SEM2: S[] = [];
 const SEM3: S[] = [];
 const SEM4: S[] = [];
@@ -58,26 +36,18 @@ const SEM7: S[] = [];
 const SEM8: S[] = [];
 const SEM9: S[] = [];
 
-// Jutar todo los semestres
-
 const ALL_SUBJECTS: S[] = [
-    ...SEM1,
-    ...SEM2, ...SEM3, ...SEM4,
-    ...SEM5, ...SEM6, ...SEM7,
-    ...SEM8, ...SEM9,
-
+  ...SEM1,
+  ...SEM2, ...SEM3, ...SEM4,
+  ...SEM5, ...SEM6, ...SEM7,
+  ...SEM8, ...SEM9,
 ];
-<<<<<<< HEAD
-=======
 
-export async function seedSubjects(prisma: PrismaClient){
+export async function seedSubjects(prisma: PrismaClient) {
   console.log('📚 Seed de subjects (toda la malla)...');
 
->>>>>>> 4bfaa76 (Sebastian camnios con prisma y rama, malla y ciclos!)
-// Funcion de busqueda de escuaela y programas
-
-const school = await prisma.school.findFirst({where: { name: SCHOOL_NAME}});
-if (!school) throw new Error(`School "${SCHOOL_NAME}" no existe (corre seed-core primero).`);
+  const school = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
+  if (!school) throw new Error(`School "${SCHOOL_NAME}" no existe (corre seed-core primero).`);
 
   const program = await prisma.program.findFirst({
     where: { name: PROGRAM_NAME, schoolId: school.id },
