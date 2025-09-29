@@ -66,16 +66,16 @@ const SubjectDetailAdmin: React.FC = () => {
   };
 
   // Obtiene el `idMateria` de la URL.
-  const { idMateria } = useParams<{ idMateria: string }>();
+   const { id, idMateria } = useParams<{ id?: string; idMateria?: string }>();
   // Hook para la navegación programática.
   const navigate = useNavigate();
   // Memoriza el ID para evitar su re-creación.
-  const idMat = useMemo(() => (idMateria ?? "").toString(), [idMateria]);
+  const idMat = useMemo(() => String(idMateria ?? id ?? ""), [idMateria, id]);
 
   // Busca la materia en los datos de prueba y la memoriza.
   const materia = useMemo(
     () => materias.find((m) => String(m.id) === idMat),
-    [idMat],
+    [idMat]
   );
 
   // Filtra los estudiantes inscritos en esta materia y los memoriza.

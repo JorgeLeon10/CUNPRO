@@ -29,9 +29,9 @@ import ProgramsAdmin from "../pages/Admin/Pages/ProgramsAdmin";
 import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
 import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
 import StudentsAdmin from "../pages/Admin/Pages/StudentsAdmin";
-import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
 import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
+import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 
 import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
 import GlobalFlowGuard from "@/router/GlobalFlowGuard";
@@ -113,8 +113,10 @@ export default function AppRouter() {
               </ProtectedRoute>
             }
           />
+
+          {/* Escuelas (ES + EN) */}
           <Route
-            path="/admin/schools"
+            path="/admin/escuela/:idEscuela"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
                 <SchoolsAdmin />
@@ -122,13 +124,33 @@ export default function AppRouter() {
             }
           />
           <Route
-            path="/admin/subjects"
+            path="/admin/schools/:schoolId"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SchoolsAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Programas dentro de una escuela (ES + EN) */}
+          <Route
+            path="/admin/escuela/:idEscuela/programa/:idPrograma"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
                 <SubjectsAdmin />
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/schools/:schoolId/program/:programId"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectsAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Detalle de Materia (ruta canónica + alias en ES) */}
           <Route
             path="/admin/subjects/:id"
             element={
@@ -137,6 +159,24 @@ export default function AppRouter() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/materia/:idMateria"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/materia/:idMateria/resultados"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Estudiantes: lista, búsqueda y detalle (incluye alias singular por compatibilidad) */}
           <Route
             path="/admin/students"
             element={
@@ -161,7 +201,14 @@ export default function AppRouter() {
               </ProtectedRoute>
             }
           />
-
+          <Route
+            path="/admin/student/:id"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <StudentDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
