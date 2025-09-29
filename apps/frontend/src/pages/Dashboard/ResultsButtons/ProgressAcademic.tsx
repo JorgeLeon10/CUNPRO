@@ -1,6 +1,5 @@
 // src/pages/Dashboard/ResultsButtons/ProgressAcademic.tsx
 
-// --- 1. Importaciones de librerías, assets y tipos ---
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import {
   FiMenu,
@@ -23,11 +22,9 @@ import type { Settings } from "react-slick";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import { useNavigate } from "react-router-dom";
 
-// ✅ Importación de los hooks y componentes
 import { useAuth } from "@/context/useAuth";
 import Menu from "../../../components/Ui/Menu";
 
-// Nota: La función fetchAcademicData NO recibe argumentos
 import { fetchAcademicData } from "@/services/ProgressServices";
 import { semesterLabels } from "@/types/progreso";
 import type {
@@ -37,30 +34,33 @@ import type {
   PerformanceData,
 } from "../../../types/progreso";
 
+import { getLastAttemptSummary } from "@/services/attemptsService";
+
 import TrophyImage from "@/assets/images/copaprogresoacademico.svg";
 import CharacterAnimation from "@/assets/Rive/cunjr.riv";
 
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
-// --- 2. Definiciones de Tipos para Props ---
-interface MetricCardProps {
-  icon: ReactNode;
-  title: string;
-  value: string | number;
-  unit?: string;
-}
-interface CoursesTableProps {
-  allCourses: Record<string, Course[]>;
-}
-interface AnnouncementsCarouselProps {
-  items: Announcement[];
-}
-interface PerformanceBarChartProps {
-  courses: Course[];
-}
+// Utils
+const formatDuration = (ms: number) => {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  const mm = Math.floor(sec / 60).toString().padStart(2, "0");
+  const ss = (sec % 60).toString().padStart(2, "0");
+  return `${mm}:${ss}`;
+};
+const formatDate = (iso?: string | null) => {
+  if (!iso) return "—";
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString();
+  } catch {
+    return "—";
+  }
+};
 
-// --- 3. Componentes Reutilizables ---
+
+// Atoms
 const AnimatedNumber = ({ to }: { to: number }) => {
   const count = useMotionValue(0);
   const rounded = useTransform(count, (latest) => Math.round(latest));
@@ -78,9 +78,7 @@ const Card = ({
   className?: string;
   children: ReactNode;
 }) => (
-  <div
-    className={`rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl ${className}`}
-  >
+  <div className={`rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl ${className}`}>
     {children}
   </div>
 );
@@ -99,15 +97,34 @@ const SoftBadge = ({
     slate: "text-slate-300 bg-slate-400/10 border border-slate-300/20",
   };
   return (
-    <span
-      className={`px-2 py-0.5 text-xs font-medium rounded-full ${map[tone]}`}
-    >
+    <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${map[tone]}`}>
       {children}
     </span>
   );
 };
 
-const AnimatedMetricCard = ({ icon, title, value, unit }: MetricCardProps) => {
+const Chip = ({ children }: { children: ReactNode }) => (
+  <span className="px-2 py-1 text-xs rounded-full border border-white/10 bg-white/5 text-slate-200">
+    {children}
+  </span>
+);
+
+// Rachas stepper
+const RachaStepper = ({ completed, total }: { completed: number; total: number }) => {
+  const segs = Array.from({ length: Math.max(1, total) }, (_, i) => i < completed);
+  return (
+    <div className="flex items-center gap-1">
+      {segs.map((on, idx) => (
+        <div key={idx} className={`h-2.5 w-4 rounded-[3px] ${on ? "bg-emerald-400" : "bg-white/10"}`} />
+      ))}
+      <span className="ml-2 text-xs text-slate-300">
+        {completed}/{total}
+      </span>
+    </div>
+  );
+};
+
+const AnimatedMetricCard = ({ icon, title, value, unit }: { icon: ReactNode; title: string; value: string | number; unit?: string }) => {
   const isNumeric = typeof value === "number";
   return (
     <Card className="p-4 flex items-center gap-3 hover:bg-white/10 transition-colors">
@@ -116,11 +133,7 @@ const AnimatedMetricCard = ({ icon, title, value, unit }: MetricCardProps) => {
         <p className="text-[12px] tracking-wide text-white/70">{title}</p>
         <p className="text-xl font-semibold text-white">
           {isNumeric ? <AnimatedNumber to={value as number} /> : value}
-          {unit ? (
-            <span className="ml-1 text-sm text-white/50 font-normal">
-              {unit}
-            </span>
-          ) : null}
+          {unit ? <span className="ml-1 text-sm text-white/50 font-normal">{unit}</span> : null}
         </p>
       </div>
     </Card>
@@ -137,12 +150,8 @@ const RiveCharacterAnimation = () => {
   return <RiveComponent className="w-full h-full" />;
 };
 
-// --- 4. Componentes de Gráficos y Tablas ---
-const RadarPerformanceChart = ({
-  performanceData,
-}: {
-  performanceData: PerformanceData[];
-}) => {
+// Radar
+const RadarPerformanceChart = ({ performanceData }: { performanceData: PerformanceData[] }) => {
   const center = 50;
   const radius = 40;
 
@@ -169,29 +178,19 @@ const RadarPerformanceChart = ({
 
   return (
     <Card className="p-5 h-full">
-      <h3 className="text-sm font-semibold text-white mb-3 text-center tracking-wide">
-        Desempeño por materia
-      </h3>
+      <h3 className="text-sm font-semibold text-white mb-3 text-center tracking-wide">Desempeño por materia</h3>
       <div className="relative w-full h-64">
         <svg viewBox="0 0 100 100" className="w-full h-full">
           {[...Array(4)].map((_, i) => (
             <polygon
               key={i}
-              points={getPolygonPoints(
-                performanceData.length,
-                (radius * (4 - i)) / 4
-              )}
+              points={getPolygonPoints(performanceData.length, (radius * (4 - i)) / 4)}
               fill="none"
               stroke="rgba(255,255,255,0.12)"
               strokeWidth="0.6"
             />
           ))}
-          <polygon
-            points={dataPoints}
-            fill="rgba(34,211,238,0.35)"
-            stroke="rgb(34,211,238)"
-            strokeWidth="1"
-          />
+          <polygon points={dataPoints} fill="rgba(34,211,238,0.35)" stroke="rgb(34,211,238)" strokeWidth="1" />
         </svg>
         {performanceData.map((item, i) => {
           const a = (Math.PI * 2 * i) / performanceData.length - Math.PI / 2;
@@ -202,11 +201,7 @@ const RadarPerformanceChart = ({
             <div
               key={item.label}
               className="absolute text-[10px] font-medium text-slate-200"
-              style={{
-                top: `${y}%`,
-                left: `${x}%`,
-                transform: "translate(-50%, -50%)",
-              }}
+              style={{ top: `${y}%`, left: `${x}%`, transform: "translate(-50%, -50%)" }}
             >
               {item.label}
             </div>
@@ -217,46 +212,7 @@ const RadarPerformanceChart = ({
   );
 };
 
-const PerformanceBarChart = ({ courses }: PerformanceBarChartProps) => {
-  const chartData = useMemo(
-    () =>
-      courses
-        .map((c) => ({ subject: c.name, score: c.averageGrade * 20 }))
-        .sort((a, b) => b.score - a.score),
-    [courses]
-  );
-  return (
-    <Card className="p-6 h-full">
-      <h3 className="text-sm font-semibold text-white mb-5 tracking-wide">
-        Calificaciones por materia
-      </h3>
-      <div className="space-y-4">
-        {chartData.map((it) => (
-          <div key={it.subject}>
-            <div className="flex justify-between items-center mb-1 text-[13px]">
-              <span className="text-slate-200 truncate pr-2" title={it.subject}>
-                {it.subject}
-              </span>
-              <span className="font-semibold text-white">
-                {it.score.toFixed(0)}%
-              </span>
-            </div>
-            <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
-              <motion.div
-                className="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-indigo-500"
-                initial={{ width: 0 }}
-                whileInView={{ width: `${it.score}%` }}
-                viewport={{ once: true, margin: "-10% 0px -10% 0px" }}
-                transition={{ duration: 0.8, ease: "easeOut" }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-};
-
+// Selector y tabla
 const SemesterSelector = ({
   semesters,
   selected,
@@ -277,11 +233,7 @@ const SemesterSelector = ({
           <FiMenu className="text-white/70" />
           <span>{semesterLabels[selected] || `Semestre ${selected}`}</span>
         </div>
-        <FiChevronDown
-          className={`transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
-        />
+        <FiChevronDown className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
       </button>
       <AnimatePresence>
         {isOpen && (
@@ -310,77 +262,75 @@ const SemesterSelector = ({
   );
 };
 
-const ResponsiveCoursesTable = ({ allCourses }: CoursesTableProps) => {
+const ResponsiveCoursesTable = ({ allCourses }: { allCourses: Record<string, Course[]> }) => {
   const [selectedSemester, setSelectedSemester] = useState("3");
   const availableSemesters = Object.keys(allCourses);
   const courses = allCourses[selectedSemester] || [];
-  const statusTone = (s: Course["status"]): "green" | "red" | "yellow" =>
-    s === "Aprobado" ? "green" : s === "En riesgo" ? "red" : "yellow";
-  const barColor = (p: number) =>
-    p < 40 ? "bg-rose-500" : p < 80 ? "bg-amber-400" : "bg-emerald-500";
+
+  const statusTone = (s: Course["status"]): "green" | "red" | "yellow" | "slate" => {
+    if (s === "Completado") return "green";
+    if (s === "En curso") return "yellow";
+    if (s === "Pendiente") return "slate";
+    return "slate";
+  };
+
+  const barColor = (p: number) => (p < 40 ? "bg-rose-500" : p < 80 ? "bg-amber-400" : "bg-emerald-500");
+
   return (
     <Card className="p-5 sm:p-6 h-full">
       <div className="flex items-center justify-between mb-4">
-        <SemesterSelector
-          semesters={availableSemesters}
-          selected={selectedSemester}
-          onSelect={setSelectedSemester}
-        />
+        <SemesterSelector semesters={availableSemesters} selected={selectedSemester} onSelect={setSelectedSemester} />
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left min-w-[680px]">
+        <table className="w-full text-left min-w-[780px]">
           <thead>
             <tr className="border-b border-white/10">
-              <th className="p-3 text-[12px] font-semibold text-slate-300/90">
-                Curso
-              </th>
-              <th className="p-3 text-[12px] font-semibold text-slate-300/90">
-                Progreso
-              </th>
-              <th className="p-3 text-[12px] font-semibold text-slate-300/90">
-                Nota prom.
-              </th>
-              <th className="p-3 text-[12px] font-semibold text-slate-300/90">
-                Estado
-              </th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Curso</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Progreso</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Rachas</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Resultado final</th>
+              <th className="p-3 text-[12px] font-semibold text-slate-300/90">Estado</th>
             </tr>
           </thead>
           <tbody>
             {courses.length > 0 ? (
               courses.map((c) => (
                 <tr
-                  key={c.name}
-                  className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                  key={`${c.subjectId}-${c.name}`}
+                  className="border-b border-white/5 hover:bg-white/5 hover:ring-1 hover:ring-cyan-400/20 transition-all"
                 >
                   <td className="p-3 font-medium text-white">{c.name}</td>
+
                   <td className="p-3">
                     <div className="flex items-center gap-3">
                       <div className="w-28 bg-white/10 rounded-full h-1.5 overflow-hidden">
-                        <div
-                          className={`${barColor(
-                            c.progressValue
-                          )} h-1.5 rounded-full`}
-                          style={{ width: `${c.progressValue}%` }}
-                        />
+                        <div className={`${barColor(c.progressValue)} h-1.5 rounded-full`} style={{ width: `${c.progressValue}%` }} />
                       </div>
-                      <span className="text-xs text-slate-300">
-                        {c.progressValue}%
-                      </span>
+                      <span className="text-xs text-slate-300">{c.progressValue}%</span>
                     </div>
                   </td>
+
                   <td className="p-3 text-slate-200">
-                    {c.averageGrade.toFixed(1)}
+                    <RachaStepper completed={c.rachas.completed} total={c.rachas.total} />
                   </td>
+
+                  {/* Resultado final: solo se mostrará algo cuando la materia esté completada */}
                   <td className="p-3">
-                    <SoftBadge tone={statusTone(c.status)}>
-                      {c.status}
-                    </SoftBadge>
+                    {c.status === "Completado" ? (
+                      <SoftBadge tone="green">Listo</SoftBadge>
+                    ) : (
+                      <span className="text-slate-500">—</span>
+                    )}
+                  </td>
+
+                  <td className="p-3">
+                    <SoftBadge tone={statusTone(c.status)}>{c.status}</SoftBadge>
                   </td>
                 </tr>
               ))
             ) : (
               <tr>
-                <td colSpan={4} className="p-6 text-center text-slate-400">
+                <td colSpan={5} className="p-6 text-center text-slate-400">
                   No hay cursos para mostrar en este semestre.
                 </td>
               </tr>
@@ -392,7 +342,8 @@ const ResponsiveCoursesTable = ({ allCourses }: CoursesTableProps) => {
   );
 };
 
-const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
+// Anuncios
+const AnnouncementsCarousel = ({ items }: { items: Announcement[] }) => {
   const settings: Settings = {
     dots: true,
     infinite: true,
@@ -403,9 +354,7 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
     arrows: false,
     appendDots: (dots) => (
       <div>
-        <ul className="m-0 p-0 absolute bottom-4 w-full flex justify-center">
-          {dots}
-        </ul>
+        <ul className="m-0 p-0 absolute bottom-4 w-full flex justify-center">{dots}</ul>
       </div>
     ),
     customPaging: () => <div className="w-2 h-2 rounded-full bg-white/60" />,
@@ -416,11 +365,7 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
       <Slider {...settings}>
         {items.map((it, idx) => (
           <div key={idx} className="relative h-[240px] md:h-[300px]">
-            <img
-              src={it.url}
-              alt={it.title}
-              className="w-full h-full object-cover"
-            />
+            <img src={it.url} alt={it.title} className="w-full h-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6">
               <h3 className="text-lg font-bold text-white mb-1">{it.title}</h3>
               <p className="text-sm text-slate-200">{it.description}</p>
@@ -432,7 +377,7 @@ const AnnouncementsCarousel = ({ items }: AnnouncementsCarouselProps) => {
   );
 };
 
-// --- 5. Componentes de Estado de UI ---
+// Estados
 const LoadingSpinner = () => (
   <div className="flex flex-col items-center justify-center h-full w-full absolute inset-0">
     <FiLoader className="text-4xl text-cyan-300 animate-spin" />
@@ -446,10 +391,175 @@ const ErrorMessage = ({ message }: { message: string }) => (
   </div>
 );
 
-// --- 6. Componente Principal `ProgressAcademic` ---
+const EmptyState = ({ onStart }: { onStart: () => void }) => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center text-center">
+    <div className="max-w-xl">
+      <img src={TrophyImage} alt="Progreso" className="w-28 h-28 mx-auto mb-4 opacity-90" />
+      <h2 className="text-2xl font-bold mb-2">Aún no hay resultados</h2>
+      <p className="text-white/80">
+        Cuando completes tu primera racha, verás aquí tu progreso y recomendaciones. ¡Empecemos!
+      </p>
+      <button onClick={onStart} className="mt-6 px-6 py-2 rounded-full bg-cyan-500 hover:bg-cyan-600 text-white font-semibold shadow">
+        Ir al Dashboard
+      </button>
+    </div>
+  </div>
+);
+
+// Tarjeta “Última racha” (neutra, sin aciertos ni heatmap)
+const LastAttemptSummaryCard = ({ subjects }: { subjects: { subjectId: number; name: string }[] }) => {
+  const [selected, setSelected] = useState<number | null>(subjects[0]?.subjectId ?? null);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [data, setData] = useState<{
+    attemptId: number;
+    subjectId: number;
+    block: number;
+    total: number;
+    correctCount: number;
+    score: number;
+    timedOut: boolean;
+    startedAt: string;
+    finishedAt: string | null;
+    durationMs: number;
+    perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[];
+  } | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const run = async () => {
+      if (!selected) return;
+      try {
+        setLoading(true);
+        setErr(null);
+        const res = await getLastAttemptSummary(selected);
+        if (!mounted) return;
+        setData(res);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (e: any) {
+        setData(null);
+        setErr(e?.response?.status === 404 ? "Aún no has finalizado una racha en esta materia." : "No se pudo cargar el resumen.");
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    run();
+    return () => {
+      mounted = false;
+    };
+  }, [selected]);
+
+  return (
+    <Card className="p-0 overflow-hidden h-full">
+      <div className="px-6 py-4 bg-gradient-to-r from-cyan-500/10 to-indigo-500/10 border-b border-white/10 flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-white tracking-wide">Actividad reciente</h3>
+
+        {subjects.length > 0 && (
+          <select
+            value={selected ?? ""}
+            onChange={(e) => setSelected(Number(e.target.value))}
+            className="text-sm bg-[#0E1231] border border-white/10 rounded-md px-2 py-1 text-white"
+          >
+            {subjects.map((s) => (
+              <option key={s.subjectId} value={s.subjectId}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="p-6">
+        {loading ? (
+          <div className="flex items-center gap-2 text-slate-300">
+            <FiLoader className="animate-spin" /> Cargando…
+          </div>
+        ) : err ? (
+          <p className="text-slate-300">{err}</p>
+        ) : !data ? (
+          <p className="text-slate-300">Selecciona una materia.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2 mb-5">
+              <Chip>Bloque #{data.block}</Chip>
+              <Chip>ID {data.attemptId}</Chip>
+              {data.timedOut && <Chip>Tiempo agotado</Chip>}
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 mb-2">
+              <Card className="p-4 text-center bg-white/5">
+                <p className="text-xs text-slate-300">Duración</p>
+                <p className="text-2xl font-bold">{formatDuration(data.durationMs)}</p>
+              </Card>
+              <Card className="p-4 text-center bg-white/5">
+                <p className="text-xs text-slate-300">Preguntas vistas</p>
+                <p className="text-2xl font-bold">{data.total}</p>
+              </Card>
+              <Card className="p-4 text-center bg-white/5">
+                <p className="text-xs text-slate-300">Fecha</p>
+                <p className="text-sm font-semibold">{formatDate(data.finishedAt)}</p>
+              </Card>
+            </div>
+
+            <p className="text-[12px] text-slate-400">
+              Este resumen es informativo. Los resultados finales de la materia se mostrarán al completar todas las rachas.
+            </p>
+          </>
+        )}
+      </div>
+    </Card>
+  );
+};
+
+// Header
+const ProgressHeader = ({
+  user,
+  onBack,
+  onOpenMenu,
+}: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  user: any;
+  onBack: () => void;
+  onOpenMenu: () => void;
+}) => (
+  <header className="mb-8">
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-4">
+        <motion.button
+          onClick={onBack}
+          className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+          initial={{ opacity: 0, x: -12 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.35 }}
+        >
+          <FiArrowLeft className="text-lg" />
+          <span className="font-medium">Volver</span>
+        </motion.button>
+
+        <img
+          src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.fullName || "Estudiante")}`}
+          alt="Perfil"
+          className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"
+        />
+
+        <div>
+          <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
+            Hola, <span className="text-white/90">{user?.name || "Estudiante"}</span>
+          </h1>
+          <p className="text-sm text-slate-300/90">{user?.lastName || ""}</p>
+        </div>
+      </div>
+
+      <button className="p-2 rounded-xl hover:bg-white/10 transition-colors" onClick={onOpenMenu}>
+        <FiMenu size={28} />
+      </button>
+    </div>
+  </header>
+);
+
+// Main
 const ProgressAcademic = () => {
   const navigate = useNavigate();
-  // Obtén el usuario del contexto de autenticación
   const { user, isLoading: isAuthLoading } = useAuth();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [data, setData] = useState<AcademicDataResponse | null>(null);
@@ -457,15 +567,11 @@ const ProgressAcademic = () => {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Si los datos de autenticación aún están cargando, no hagas nada
-    if (isAuthLoading) {
-      return;
-    }
+    if (isAuthLoading) return;
 
     const loadData = async () => {
       try {
         setLoading(true);
-        // Llama a fetchAcademicData sin argumentos
         const result = await fetchAcademicData();
         setData(result);
         setError(null);
@@ -476,66 +582,45 @@ const ProgressAcademic = () => {
         setLoading(false);
       }
     };
-    // Asegúrate de que el usuario exista antes de llamar a la API
-    if (user) {
-      loadData();
-    } else {
-      // Si el usuario no tiene datos, también terminamos la carga
-      setLoading(false);
-    }
+
+    if (user) loadData();
+    else setLoading(false);
   }, [user, isAuthLoading]);
 
   const renderContent = () => {
-    // Muestra un mensaje de carga si los datos de autenticación o los datos académicos están cargando
     if (isAuthLoading || loading) return <LoadingSpinner />;
     if (error) return <ErrorMessage message={error} />;
-
-    // Si los datos no están disponibles, regresa un estado vacío
     if (!data) return null;
 
     const { student, coursesBySemester, announcements, performanceData } = data;
+    const semesters = Object.keys(coursesBySemester);
+    const allCourses = semesters.flatMap((k) => coursesBySemester[k] || []);
+    const hasAnyProgress = allCourses.some((c) => (c.progressValue ?? 0) > 0);
+
+    const header = (
+      <ProgressHeader user={user} onBack={() => navigate("/dashboard")} onOpenMenu={() => setIsMenuOpen(true)} />
+    );
+
+    if (!hasAnyProgress) {
+      return (
+        <>
+          {header}
+          <div className="mb-8">
+            <AnnouncementsCarousel items={[]} />
+          </div>
+          <EmptyState onStart={() => navigate("/dashboard")} />
+        </>
+      );
+    }
+
+    const selectableSubjects = allCourses.map((c) => ({
+      subjectId: c.subjectId,
+      name: c.name,
+    }));
+
     return (
       <>
-        <header className="mb-8">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <motion.button
-                onClick={() => navigate("/dashboard")}
-                className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-                initial={{ opacity: 0, x: -12 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.35 }}
-              >
-                <FiArrowLeft className="text-lg" />
-                <span className="font-medium">Volver</span>
-              </motion.button>
-              <img
-                src={`https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(
-                  user?.fullName || "Estudiante"
-                )}`}
-                alt="Perfil"
-                className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white/5 p-1 border border-white/10"
-              />
-              <div>
-                <h1 className="text-xl sm:text-2xl font-semibold leading-tight">
-                  Hola,{" "}
-                  <span className="text-white/90">
-                    {user?.name || "Estudiante"}
-                  </span>
-                </h1>
-                <p className="text-sm text-slate-300/90">
-                  {user?.lastName || ""}
-                </p>
-              </div>
-            </div>
-            <button
-              className="p-2 rounded-xl hover:bg-white/10 transition-colors"
-              onClick={() => setIsMenuOpen(true)}
-            >
-              <FiMenu size={28} />
-            </button>
-          </div>
-        </header>
+        {header}
 
         <div className="mb-8">
           <AnnouncementsCarousel items={announcements} />
@@ -546,18 +631,10 @@ const ProgressAcademic = () => {
             <div className="md:col-span-2 xl:col-span-4 relative overflow-hidden rounded-2xl">
               <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/20 via-indigo-500/10 to-transparent" />
               <div className="relative flex flex-col xl:flex-row items-center gap-6 h-full p-8 bg-white/5 backdrop-blur-xl border border-white/10">
-                <img
-                  src={TrophyImage}
-                  alt="Trofeo de Progreso"
-                  className="w-28 h-28 md:w-32 md:h-32 object-contain"
-                />
+                <img src={TrophyImage} alt="Trofeo de Progreso" className="w-28 h-28 md:w-32 md:h-32 object-contain" />
                 <div className="text-center xl:text-left">
-                  <h2 className="text-2xl font-bold mb-1 tracking-tight">
-                    Tu progreso académico
-                  </h2>
-                  <p className="text-slate-200/85 mb-4">
-                    Resumen actualizado de tu avance.
-                  </p>
+                  <h2 className="text-2xl font-bold mb-1 tracking-tight">Tu progreso académico</h2>
+                  <p className="text-slate-200/85 mb-4">Resumen actualizado de tu avance.</p>
                   <div>
                     <p className="text-slate-300 text-sm">Avance general</p>
                     <p className="text-4xl font-extrabold">
@@ -567,40 +644,32 @@ const ProgressAcademic = () => {
                 </div>
               </div>
             </div>
+
             <div className="hidden xl:flex xl:col-span-2 items-center justify-center min-h-[280px]">
               <Card className="w-full h-full p-0 overflow-hidden">
                 <RiveCharacterAnimation />
               </Card>
             </div>
+
             <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-1 space-y-4">
-                <AnimatedMetricCard
-                  icon={<FiCheckCircle size={18} />}
-                  title="Materias aprobadas"
-                  value={student.approvedSubjects}
-                />
-                <AnimatedMetricCard
-                  icon={<FiBookOpen size={18} />}
-                  title="Créditos cursados"
-                  value={student.credits}
-                />
-                <AnimatedMetricCard
-                  icon={<FiTrendingUp size={18} />}
-                  title="Rendimiento global"
-                  value={student.performance}
-                />
+                <AnimatedMetricCard icon={<FiCheckCircle size={18} />} title="Materias aprobadas" value={student.approvedSubjects} />
+                <AnimatedMetricCard icon={<FiBookOpen size={18} />} title="Créditos cursados" value={student.credits} />
+                <AnimatedMetricCard icon={<FiTrendingUp size={18} />} title="Rendimiento global" value={student.performance} />
               </div>
               <div className="sm:col-span-2">
                 <RadarPerformanceChart performanceData={performanceData} />
               </div>
             </div>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-5 gap-6">
             <div className="md:col-span-3">
               <ResponsiveCoursesTable allCourses={coursesBySemester} />
             </div>
+
             <div className="md:col-span-2">
-              <PerformanceBarChart courses={coursesBySemester["3"] || []} />
+              <LastAttemptSummaryCard subjects={selectableSubjects} />
             </div>
           </div>
         </div>
@@ -611,15 +680,10 @@ const ProgressAcademic = () => {
   return (
     <div
       className="h-screen text-white font-sans relative flex flex-col overflow-x-hidden"
-      style={{
-        background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
-      }}
+      style={{ background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)" }}
     >
       <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
-
-      <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 relative">
-        {renderContent()}
-      </main>
+      <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 relative">{renderContent()}</main>
     </div>
   );
 };

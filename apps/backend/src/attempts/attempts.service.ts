@@ -1,4 +1,3 @@
-// apps/backend/src/attempts/attempts.service.ts
 import {
   Injectable,
   BadRequestException,
@@ -23,6 +22,21 @@ type AttemptStateRes = {
   subjectId: number;
   block: number;
   uiTemplate: 'P1' | 'P2' | 'P3';
+};
+
+/** ⭐️ Resumen de resultados de un intento */
+export type AttemptSummaryRes = {
+  attemptId: number;
+  subjectId: number;
+  block: number;
+  total: number;
+  correctCount: number;
+  score: number; // normalmente = correctCount
+  timedOut: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number; // (finishedAt - startedAt) o suma de timeMs si falta finishedAt
+  perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[];
 };
 
 @Injectable()
@@ -415,6 +429,69 @@ export class AttemptsService {
       block: updated.block,
       uiTemplate: (a.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
     };
+  }
+
+  /** ⭐️ Resumen por id de intento */
+  async getAttemptSummary(userId: number, attemptId: number): Promise<AttemptSummaryRes> {
+    const a = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+    if (!a) throw new NotFoundException('Intento no encontrado.');
+    if (a.userId !== userId) throw new ForbiddenException();
+
+    const items = await this.prisma.attemptItem.findMany({
+      where: { attemptId: a.id },
+      select: { questionId: true, isCorrect: true, timeMs: true },
+      orderBy: { questionId: 'asc' },
+    });
+
+    const correctCount = items.filter((i) => i.isCorrect).length;
+    const startedAtIso = a.startedAt?.toISOString() ?? new Date().toISOString();
+    const finishedAtIso = a.finishedAt ? a.finishedAt.toISOString() : null;
+
+    const durationMs =
+      a.startedAt && a.finishedAt
+        ? Math.max(0, a.finishedAt.getTime() - a.startedAt.getTime())
+        : items.reduce((acc, it) => acc + Math.max(0, it.timeMs ?? 0), 0);
+
+    return {
+      attemptId: a.id,
+      subjectId: a.subjectId,
+      block: a.block,
+      total: a.total ?? items.length,
+      correctCount,
+      score: a.score ?? correctCount,
+      timedOut: a.timedOut ?? false,
+      startedAt: startedAtIso,
+      finishedAt: finishedAtIso,
+      durationMs,
+      perQuestion: items.map((it) => ({
+        questionId: it.questionId,
+        isCorrect: it.isCorrect,
+        timeMs: Math.max(0, it.timeMs ?? 0),
+      })),
+    };
+  }
+
+  /** ⭐️ Último intento finalizado por materia (para “Resultados recientes”) */
+  async getLastAttemptSummary(userId: number, subjectId: number): Promise<AttemptSummaryRes> {
+    const latest = await this.prisma.attempt.findFirst({
+      where: {
+        userId,
+        subjectId,
+        status: { in: ['FINISHED', 'TIMED_OUT'] },
+      },
+      orderBy: [
+        { finishedAt: 'desc' },
+        { startedAt: 'desc' },
+        { id: 'desc' },
+      ],
+    });
+
+    if (!latest) {
+      throw new NotFoundException('Aún no hay intentos finalizados para esta materia.');
+    }
+
+    // Reutiliza el método de resumen por id
+    return this.getAttemptSummary(userId, latest.id);
   }
 
   /** respuesta estándar de inicio */

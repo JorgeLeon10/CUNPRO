@@ -77,10 +77,30 @@ export class AttemptsController {
     return this.attempts.getSubjectProgress(userId, subjectId);
   }
 
-  // ✅ Alias opcional con query param (por si el FE alguna vez llama ?subjectId=)
+  // ✅ Alias opcional con query param (?subjectId=)
   @Get('subject-progress')
   getProgressQuery(@Req() req: any, @Query('subjectId') subjectId: string) {
     const userId = this.getUserId(req);
     return this.attempts.getSubjectProgress(userId, Number(subjectId));
+  }
+
+  // ⭐️ NUEVO: último resultado (última racha terminada) por materia
+  @Get('subject/:subjectId/last')
+  getLastAttemptForSubject(
+    @Req() req: any,
+    @Param('subjectId', ParseIntPipe) subjectId: number,
+  ) {
+    const userId = this.getUserId(req);
+    return this.attempts.getLastAttemptSummary(userId, subjectId);
+  }
+
+  // ⭐️ NUEVO: resumen de un intento por id (útil para pantalla de resultados)
+  @Get(':id/summary')
+  getAttemptSummary(
+    @Req() req: any,
+    @Param('id', ParseIntPipe) attemptId: number,
+  ) {
+    const userId = this.getUserId(req);
+    return this.attempts.getAttemptSummary(userId, attemptId);
   }
 }
