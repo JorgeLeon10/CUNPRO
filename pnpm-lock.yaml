@@ -41,15 +41,6 @@ importers:
     devDependencies:
       '@nestjs/cli':
         specifier: ^11.0.8
-<<<<<<< HEAD
-        version: 11.0.8(@types/node@24.5.2)
-      '@types/bcryptjs':
-        specifier: ^2.4.6
-        version: 2.4.6
-      '@types/node':
-        specifier: ^24.5.2
-        version: 24.5.2
-=======
         version: 11.0.8(@types/node@24.1.0)
       '@types/bcryptjs':
         specifier: ^2.4.6
@@ -57,7 +48,6 @@ importers:
       '@types/csv-parse':
         specifier: ^1.2.5
         version: 1.2.5
->>>>>>> origin/wip/Alejo-Rama-Local
       tsx:
         specifier: ^4.20.5
         version: 4.20.5
@@ -488,13 +478,10 @@ packages:
   '@types/bcryptjs@2.4.6':
     resolution: {integrity: sha512-9xlo6R2qDs5uixm0bcIqCeMCE6HiQsIyel9KQySStiyqNl2tnj2mP3DX1Nf56MD6KMenNNlBBsy3LJ7gUEQPXQ==}
 
-<<<<<<< HEAD
-=======
   '@types/csv-parse@1.2.5':
     resolution: {integrity: sha512-3PoFyWeuFGqale09vFydLQ6IGdvD+mizcXcB8s6ImWv+830IF0HckvewgcGVfGnTFImqvfvhpYZYod2QqGGGdg==}
     deprecated: This is a stub types definition. csv-parse provides its own type definitions, so you do not need this installed.
 
->>>>>>> origin/wip/Alejo-Rama-Local
   '@types/eslint-scope@3.7.7':
     resolution: {integrity: sha512-MzMFlSLBqNF2gcHWO0G1vP/YQyfvrxZ0bF+u7mzUdZ1/xK4A4sru+nraZz5i3iEIk1l1uyicaDVTB4QbbEkAYg==}
 
@@ -510,16 +497,8 @@ packages:
   '@types/jsonwebtoken@9.0.7':
     resolution: {integrity: sha512-ugo316mmTYBl2g81zDFnZ7cfxlut3o+/EQdaP7J8QN2kY6lJ22hmQYCK5EHcJHbrW+dkCGSCPgbG8JtYj6qSrg==}
 
-<<<<<<< HEAD
-  '@types/node@24.5.2':
-    resolution: {integrity: sha512-FYxk1I7wPv3K2XBaoyH2cTnocQEu8AOZ60hPbsyukMPLv5/5qr7V1i8PLHdl6Zf87I+xZXFvPCXYjiTFq+YSDQ==}
-
-  '@types/validator@13.15.3':
-    resolution: {integrity: sha512-7bcUmDyS6PN3EuD9SlGGOxM77F8WLVsrwkxyWxKnxzmXoequ6c7741QBrANq6htVRGOITJ7z72mTP6Z4XyuG+Q==}
-=======
   '@types/node@24.1.0':
     resolution: {integrity: sha512-ut5FthK5moxFKH2T1CUOC6ctR67rQRvvHdFLCD2Ql6KXmMuCrjsSsRI9UsLCm9M18BMwClv4pn327UvB7eeO1w==}
->>>>>>> origin/wip/Alejo-Rama-Local
 
   '@types/validator@13.15.3':
     resolution: {integrity: sha512-7bcUmDyS6PN3EuD9SlGGOxM77F8WLVsrwkxyWxKnxzmXoequ6c7741QBrANq6htVRGOITJ7z72mTP6Z4XyuG+Q==}
@@ -767,12 +746,9 @@ packages:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
     engines: {node: '>= 8'}
 
-<<<<<<< HEAD
-=======
   csv-parse@6.1.0:
     resolution: {integrity: sha512-CEE+jwpgLn+MmtCpVcPtiCZpVtB6Z2OKPTr34pycYYoL7sxdOkXDdQ4lRiw6ioC0q6BLqhc6cKweCVvral8yhw==}
 
->>>>>>> origin/wip/Alejo-Rama-Local
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
     engines: {node: '>=6.0'}
@@ -997,13 +973,8 @@ packages:
   jws@3.2.2:
     resolution: {integrity: sha512-YHlZCB6lMTllWDtSPHz/ZXTsi8S00usEV6v1tjq8tOUZzw7DpSDWVXjXDre6ed1w/pd495ODpHZYSdkRTsa0HA==}
 
-<<<<<<< HEAD
-  libphonenumber-js@1.12.18:
-    resolution: {integrity: sha512-k0pdkX8DXHqVrby7yJ23WBcHMCX1lhwvX/Uazh0vf3wfGQa0qDIyRB2Z2C01JREGGt8Assfwl1yZduq59OjXXQ==}
-=======
   libphonenumber-js@1.12.21:
     resolution: {integrity: sha512-z/o0jBYS3d8js1QBksrHxZUARjmM0S6uvpINkyJ9IcPkXIoUh5l4S3rTbGAlq9ThbCExdSV0wWp8gw7729A/ww==}
->>>>>>> origin/wip/Alejo-Rama-Local
 
   lines-and-columns@1.2.4:
     resolution: {integrity: sha512-7ylylesZQ/PV29jhEDl3Ufjo6ZX7gCqJr5F7PKrqc93v7fzSymt1BpwEU8nAUXs8qzzvqhbjhK5QZg6Mt/HkBg==}
@@ -1381,13 +1352,8 @@ packages:
     resolution: {integrity: sha512-rvKSBiC5zqCCiDZ9kAOszZcDvdAHwwIKJG33Ykj43OKcWsnmcBRL09YTU4nOeHZ8Y2a7l1MgTd08SBe9A8Qj6A==}
     engines: {node: '>=18'}
 
-<<<<<<< HEAD
-  undici-types@7.12.0:
-    resolution: {integrity: sha512-goOacqME2GYyOZZfb5Lgtu+1IDmAlAEu5xnD3+xTzS10hT0vzpf0SPjkXwAw9Jm+4n/mQGDP3LO8CPbYROeBfQ==}
-=======
   undici-types@7.8.0:
     resolution: {integrity: sha512-9UJ2xGDvQ43tYyVMpuHlsgApydB8ZKfVYTsLDhXkFL/6gfkp+U8xTGdh8pMJv1SpZna0zxG1DwsKZsreLbXBxw==}
->>>>>>> origin/wip/Alejo-Rama-Local
 
   universalify@2.0.1:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
@@ -1610,11 +1576,7 @@ snapshots:
   '@esbuild/win32-x64@0.25.10':
     optional: true
 
-<<<<<<< HEAD
-  '@inquirer/checkbox@4.2.0(@types/node@24.5.2)':
-=======
   '@inquirer/checkbox@4.2.0(@types/node@24.1.0)':
->>>>>>> origin/wip/Alejo-Rama-Local
     dependencies:
       '@inquirer/core': 10.1.15(@types/node@24.5.2)
       '@inquirer/figures': 1.0.13
@@ -1781,11 +1743,7 @@ snapshots:
 
   '@lukeed/csprng@1.1.0': {}
 
-<<<<<<< HEAD
-  '@nestjs/cli@11.0.8(@types/node@24.5.2)':
-=======
   '@nestjs/cli@11.0.8(@types/node@24.1.0)':
->>>>>>> origin/wip/Alejo-Rama-Local
     dependencies:
       '@angular-devkit/core': 19.2.15(chokidar@4.0.3)
       '@angular-devkit/schematics': 19.2.15(chokidar@4.0.3)
@@ -1868,13 +1826,10 @@ snapshots:
 
   '@types/bcryptjs@2.4.6': {}
 
-<<<<<<< HEAD
-=======
   '@types/csv-parse@1.2.5':
     dependencies:
       csv-parse: 6.1.0
 
->>>>>>> origin/wip/Alejo-Rama-Local
   '@types/eslint-scope@3.7.7':
     dependencies:
       '@types/eslint': 9.6.1
@@ -1890,13 +1845,10 @@ snapshots:
   '@types/json-schema@7.0.15': {}
 
   '@types/jsonwebtoken@9.0.7':
-<<<<<<< HEAD
-=======
     dependencies:
       '@types/node': 24.1.0
 
   '@types/node@24.1.0':
->>>>>>> origin/wip/Alejo-Rama-Local
     dependencies:
       '@types/node': 24.5.2
 
@@ -2102,11 +2054,7 @@ snapshots:
   class-validator@0.14.2:
     dependencies:
       '@types/validator': 13.15.3
-<<<<<<< HEAD
-      libphonenumber-js: 1.12.18
-=======
       libphonenumber-js: 1.12.21
->>>>>>> origin/wip/Alejo-Rama-Local
       validator: 13.15.15
 
   cli-cursor@3.1.0:
@@ -2162,11 +2110,8 @@ snapshots:
       shebang-command: 2.0.0
       which: 2.0.2
 
-<<<<<<< HEAD
-=======
   csv-parse@6.1.0: {}
 
->>>>>>> origin/wip/Alejo-Rama-Local
   debug@4.4.3:
     dependencies:
       ms: 2.1.3
@@ -2408,11 +2353,7 @@ snapshots:
       jwa: 1.4.2
       safe-buffer: 5.2.1
 
-<<<<<<< HEAD
-  libphonenumber-js@1.12.18: {}
-=======
   libphonenumber-js@1.12.21: {}
->>>>>>> origin/wip/Alejo-Rama-Local
 
   lines-and-columns@1.2.4: {}
 
@@ -2742,11 +2683,7 @@ snapshots:
 
   uint8array-extras@1.5.0: {}
 
-<<<<<<< HEAD
-  undici-types@7.12.0: {}
-=======
   undici-types@7.8.0: {}
->>>>>>> origin/wip/Alejo-Rama-Local
 
   universalify@2.0.1: {}
 

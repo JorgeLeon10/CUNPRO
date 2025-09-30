@@ -25,9 +25,6 @@ enum AttemptStatus {
   TIMED_OUT
 }
 
-/**
- * Plantilla visual por materia
- */
 enum UiTemplate {
   P1
   P2
@@ -38,6 +35,13 @@ enum IntermissionStep {
   RESULTS
   MINIGAME
   FINISHED
+}
+
+// 👇 NUEVO: ciclos de formación
+enum CycleCode {
+  T // Técnico
+  G // Tecnólogo
+  P // Profesional
 }
 
 model Intermission {
@@ -82,7 +86,7 @@ model Program {
   school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
   subjects      Subject[]
   PreRegistered PreRegistered[]
-  users         User[]          @relation("ProgramUsers")   // 👈 relación nombrada
+  User          User[]
 
   @@index([schoolId])
 }
@@ -98,22 +102,29 @@ model Subject {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  /**
-   * Plantilla visual elegida para renderizar sus preguntas
-   */
   uiTemplate UiTemplate @default(P1)
 
-  program   Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
-  modules   Module[]
-  questions Question[]
-  results   Result[]
-  attempts  Attempt[]
-  cycles    SubjectCycle[]
+  program       Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
+  modules       Module[]
+  questions     Question[]
+  results       Result[]
+  attempts      Attempt[]
   intermissions Intermission[]
+  subjectCycles SubjectCycle[]
 
-  @@unique([programId, code], name: "programId_code")
   @@index([programId])
   @@index([programId, semester])
+}
+
+model SubjectCycle {
+  id        Int       @id @default(autoincrement())
+  subjectId Int
+  cycleCode CycleCode
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, cycleCode], name: "subjectId_cycleCode")
+  @@index([subjectId])
 }
 
 model Module {
@@ -142,8 +153,8 @@ model User {
   schoolId  Int?
   programId Int?
 
-  school   School?  @relation(fields: [schoolId], references: [id])
-  program  Program? @relation("ProgramUsers", fields: [programId], references: [id])  // 👈 inversa
+  school  School?  @relation(fields: [schoolId], references: [id])
+  program Program? @relation(fields: [programId], references: [id])
 
   results       Result[]
   attempts      Attempt[]
@@ -178,12 +189,6 @@ model Question {
   type      QuestionType
   block     Int
   options   Json?
-  /**
-   * Respuesta como JSON:
-   * - MULTIPLE_CHOICE: string (p.ej. "B" o texto de la opción)
-   * - INTERACTIVE: string[] (orden correcto)
-   * - CASE_STUDY: string (opción correcta)
-   */
   answer    Json
   subjectId Int
   createdAt DateTime     @default(now())
@@ -191,7 +196,7 @@ model Question {
 
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
-  @@unique([subjectId, block, text]) // para upsert por (materia, racha, enunciado)
+  @@unique([subjectId, block, text])
   @@index([subjectId])
   @@index([subjectId, block])
   @@index([type])
@@ -224,7 +229,6 @@ model Attempt {
   attemptNumber Int           @default(1)
   timedOut      Boolean       @default(false)
 
-  // 👇 NUEVO
   questionOrder Json?
   currentIndex  Int   @default(0)
 
@@ -236,15 +240,6 @@ model Attempt {
   @@unique([userId, subjectId, block])
   @@index([userId])
   @@index([subjectId, block])
-}
-
-model SubjectCycle{
-  id        Int @id @default(autoincrement())
-  cycleCode String
-  subjectId Int
-  subject Subject @relation(fields: [subjectId], references: [id])
-
-  @@unique([subjectId, cycleCode])
 }
 
 model AttemptItem {
