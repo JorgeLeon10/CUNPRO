@@ -1,3 +1,4 @@
+// apps/backend/src/attempts/attempts.service.ts
 import {
   Injectable,
   BadRequestException,
@@ -6,7 +7,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StartAttemptDto } from './dto/start-attempt.dto';
-import { SubmitAttemptDto, AnswerGiven } from './dto/submit-attempt.dto';
 import { AnswerOneDto } from './dto/answer-one.dto';
 
 /** Respuesta mínima del estado de intento (para reanudar y avanzar) */
@@ -110,106 +110,7 @@ export class AttemptsService {
 
     return this.toStartRes(attempt);
   }
-
-  /** envía respuestas de la racha (batch legacy) */
-  async submitAttempt(userId: number, attemptId: number, body: SubmitAttemptDto) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-    });
-    if (!attempt) throw new NotFoundException('Intento no encontrado.');
-    if (attempt.userId !== userId) throw new ForbiddenException();
-    if (attempt.status !== 'IN_PROGRESS') {
-      throw new BadRequestException('Este intento ya fue terminado.');
-    }
-
-    // Traer respuestas correctas
-    const qIds = body.items.map((i) => i.questionId);
-    const questions = await this.prisma.question.findMany({
-      where: { id: { in: qIds } },
-      select: { id: true, answer: true, type: true, options: true },
-    });
-    const byId = new Map(questions.map((q) => [q.id, q]));
-
-    // Calificación
-    const perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[] = [];
-    let correctCount = 0;
-
-    const toStrArr = (v: unknown): string[] => {
-      if (Array.isArray(v)) return v.map(String);
-      if (typeof v === 'string') return [v];
-      return [];
-    };
-    const arraysEqual = (a: string[], b: string[]) =>
-      a.length === b.length && a.every((x, i) => x === b[i]);
-
-    for (const it of body.items) {
-      const q = byId.get(it.questionId);
-      if (!q) continue;
-
-      const correct = toStrArr(q.answer);
-      const given = toStrArr(it.answerGiven as AnswerGiven);
-      const isCorrect =
-        q.type === 'INTERACTIVE' || q.type === 'CASE_STUDY'
-          ? arraysEqual(given, correct)
-          : (given[0] ?? '') === (correct[0] ?? '');
-
-      if (isCorrect) correctCount++;
-      perQuestion.push({
-        questionId: it.questionId,
-        isCorrect,
-        timeMs: Math.max(0, Math.round(it.timeMs)),
-      });
-    }
-
-    // Persistencia
-    const ops: any[] = [];
-
-    // Detalle por pregunta
-    const prismaAny = this.prisma as any;
-    if (prismaAny.attemptItem?.createMany) {
-      ops.push(
-        prismaAny.attemptItem.createMany({
-          data: body.items.map((it) => ({
-            attemptId: attempt.id,
-            questionId: it.questionId,
-            answerGiven: it.answerGiven as unknown as object,
-            isCorrect:
-              perQuestion.find((p) => p.questionId === it.questionId)?.isCorrect ?? false,
-            timeMs: Math.max(0, Math.round(it.timeMs)),
-          })),
-        }),
-      );
-    }
-
-    // Cerrar intento
-    ops.push(
-      this.prisma.attempt.update({
-        where: { id: attempt.id },
-        data: {
-          status: 'FINISHED',
-          score: correctCount,
-          finishedAt: new Date(),
-          timedOut: false,
-        },
-      }),
-    );
-
-    await this.prisma.$transaction(ops);
-
-    const updated = await this.prisma.attempt.findUnique({ where: { id: attempt.id } });
-
-    return {
-      attemptId: updated!.id,
-      status: updated!.status as 'FINISHED',
-      total: updated!.total,
-      correctCount,
-      score: updated!.score,
-      timedOut: updated!.timedOut ?? false,
-      finishedAt: updated!.finishedAt?.toISOString() ?? new Date().toISOString(),
-      perQuestion,
-    };
-  }
-
+  
   /** progreso por materia para el usuario */
   async getSubjectProgress(userId: number, subjectId: number) {
     const blocksRaw = await this.prisma.question.findMany({

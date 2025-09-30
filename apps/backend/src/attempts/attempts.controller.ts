@@ -11,7 +11,6 @@ import {
 } from '@nestjs/common';
 import { AttemptsService } from './attempts.service';
 import { StartAttemptDto } from './dto/start-attempt.dto';
-import { SubmitAttemptDto } from './dto/submit-attempt.dto';
 import { AnswerOneDto } from './dto/answer-one.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
@@ -36,17 +35,6 @@ export class AttemptsController {
       subjectId: Number(dto.subjectId),
       block: Number(dto.block),
     });
-  }
-
-  // Batch (legacy) para la racha completa
-  @Post(':id/submit')
-  submit(
-    @Req() req: any,
-    @Param('id', ParseIntPipe) attemptId: number,
-    @Body() body: SubmitAttemptDto,
-  ) {
-    const userId = this.getUserId(req);
-    return this.attempts.submitAttempt(userId, attemptId, body);
   }
 
   // Estado actual (reanudación)
