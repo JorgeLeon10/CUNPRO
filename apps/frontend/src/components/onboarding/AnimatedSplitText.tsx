@@ -4,12 +4,16 @@ interface AnimatedSplitTextProps {
   text: string;
   className?: string;
   as?: React.ElementType;// h1, h2, p, etc.
+  letterDelay?: number;   // ⏳ cuánto tarda entre letras
+  duration?: number; 
 }
 
 const AnimatedSplitText: React.FC<AnimatedSplitTextProps> = ({
   text,
   className = "",
   as: Tag = "h2",
+  letterDelay = 0.05,   // valor por defecto
+  duration = 0.4,
 }) => {
   const letters = Array.from(text);
 
@@ -25,8 +29,8 @@ const AnimatedSplitText: React.FC<AnimatedSplitTextProps> = ({
             type: "spring",
             stiffness: 500,
             damping: 20,   
-            duration: 0.4,
-            delay: i * 0.05,
+            duration: duration,        // 👈 duración controlable
+            delay: i * letterDelay,    // 👈 retraso controlable
             ease: "easeOut",
           }}
           viewport={{ once: false, amount: 0.6 }}

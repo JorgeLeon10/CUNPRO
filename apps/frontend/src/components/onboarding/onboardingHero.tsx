@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import logoGlow from "@/assets/onboarding/LogoCun.webp";      // fondo (líneas/logo)
-import Kun from "@/assets/onboarding/Kun.svg"; // personaje clippeado
+import Kun from "@/assets/onboarding/Kun2.svg"; // personaje clippeado
 
 const OnboardingHero = () => {
   return (
