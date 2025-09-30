@@ -101,11 +101,20 @@ const Interactiva: React.FC<InteractivaProps> = ({
 
   return (
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
+      {/* Encabezado */}
       <div className="w-full text-center mb-6">
         <h1 className="text-2xl md:text-3xl font-bold leading-tight">{enunciado}</h1>
+
         {contexto && (
           <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
             {contexto}
+          </p>
+        )}
+
+        {/* 👉 Pregunta movida aquí, justo debajo del contexto */}
+        {pregunta && (
+          <p className="text-base md:text-lg font-semibold text-white mt-3 leading-snug">
+            {pregunta}
           </p>
         )}
 
@@ -169,10 +178,10 @@ const Interactiva: React.FC<InteractivaProps> = ({
             })}
           </div>
 
-          {/* Pool de opciones */}
+          {/* Pool de opciones (solo instrucción genérica ahora) */}
           <div className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
             <p className="text-center text-white/80 mb-4 font-semibold">
-              {pregunta || "Arrastra los conceptos a la secuencia"}
+              Arrastra los conceptos a la secuencia
             </p>
             <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
               {items

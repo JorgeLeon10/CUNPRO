@@ -30,8 +30,11 @@ export type PreguntaConfig =
       enunciado: string;
       contexto?: string;
 
+      // ⬇️ NUEVO: instrucción visible debajo del enunciado (para tus plantillas)
+      pregunta?: string;
+
       // Variantes con items (ORDERING / ELIMINATION)
-      items?: ItemConIcono[];             // si tu UI lo usa
+      items?: ItemConIcono[];               // si tu UI lo usa
       opciones?: ItemConIcono[] | string[]; // la UI actual lee desde 'opciones'
 
       // Variante FILL_IN_BLANKS

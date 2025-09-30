@@ -187,12 +187,25 @@ const mcq = (text: string, block: number, opts: MCQSeed): QuestionSeedData => {
 type InteractiveItemSeed = { id: string; label: string; icon: string };
 
 const interactiveOrdering = (
-  text: string, block: number, items: InteractiveItemSeed[], instruction = "Ordena los elementos", ans?: string[]
+  text: string,
+  block: number,
+  items: InteractiveItemSeed[],
+  instruction = "Ordena los elementos",
+  ans?: string[],
+  questionText = ""         // ⬅️ NUEVO
 ): QuestionSeedData => ({
-  text, type: QuestionType.INTERACTIVE, block,
-  options: { variant: "ORDERING", instruction, items } as Prisma.InputJsonValue,
+  text,
+  type: QuestionType.INTERACTIVE,
+  block,
+  options: {
+    variant: "ORDERING",
+    instruction,
+    question: questionText, // ⬅️ NUEVO
+    items,
+  } as Prisma.InputJsonValue,
   answer: (ans && ans.length ? ans : items.map((i) => i.id)) as Prisma.InputJsonValue,
 });
+
 
 /* ---------- INTERACTIVE: ELIMINATION ---------- */
 const interactiveElimination = (
@@ -200,7 +213,8 @@ const interactiveElimination = (
   block: number,
   items: InteractiveItemSeed[],
   correctId: string,
-  instruction = "Elimina todas las opciones incorrectas y deja la correcta"
+  instruction = "Elimina todas las opciones incorrectas y deja la correcta",
+  questionText = ""         // ⬅️ NUEVO
 ): QuestionSeedData => ({
   text,
   type: QuestionType.INTERACTIVE,
@@ -208,6 +222,7 @@ const interactiveElimination = (
   options: {
     variant: "ELIMINATION",
     instruction,
+    question: questionText, // ⬅️ NUEVO
     items,
   } as Prisma.InputJsonValue,
   answer: correctId as Prisma.InputJsonValue,
@@ -221,7 +236,8 @@ const interactiveFillBlanks = (
   block: number,
   textWithBlanks: string, // usa __BLANK__ para los huecos
   choices: FillChoice[],
-  answerIds: string[]
+  answerIds: string[],
+  questionText = ""         // ⬅️ NUEVO
 ): QuestionSeedData => ({
   text,
   type: QuestionType.INTERACTIVE,
@@ -229,6 +245,7 @@ const interactiveFillBlanks = (
   options: {
     variant: "FILL_IN_BLANKS",
     text: textWithBlanks,
+    question: questionText, // ⬅️ NUEVO
     choices,
   } as Prisma.InputJsonValue,
   answer: answerIds as Prisma.InputJsonValue,
@@ -289,7 +306,7 @@ for (const [subject, list] of Object.entries(bySubject)) {
 
       const itemsTs = items.map(it => `{ id: "${esc(it.id)}", label: "${esc(it.label)}", icon: "${it.icon}" }`).join(", ");
       const instr = context || "Ordena los elementos";
-      body += `    interactiveOrdering(\`${text}\`, ${block}, [ ${itemsTs} ], \`${esc(instr)}\`, [${(ans ?? []).map(a => `"${esc(a)}"`).join(",")}]),\n`;
+      body += `    interactiveOrdering(\`${text}\`, ${block}, [ ${itemsTs} ], \`${esc(instr)}\`, [${(ans ?? []).map(a => `"${esc(a)}"`).join(",")}], \`${question}\`),\n`;
 
     } else if (["ELIMINATION", "INTERACTIVE_ELIMINATION"].includes(typeRaw)) {
       const { items } = parseItems(choicesCell);
@@ -297,7 +314,7 @@ for (const [subject, list] of Object.entries(bySubject)) {
       let correctId = parseSingleId(answerCell) ?? (items[0]?.id ?? "");
       if (!items.find(i => i.id === correctId)) correctId = items[0]?.id ?? "";
       const instr = context || "Elimina todas las opciones incorrectas y deja la correcta";
-      body += `    interactiveElimination(\`${text}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instr)}\`),\n`;
+      body += `    interactiveElimination(\`${text}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instr)}\`, \`${question}\`),\n`;
 
     } else if (["FILL_IN_BLANKS", "FILLINBLANKS", "FILL", "FILL_BLANKS"].includes(typeRaw)) {
       const { choices } = parseFillChoices(choicesCell);
@@ -325,7 +342,7 @@ for (const [subject, list] of Object.entries(bySubject)) {
         }
       }
 
-      body += `    interactiveFillBlanks(\`${text}\`, ${block}, \`${esc(blanks)}\`, [ ${choiceTs} ], [${answerIds.map(a => `"${esc(a)}"`).join(",")}]),\n`;
+      body += `    interactiveFillBlanks(\`${text}\`, ${block}, \`${esc(blanks)}\`, [ ${choiceTs} ], [${answerIds.map(a => `"${esc(a)}"`).join(",")}], \`${question}\`),\n`;
 
     } else {
       const chTs = splitChoices(choicesCell).map(c => `\`${esc(fixMoji(c))}\``).join(", ");
