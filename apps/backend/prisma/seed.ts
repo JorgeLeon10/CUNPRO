@@ -10,8 +10,8 @@ const prisma = new PrismaClient();
 
  export async function main() {
   console.log("🌱 Iniciando seed...");
-
-
+  
+  
   // corre el core (escuela, programa, materias, preregistered)
   await seedCore(prisma);
   await seedQuestions(prisma);

@@ -186,7 +186,7 @@ model PreRegistered {
 
 model Question {
   id        Int          @id @default(autoincrement())
-  text      String
+  text      String?
   type      QuestionType
   block     Int
   options   Json?
