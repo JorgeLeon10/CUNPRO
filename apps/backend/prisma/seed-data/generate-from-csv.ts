@@ -266,7 +266,7 @@ export const questionsBySubjectCode: Record<string, QuestionSeedData[]> = {
 
 /* ---------- Construir por materia ---------- */
 for (const [subject, list] of Object.entries(bySubject)) {
-  body += `  ${subject}: [\n`;
+  body += `  "${subject}": [\n`;
 
   for (const r of list) {
     const typeRaw = val(getField(r, "type", "Type")).toUpperCase();

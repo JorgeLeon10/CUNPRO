@@ -112,7 +112,7 @@ const caseStudy = (text: string, block: number, opts: CaseStudySeed): QuestionSe
 });
 
 export const questionsBySubjectCode: Record<string, QuestionSeedData[]> = {
-  AED04: [
+  "AED04-1": [
     interactiveOrdering(`El Circuito Económico`, 1, [ { id: "prod", label: "Producción", icon: "FaBolt" }, { id: "dist", label: "Distribución", icon: "FaBolt" }, { id: "cons", label: "Consumo", icon: "FaBolt" } ], `Ordena los componentes del circuito económico.`, ["prod","dist","cons"], `¿Cuáles son los componentes del Marketing Mix tradicional?`),
     mcq(`Marketing Mix (4 P's)`, 1, { question: `¿Cuáles son los componentes del Marketing Mix tradicional?`, context: `Herramientas tácticas para alcanzar al mercado meta.`, a: `Producto, Precio, Plaza, Promoción`, b: `Público, Pauta, Plan, Proceso`, c: `Personas, Planeta, Producción, Precio`, d: `Prioridad, Planificación, Presupuesto, Plaza`, correct: `Producto, Precio, Plaza, Promoción` }),
     caseStudy(`Diferenciación de Producto`, 1, {
@@ -312,7 +312,7 @@ export const questionsBySubjectCode: Record<string, QuestionSeedData[]> = {
         answer: `Co-branding`
       }),
   ],
-  AED01: [
+  "AED01": [
     interactiveElimination(`Proceso de Toma de Decisiones`, 1, [ { id: "rec", label: "Reconocimiento del problema", icon: "FaBolt" }, { id: "gen", label: "Generación de alternativas", icon: "FaBolt" }, { id: "eva", label: "Evaluación", icon: "FaBolt" }, { id: "sel", label: "Selección", icon: "FaBolt" } ], "rec", `Elimina todas las opciones incorrectas y deja la correcta.`, `¿Cuál es la primera etapa?`),
     mcq(`Administración Estratégica`, 1, { question: `¿Qué herramienta se utiliza principalmente para analizar el entorno interno y externo de la organización?`, context: `Herramientas de planeación.`, a: `Benchmarking`, b: `FODA`, c: `Balanced Scorecard`, d: `Kaizen`, correct: `FODA` }),
     caseStudy(`Planeación Estratégica`, 1, {
@@ -380,7 +380,7 @@ export const questionsBySubjectCode: Record<string, QuestionSeedData[]> = {
         answer: `Gestión del cambio`
       }),
   ],
-  AED02: [
+  "AED02": [
     interactiveFillBlanks(`Estados Financieros Básicos`, 1, `"El ___BLANK___ muestra los ingresos y gastos el ___BLANK___ presenta activos, pasivos"`, [ { id: "er", label: "Estado de Resultados" }, { id: "bg", label: "Balance General" }, { id: "fe", label: "Flujo de Efectivo" }, { id: "cc", label: "Costos de Conversión" } ], ["er","bg"], `"El __BLANK__ muestra los ingresos y gastos el __BLANK__ presenta activos, pasivos"`),
     mcq(`Escuelas de la Administración`, 1, { question: `¿Qué enfoque de la administración se centra en la motivación y las relaciones humanas dentro de la empresa?`, context: `Herramientas de teoría administrativa.`, a: `Escuela Clásica`, b: `Escuela de Relaciones Humanas`, c: `Escuela Cuantitativa`, d: `Escuela Sistémica`, correct: `Escuela de Relaciones Humanas` }),
     caseStudy(`Cultura Organizacional`, 1, {

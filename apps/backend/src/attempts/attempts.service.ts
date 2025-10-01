@@ -8,6 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { StartAttemptDto } from './dto/start-attempt.dto';
 import { AnswerOneDto } from './dto/answer-one.dto';
+import { QuestionType } from '@prisma/client';
 
 /** Respuesta mínima del estado de intento (para reanudar y avanzar) */
 type AttemptStateRes = {
@@ -84,11 +85,11 @@ export class AttemptsService {
       return this.toStartRes(existing);
     }
 
-    // Conteo real de preguntas (ya no exigimos 6 exactas)
+    // Conteo real de preguntas
     const qCount = await this.prisma.question.count({ where: { subjectId, block } });
     if (qCount === 0) throw new NotFoundException('No hay preguntas para este bloque.');
 
-    // Orden determinístico (cámbialo a random si quieres)
+    // Orden determinístico (puedes randomizar si quieres)
     const qIds = await this.prisma.question.findMany({
       where: { subjectId, block },
       select: { id: true },
@@ -155,7 +156,6 @@ export class AttemptsService {
     if (!a) throw new NotFoundException('Intento no encontrado.');
     if (a.userId !== userId) throw new ForbiddenException();
 
-    // Backfill del orden si hiciera falta
     let order = (a.questionOrder as number[]) ?? [];
     if (!Array.isArray(order) || order.length === 0) {
       const qIds = await this.prisma.question.findMany({
@@ -216,7 +216,6 @@ export class AttemptsService {
       throw new BadRequestException('Este intento ya no está en progreso.');
     }
 
-    // Orden/índice y BACKFILL si hace falta
     let order = (a.questionOrder as number[]) ?? [];
     let idx = a.currentIndex ?? 0;
 
@@ -243,29 +242,31 @@ export class AttemptsService {
       throw new BadRequestException('La pregunta no corresponde al paso actual.');
     }
 
-    // Traer pregunta y evaluar
     const q = await this.prisma.question.findUnique({
       where: { id: expectedId },
       select: { id: true, type: true, answer: true },
     });
     if (!q) throw new NotFoundException('Pregunta no encontrada.');
+    
+    const type = q.type as QuestionType;
 
     const toStrArr = (v: unknown): string[] => {
+      if (!v) return [];
       if (Array.isArray(v)) return v.map(String);
       if (typeof v === 'string') return [v];
+      if (typeof v === 'number' || typeof v === 'boolean') return [String(v)];
       return [];
     };
     const arraysEqual = (a1: string[], a2: string[]) =>
       a1.length === a2.length && a1.every((x, i) => x === a2[i]);
 
-    const correct = toStrArr(q.answer);
+    const correct = toStrArr(q.answer as any);
     const given = toStrArr(dto.answerGiven);
     const isCorrect =
-      q.type === 'INTERACTIVE' || q.type === 'CASE_STUDY'
+      type === 'INTERACTIVE' || type === 'CASE_STUDY'
         ? arraysEqual(given, correct)
         : (given[0] ?? '') === (correct[0] ?? '');
 
-    // Guardar AttemptItem
     await this.prisma.attemptItem.create({
       data: {
         attemptId: a.id,
@@ -278,7 +279,6 @@ export class AttemptsService {
 
     const nextIndex = idx + 1;
 
-    // ¿terminó?
     if (nextIndex >= a.total) {
       const correctCount = await this.prisma.attemptItem.count({
         where: { attemptId: a.id, isCorrect: true },
@@ -307,7 +307,6 @@ export class AttemptsService {
       };
     }
 
-    // Avanza y devuelve la siguiente
     const updated = await this.prisma.attempt.update({
       where: { id: a.id },
       data: { currentIndex: nextIndex },
