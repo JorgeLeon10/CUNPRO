@@ -1,4 +1,4 @@
-// apps/frontend/src/components/Ui/Menu.tsx
+// src/components/Ui/Menu.tsx
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
@@ -9,6 +9,7 @@ import { RiFlashlightLine } from "react-icons/ri";
 import { MdOutlineAnalytics } from "react-icons/md";
 import { BiMessageRoundedDetail } from "react-icons/bi";
 import SettingsModal from "./SettingsModal";
+import UserProfileModal from "./UserProfileModal";
 
 type MenuProps = {
   isMenuOpen: boolean;
@@ -16,12 +17,9 @@ type MenuProps = {
 };
 
 const getInitials = (n?: string | null, l?: string | null) => {
-  const nameInitial = (n ?? "").trim().charAt(0);
-  const lastNameInitial = (l ?? "").trim().charAt(0);
-  if (nameInitial && lastNameInitial) {
-    return `${nameInitial}${lastNameInitial}`.toUpperCase();
-  }
-  return nameInitial.toUpperCase() || "A";
+  const a = (n ?? "").trim().charAt(0);
+  const b = (l ?? "").trim().charAt(0);
+  return (a && b ? `${a}${b}` : a || "A").toUpperCase();
 };
 
 const listItemVariants = {
@@ -32,47 +30,40 @@ const listItemVariants = {
 const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
   const { user, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false); // Estado modal
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   if (isLoading || !user) return null;
 
   const initials = getInitials(user?.name, user?.lastName);
 
-  const goToRoute = (path: string) => {
+  const goTo = (path: string) => {
     navigate(path);
     setIsMenuOpen(false);
   };
 
   const handleLogout = () => {
-    console.log("Cerrando sesión...");
+    console.log("Cerrando sesión…");
     setIsMenuOpen(false);
   };
 
   return (
     <>
-      {/* Sidebar visible solo si isMenuOpen está true */}
       {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex">
+        <div className="fixed inset-0 z-[70] flex">
           {/* Panel lateral */}
           <motion.div
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
             transition={{ duration: 0.3, type: "tween" }}
-            style={{
-              background:
-                "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
-            }}
+            style={{ background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)" }}
             className="w-80 h-full text-white p-6 flex flex-col justify-between rounded-r-2xl shadow-lg border-r border-slate-700/50"
           >
             <div>
               {/* Header */}
               <div className="flex justify-between items-center mb-10">
-                <img
-                  src={Logo}
-                  alt="Logo"
-                  className="w-28 h-auto object-contain"
-                />
+                <img src={Logo} alt="Logo" className="w-28 h-auto object-contain" />
                 <motion.button
                   onClick={() => setIsMenuOpen(false)}
                   className="p-2 rounded-full hover:bg-white/10 transition-all"
@@ -85,10 +76,14 @@ const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
 
               {/* Links */}
               <ul className="space-y-2">
+                {/* Perfil → abre modal */}
                 <motion.li
                   variants={listItemVariants}
                   whileHover="hover"
-                  onClick={() => goToRoute("/dashboard/perfil")}
+                  onClick={() => {
+                    setIsProfileOpen(true);
+                    setIsMenuOpen(false); // cerramos el menú y el modal vive en portal
+                  }}
                   className="flex items-center gap-4 text-base font-medium p-3 rounded-lg hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <FiUser size={20} className="text-gray-400" />
@@ -98,7 +93,7 @@ const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 <motion.li
                   variants={listItemVariants}
                   whileHover="hover"
-                  onClick={() => goToRoute("/dashboard/ProgressAcademic")}
+                  onClick={() => goTo("/dashboard/ProgressAcademic")}
                   className="flex items-center gap-4 text-base font-medium p-3 rounded-lg hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <RiFlashlightLine size={20} className="text-gray-400" />
@@ -108,7 +103,7 @@ const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 <motion.li
                   variants={listItemVariants}
                   whileHover="hover"
-                  onClick={() => goToRoute("/dashboard/ResultadosHomologacion")}
+                  onClick={() => goTo("/dashboard/ResultadosHomologacion")}
                   className="flex items-center gap-4 text-base font-medium p-3 rounded-lg hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <MdOutlineAnalytics size={20} className="text-gray-400" />
@@ -118,20 +113,20 @@ const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                 <motion.li
                   variants={listItemVariants}
                   whileHover="hover"
-                  onClick={() => goToRoute("/dashboard/mensajes")}
+                  onClick={() => goTo("/dashboard/mensajes")}
                   className="flex items-center gap-4 text-base font-medium p-3 rounded-lg hover:bg-white/10 cursor-pointer transition-colors"
                 >
                   <BiMessageRoundedDetail size={20} className="text-gray-400" />
                   Centro de mensajes
                 </motion.li>
 
-                {/* Configuración abre modal */}
+                {/* Configuración → modal */}
                 <motion.li
                   variants={listItemVariants}
                   whileHover="hover"
                   onClick={() => {
-                    setIsSettingsOpen(true); // Abre modal
-                    setIsMenuOpen(false); // Cierra menú, pero modal sigue activo
+                    setIsSettingsOpen(true);
+                    setIsMenuOpen(false);
                   }}
                   className="flex items-center gap-4 text-base font-medium p-3 rounded-lg hover:bg-white/10 cursor-pointer transition-colors"
                 >
@@ -158,28 +153,21 @@ const Menu: React.FC<MenuProps> = ({ isMenuOpen, setIsMenuOpen }) => {
                   {initials}
                 </div>
                 <div className="flex flex-col">
-                  <p className="text-sm font-semibold">
-                    {user?.fullName || "Estudiante"}
-                  </p>
+                  <p className="text-sm font-semibold">{user?.fullName || "Estudiante"}</p>
                   <p className="text-xs text-gray-400">Estudiante CUN</p>
                 </div>
               </div>
             </div>
           </motion.div>
 
-          {/* Overlay (cierra al click) */}
-          <div
-            className="flex-1 bg-black/70 backdrop-blur-sm"
-            onClick={() => setIsMenuOpen(false)}
-          />
+          {/* Overlay (cierra menú) */}
+          <div className="flex-1 bg-black/70 backdrop-blur-sm" onClick={() => setIsMenuOpen(false)} />
         </div>
       )}
 
-      {/* Modal de configuración (independiente del menú) */}
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-      />
+      {/* Modales (se renderizan SIEMPRE; UserProfile usa portal) */}
+      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <UserProfileModal isOpen={isProfileOpen} onClose={() => setIsProfileOpen(false)} />
     </>
   );
 };

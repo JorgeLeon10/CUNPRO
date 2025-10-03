@@ -40,6 +40,7 @@ import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTi
 import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
 import RachaFinal from "@/pages/Dashboard/Materias/Rachas/Rachafinal";
 
+
 export default function AppRouter() {
   return (
     <BrowserRouter>
@@ -91,6 +92,7 @@ export default function AppRouter() {
               <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
               <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
               <Route path="/dashboard/ResultadosHomologacion" element={<ResultadosHomologacion />} />
+
               <Route path="/exam/:attemptId" element={<ExamRunner />} />
               <Route
                 path="/intermission/:subjectId"
@@ -100,6 +102,7 @@ export default function AppRouter() {
                   </RestTimerProvider>
                 }
               />
+
               <Route path="/rachafinal/:subjectId" element={<RachaFinal />} />
             </Route>
           </Route>
