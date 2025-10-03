@@ -1,9 +1,7 @@
-// src/router/AppRouter.tsx
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import GlobalAudioBar from "../pages/audio/GlobalAudioBar";
-import { ProtectedRoute } from "./ProtectedRoute";
+import ProtectedRoute from "./ProtectedRoute";
 import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
-import ExamGlobalGuard from "./ExamGlobalGuard";
 
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
@@ -27,18 +25,20 @@ import CentroMensajes from "../pages/Dashboard/ResultsButtons/CentroMensajes";
 import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
 import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
-import DashboardAdmin from "../pages/Admin/Pages/ProgramsAdmin";
+import ProgramsAdmin from "../pages/Admin/Pages/ProgramsAdmin";
 import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
 import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
 import StudentsAdmin from "../pages/Admin/Pages/StudentsAdmin";
-import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
 import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
+import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 
 import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
 import GlobalFlowGuard from "@/router/GlobalFlowGuard";
+import ExamGlobalGuard from "@/router/ExamGlobalGuard";
 import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
 import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
+import RachaFinal from "@/pages/Dashboard/Materias/Rachas/Rachafinal";
 
 export default function AppRouter() {
   return (
@@ -46,119 +46,77 @@ export default function AppRouter() {
       <ExitGuardProvider>
         <GlobalAudioBar />
 
-        {/* ⚠️ Primero el guard de intermission */}
-        <GlobalFlowGuard />
-        {/* Luego el guard de examen */}
-        <ExamGlobalGuard />
-
         <Routes>
-          {/* PÚBLICAS */}
-          <Route path="/" element={<Login />} />
+          {/* ===== Públicas ===== */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/welcome" element={<Welcome />} />
-          <Route path="/homologacion" element={<Homologacion />} />
 
-          {/* TUTORIAL */}
-          <Route path="/saludo" element={<Saludo />} />
-          <Route path="/tutorial" element={<TutorialIntro />} />
-          <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
-          <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
-          <Route path="/tutorialpreg4" element={<Tutorialpreg4 />} />
-          <Route path="/tutorialpreg5" element={<Tutorialpreg5 />} />
-          <Route path="/tutorialpreg6" element={<Tutorialpreg6 />} />
-          <Route path="/perfilusuario" element={<PerfilUsuario />} />
-
+          {/* Register: SOLO student autenticado */}
           <Route
-            path="/intermission/:subjectId"
+            path="/register"
             element={
               <ProtectedRoute roles={["STUDENT"]}>
-                <RestTimerProvider /* si tu provider requiere props, ver nota abajo */
-                >
-                  <RachaIntermediaPage />
-                </RestTimerProvider>
+                <Register />
               </ProtectedRoute>
             }
           />
 
-          {/* ESTUDIANTE */}
+          {/* ===== Universo ESTUDIANTE: Guard central de flujo ===== */}
           <Route
-            path="/dashboard"
             element={
               <ProtectedRoute roles={["STUDENT"]}>
-                <Dashboard />
+                <GlobalFlowGuard />
               </ProtectedRoute>
             }
-          />
-          <Route
-            path="/dashboard/semestre/:id"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <DashboardSemestre />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/materia/:idMateria"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <MateriaView />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/materia/:idMateria"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <MateriaView />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/mensajes"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <CentroMensajes />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/ProgressAcademic"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <ProgressAcademic />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/dashboard/ResultadosHomologacion"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <ResultadosHomologacion />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/exam/:attemptId"
-            element={
-              <ProtectedRoute roles={["STUDENT"]}>
-                <ExamRunner />
-              </ProtectedRoute>
-            }
-          />
+          >
+            {/* Onboarding */}
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/welcome" element={<Welcome />} />
+            <Route path="/homologacion" element={<Homologacion />} />
+            <Route path="/saludo" element={<Saludo />} />
+            <Route path="/tutorial" element={<TutorialIntro />} />
+            <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
+            <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />
+            <Route path="/tutorialpreg4" element={<Tutorialpreg4 />} />
+            <Route path="/tutorialpreg5" element={<Tutorialpreg5 />} />
+            <Route path="/tutorialpreg6" element={<Tutorialpreg6 />} />
+            <Route path="/perfilusuario" element={<PerfilUsuario />} />
 
-          {/* ADMIN */}
+            {/* App estudiante + guard de examen */}
+            <Route element={<ExamGlobalGuard />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard/semestre/:id" element={<DashboardSemestre />} />
+              <Route path="/materia/:idMateria" element={<MateriaView />} />
+              <Route path="/dashboard/materia/:idMateria" element={<MateriaView />} />
+              <Route path="/dashboard/mensajes" element={<CentroMensajes />} />
+              <Route path="/dashboard/ProgressAcademic" element={<ProgressAcademic />} />
+              <Route path="/dashboard/ResultadosHomologacion" element={<ResultadosHomologacion />} />
+              <Route path="/exam/:attemptId" element={<ExamRunner />} />
+              <Route
+                path="/intermission/:subjectId"
+                element={
+                  <RestTimerProvider>
+                    <RachaIntermediaPage />
+                  </RestTimerProvider>
+                }
+              />
+              <Route path="/rachafinal/:subjectId" element={<RachaFinal />} />
+            </Route>
+          </Route>
+
+          {/* ===== ADMIN ===== */}
           <Route
             path="/admin/dashboard"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <DashboardAdmin />
+                <ProgramsAdmin />
               </ProtectedRoute>
             }
           />
+
+          {/* Escuelas (ES + EN) */}
           <Route
-            path="/admin/schools"
+            path="/admin/escuela/:idEscuela"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
                 <SchoolsAdmin />
@@ -166,13 +124,33 @@ export default function AppRouter() {
             }
           />
           <Route
-            path="/admin/subjects"
+            path="/admin/schools/:schoolId"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SchoolsAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Programas dentro de una escuela (ES + EN) */}
+          <Route
+            path="/admin/escuela/:idEscuela/programa/:idPrograma"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
                 <SubjectsAdmin />
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/schools/:schoolId/program/:programId"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectsAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Detalle de Materia (ruta canónica + alias en ES) */}
           <Route
             path="/admin/subjects/:id"
             element={
@@ -181,6 +159,24 @@ export default function AppRouter() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/materia/:idMateria"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/materia/:idMateria/resultados"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <SubjectDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Estudiantes: lista, búsqueda y detalle (incluye alias singular por compatibilidad) */}
           <Route
             path="/admin/students"
             element={
@@ -205,6 +201,16 @@ export default function AppRouter() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/student/:id"
+            element={
+              <ProtectedRoute roles={["ADMIN"]}>
+                <StudentDetailAdmin />
+              </ProtectedRoute>
+            }
+          />
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </ExitGuardProvider>
     </BrowserRouter>

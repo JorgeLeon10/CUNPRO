@@ -1,3 +1,4 @@
+// src/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage.tsx
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import RachaIntermedia from "../Rachas/Rachaintermedia";
@@ -49,70 +50,79 @@ export default function RachaIntermediaPage() {
 
   const [blockFrom, setBlockFrom] = useState<number>(1);
 
-  // Arranque + estado
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        setLoading(true);
+ // Arranque + estado
+    useEffect(() => {
+      let alive = true;
+      (async () => {
+        try {
+          setLoading(true);
 
-        // 1) Estado de la intermission
-        const inter = await getIntermissionState(sid);
-        if (!alive) return;
+          // 1) Estado de intermisión (racha que ACABAS de terminar)
+          const inter = await getIntermissionState(sid);
+          if (!alive) return;
 
-        setStep(inter.step === "MINIGAME" ? "minigame" : "results");
-        setBlockFrom(inter.blockFrom);
+          setStep(inter.step === "MINIGAME" ? "minigame" : "results");
 
-        // 2) Total de rachas reales para la materia
-        const prog = await getSubjectProgress(sid);
-        const totalRachas =
-          prog.totalRachas ??
-          Math.max(inter.blockFrom, inter.blockNext ?? inter.blockFrom);
+          // normalizamos números
+          const rachaTerminada = Number(inter?.blockFrom ?? 1);
+          const blockNext = Number(inter?.blockNext ?? 0);
 
-        // 3) Minijuego (normalizado al registry)
-        const minijuegoId = normalizeMinigameId(inter.minigameId);
+          // 2) Total real de rachas desde progreso
+          const prog = await getSubjectProgress(sid);
+          // si el backend no respondiera totalRachas, hacemos un fallback decente
+          const totalRachas =
+            Number(prog?.totalRachas) ||
+            Math.max(rachaTerminada, blockNext) ||
+            rachaTerminada;
 
-        setMeta({
-          rachaActual: inter.blockFrom,
-          totalRachas,
-          minijuegoId,
-        });
+          // 3) Minijuego (normalizado al registry)
+          const minijuegoId = normalizeMinigameId(inter?.minigameId);
 
-        // 4) Timer de descanso (5 minutos) → autoadelanta
-        start(300, {
-          onExpire: () => void goNext(inter.blockFrom, totalRachas),
-        });
-      } catch (e) {
-        console.error(e);
-        // si no hay intermission activa, vuelve a la materia
-        navigate(`/dashboard/materia/${sid}`, { replace: true });
-      } finally {
-        if (alive) setLoading(false);
-      }
-    })();
-    return () => {
-      alive = false;
-      reset();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sid, location.key]);
+          setBlockFrom(rachaTerminada);
+          setMeta({
+            rachaActual: rachaTerminada, // lo que se muestra como "Racha X / N"
+            totalRachas,
+            minijuegoId,
+          });
 
-  // Avanza a la siguiente racha o vuelve a la materia si no hay más
-  const goNext = useCallback(
-    async (from: number, totalRachas: number) => {
-      await finishIntermission(sid);
+          // 4) Timer de descanso (5 min) → autoadelanta
+          start(300, {
+            onExpire: () => void goNext(rachaTerminada, totalRachas),
+          });
+        } catch (e) {
+          console.error(e);
+          // si no hay intermission activa, vuelve a la materia
+          navigate(`/dashboard/materia/${sid}`, { replace: true });
+        } finally {
+          if (alive) setLoading(false);
+        }
+      })();
+      return () => {
+        alive = false;
+        reset();
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sid, location.key]);
 
-      const nextBlock = from + 1;
-      if (nextBlock > totalRachas) {
-        navigate(`/dashboard/materia/${sid}`, { replace: true });
-        return;
-      }
 
-      const s = await startAttempt(sid, nextBlock);
-      navigate(`/exam/${s.attemptId}`, { replace: true });
-    },
-    [navigate, sid],
-  );
+  // Avanza a la siguiente racha o va a la racha FINAL si ya no hay más
+const goNext = useCallback(
+  async (from: number, totalRachas: number) => {
+    await finishIntermission(sid);
+
+    const nextBlock = from + 1; // siguiente racha
+    if (nextBlock > totalRachas) {
+      // ✅ ya terminaste TODAS → ir a Racha Final
+      navigate(`/rachafinal/${sid}`, { replace: true });
+      return;
+    }
+
+    // ✅ inicia la siguiente racha y ve al runner
+    const s = await startAttempt(sid, nextBlock);
+    navigate(`/exam/${s.attemptId}`, { replace: true });
+  },
+  [navigate, sid],
+);
 
   // Se pulsa “Iniciar Minijuego”
   const handleJugarRemote = useCallback(async () => {

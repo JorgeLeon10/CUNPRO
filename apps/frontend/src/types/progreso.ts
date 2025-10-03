@@ -1,5 +1,4 @@
-// apps/frontend/src/types/progreso.ts
-
+// Etiquetas de semestre
 export const semesterLabels: Record<string, string> = {
   "1": "Primer semestre",
   "2": "Segundo semestre",
@@ -12,37 +11,45 @@ export const semesterLabels: Record<string, string> = {
   "9": "Noveno semestre",
 };
 
-// src/types/academico.ts
+// Datos del estudiante (panel superior)
+export type StudentData = {
+  name?: string;
+  lastName?: string;
+  fullName?: string;
+  progress: number;          // 0..100 (progreso global por rachas)
+  approvedSubjects: number;  // materias con passed = true
+  credits: number;           // créditos cursados (aprobados)
+  performance: number;       // 0..100 promedio de scorePct
+};
 
-export interface StudentData {
-  name: string;
-  lastName: string;
-  fullName: string;
-  progress: number;
-  approvedSubjects: number;
-  credits: string;
-  performance: string;
-}
-
+// Curso/materia en la tabla
 export interface Course {
+  subjectId: number;
   name: string;
-  progressValue: number;
-  averageGrade: number;
-  status: "En curso" | "Aprobado" | "En riesgo";
+  code: string;
+  credits: number;
+
+  progressValue: number; // 0..100 (rachas completadas / totales)
+  rachas: { completed: number; total: number };
+  scorePct: number;      // 0..100 (aciertos acumulados / total)
+
+  status: "Completado" | "En curso" | "Pendiente";
 }
 
+// Anuncios
 export interface Announcement {
   title: string;
   description: string;
   url: string;
 }
 
+// Datos para el radar (0..100)
 export interface PerformanceData {
   label: string;
   value: number;
 }
 
-// Estructura de la respuesta completa que esperas de tu API
+// Respuesta completa al cargar la página
 export interface AcademicDataResponse {
   student: StudentData;
   coursesBySemester: Record<string, Course[]>;

@@ -1,277 +1,179 @@
-// src/services/dashboardService.ts
-import type { AcademicDataResponse } from "../types/progreso";
+// apps/frontend/src/services/ProgressServices.ts
+import { apiGetSemestersSummary, apiGetSubjectsBySemester } from "./questionService";
+import { getSubjectProgress } from "./attemptsService";
+import { readUser } from "@/services/session";
+import type { SubjectLite } from "@/types/academico";
+import type {
+  AcademicDataResponse,
+  Course,
+  Announcement,
+  PerformanceData,
+} from "@/types/progreso";
 
 /**
- * Obtiene los datos de progreso académico desde el backend.
- * @returns Una promesa que resuelve con los datos académicos del estudiante.
+ * Heurística de “semestre actual”:
+ * - Si el usuario tiene "semester" numérico, úsalo.
+ * - Si no, tomamos el 1er semestre del resumen del programa.
  */
-export const fetchAcademicData = (): Promise<AcademicDataResponse> => {
-  console.log("Solicitando datos al servicio...");
+async function resolveSemester(programId?: number): Promise<number> {
+  if (!programId) return 1;
+  const user = readUser();
+  const userSem = Number(user?.semester);
+  if (Number.isFinite(userSem) && userSem > 0) return userSem;
 
-  // TODO: AQUÍ IRÁ TU LLAMADA REAL AL BACKEND
-  // Cuando tengas tu API, reemplaza la simulación de abajo por algo como esto:
-  /*
-  return fetch('https://api.tu-universidad.com/academic-progress/student/123')
-    .then(response => {
-      if (!response.ok) {
-        throw new Error('La respuesta del servidor no fue exitosa');
-      }
-      return response.json();
-    })
-    .catch(error => {
-      console.error("Error al obtener datos del backend:", error);
-      throw error; // Propaga el error para que el componente lo maneje
-    });
-  */
+  try {
+    const sems = await apiGetSemestersSummary(programId);
+    const first = sems?.[0]?.id || 1;
+    return Number(first) || 1;
+  } catch {
+    return 1;
+  }
+}
 
-  // --- SIMULACIÓN DE RESPUESTA DE API ---
-  const mockApiResponse: AcademicDataResponse = {
-    student: {
-      name: "Paula Camila",
-      lastName: "Lopez Caro",
-      fullName: "Paula Camila Lopez Caro",
-      progress: 50,
-      approvedSubjects: 12,
-      credits: "120/155",
-      performance: "Alto",
+/**
+ * Mapea la respuesta de progreso del BE a la forma de Course usada por la UI.
+ * - progressValue: 0..100 según rachas completadas / totales.
+ * - scorePct: 0..100 según subjectScore / subjectTotal (rendimiento).
+ * - status: Pendiente | En curso | Completado (solo por avance).
+ */
+function toCourse(
+  subject: SubjectLite,
+  prog: {
+    totalRachas: number;
+    completedRachas: number;
+    subjectScore: number;
+    subjectTotal: number;
+    passed: boolean; // compatibilidad, no define el estado
+  }
+): Course {
+  const progressPct =
+    prog.totalRachas > 0
+      ? Math.round((prog.completedRachas / prog.totalRachas) * 100)
+      : 0;
+
+  const scorePct =
+    prog.subjectTotal > 0
+      ? Math.round((prog.subjectScore / prog.subjectTotal) * 100)
+      : 0;
+
+  const status =
+    prog.totalRachas > 0 && prog.completedRachas >= prog.totalRachas
+      ? "Completado"
+      : progressPct > 0
+      ? "En curso"
+      : "Pendiente";
+
+  return {
+    subjectId: subject.id,         
+    name: subject.name,
+    code: subject.code,
+    credits: subject.credits,
+
+    progressValue: progressPct,
+    rachas: { completed: prog.completedRachas, total: prog.totalRachas },
+
+    status,
+    scorePct,
+  };
+}
+
+/** Anuncios de ejemplo (puedes conectar a tu CMS luego). */
+function getAnnouncements(): Announcement[] {
+  return [
+    {
+      title: "Bienvenido a tu progreso académico",
+      description: "Aquí verás tu avance por materia y recomendaciones.",
+      url: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=1200&auto=format&fit=crop",
     },
-    coursesBySemester: {
-      "1": [
-        {
-          name: "Cultura y sociedad",
-          progressValue: 100,
-          averageGrade: 4.8,
-          status: "Aprobado",
-        },
-        {
-          name: "Herramientas de programación",
-          progressValue: 100,
-          averageGrade: 5.0,
-          status: "Aprobado",
-        },
-        {
-          name: "Introducción a procesos",
-          progressValue: 100,
-          averageGrade: 4.2,
-          status: "Aprobado",
-        },
-        {
-          name: "Matemáticas operativas",
-          progressValue: 100,
-          averageGrade: 4.5,
-          status: "Aprobado",
-        },
-        {
-          name: "Teoría de las organizaciones",
-          progressValue: 100,
-          averageGrade: 3.8,
-          status: "Aprobado",
-        },
-      ],
-      "2": [
-        {
-          name: "Álgebra Lineal",
-          progressValue: 100,
-          averageGrade: 4.1,
-          status: "Aprobado",
-        },
-        {
-          name: "Programación Orientada a Objetos",
-          progressValue: 100,
-          averageGrade: 3.9,
-          status: "Aprobado",
-        },
-        {
-          name: "Física Mecánica",
-          progressValue: 100,
-          averageGrade: 3.5,
-          status: "Aprobado",
-        },
-      ],
-      "3": [
-        {
-          name: "Fundamentos de economía",
-          progressValue: 70,
-          averageGrade: 4.2,
-          status: "En curso",
-        },
-        {
-          name: "Contabilidad básica",
-          progressValue: 95,
-          averageGrade: 4.8,
-          status: "Aprobado",
-        },
-        {
-          name: "Fundamentos de administración",
-          progressValue: 30,
-          averageGrade: 2.5,
-          status: "En riesgo",
-        },
-        {
-          name: "Fundamentos de mercadeo",
-          progressValue: 85,
-          averageGrade: 4.0,
-          status: "En curso",
-        },
-        {
-          name: "Habilidades comunicativas",
-          progressValue: 100,
-          averageGrade: 5.0,
-          status: "Aprobado",
-        },
-        {
-          name: "Información y convergencia tecnológica",
-          progressValue: 60,
-          averageGrade: 3.8,
-          status: "En curso",
-        },
-        {
-          name: "Lógica para ciencias administrativas",
-          progressValue: 25,
-          averageGrade: 2.1,
-          status: "En riesgo",
-        },
-      ],
-      "4": [
-        {
-          name: "Estadística Inferencial",
-          progressValue: 90,
-          averageGrade: 4.5,
-          status: "Aprobado",
-        },
-        {
-          name: "Bases de Datos",
-          progressValue: 65,
-          averageGrade: 3.5,
-          status: "En curso",
-        },
-        {
-          name: "Microeconomía",
-          progressValue: 80,
-          averageGrade: 4.0,
-          status: "En curso",
-        },
-      ],
-      "5": [
-        {
-          name: "Ingeniería de Software I",
-          progressValue: 55,
-          averageGrade: 3.3,
-          status: "En curso",
-        },
-        {
-          name: "Sistemas Operativos",
-          progressValue: 40,
-          averageGrade: 3.1,
-          status: "En curso",
-        },
-        {
-          name: "Macroeconomía",
-          progressValue: 75,
-          averageGrade: 3.8,
-          status: "En curso",
-        },
-      ],
-      "6": [
-        {
-          name: "Redes de Computadores",
-          progressValue: 20,
-          averageGrade: 2.8,
-          status: "En riesgo",
-        },
-        {
-          name: "Ingeniería Económica",
-          progressValue: 60,
-          averageGrade: 3.6,
-          status: "En curso",
-        },
-        {
-          name: "Legislación Comercial",
-          progressValue: 85,
-          averageGrade: 4.1,
-          status: "En curso",
-        },
-      ],
-      "7": [
-        {
-          name: "Inteligencia Artificial",
-          progressValue: 15,
-          averageGrade: 3.0,
-          status: "En riesgo",
-        },
-        {
-          name: "Gerencia de Proyectos",
-          progressValue: 50,
-          averageGrade: 3.4,
-          status: "En curso",
-        },
-        {
-          name: "Electiva Profesional I",
-          progressValue: 45,
-          averageGrade: 3.9,
-          status: "En curso",
-        },
-      ],
-      "8": [
-        {
-          name: "Sistemas Distribuidos",
-          progressValue: 0,
-          averageGrade: 0.0,
-          status: "En curso",
-        },
-        {
-          name: "Auditoría de Sistemas",
-          progressValue: 0,
-          averageGrade: 0.0,
-          status: "En curso",
-        },
-        {
-          name: "Práctica Profesional",
-          progressValue: 10,
-          averageGrade: 4.5,
-          status: "En curso",
-        },
-      ],
-      "9": [
-        {
-          name: "Trabajo de Grado",
-          progressValue: 5,
-          averageGrade: 4.0,
-          status: "En curso",
-        },
-        {
-          name: "Electiva Profesional II",
-          progressValue: 0,
-          averageGrade: 0.0,
-          status: "En curso",
-        },
-      ],
+    {
+      title: "Sigue con tu siguiente racha",
+      description: "Completa tus rachas para mejorar tu puntaje.",
+      url: "https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?q=80&w=1200&auto=format&fit=crop",
     },
-    announcements: [
-      {
-        title: "Nuevas fechas de inscripción",
-        description: "Revisa el calendario académico.",
-        url: "https://placehold.co/1200x600/3b82f6/FFFFFF?text=Inscripciones",
-      },
-      {
-        title: "Taller de Habilidades Blandas",
-        description: "Potencia tu perfil profesional.",
-        url: "https://placehold.co/1200x600/ec4899/FFFFFF?text=Taller",
-      },
-    ],
-    performanceData: [
-      { label: "Cálculo", value: 85 },
-      { label: "Lógica", value: 70 },
-      { label: "Programación", value: 65 },
-      { label: "Geometría", value: 90 },
-      { label: "Álgebra", value: 75 },
-    ],
+  ];
+}
+
+/** Mapea cursos -> datos para radar (0..100) usando scorePct. */
+function toPerformanceData(courses: Course[]): PerformanceData[] {
+  const base = courses
+    .map((c) => ({ label: c.name, value: Math.round(c.scorePct) }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 6);
+  if (base.length < 3) {
+    return [
+      ...base,
+      { label: "Práctica", value: 20 },
+      { label: "Lectura", value: 35 },
+      { label: "Proyecto", value: 25 },
+    ].slice(0, 6);
+  }
+  return base;
+}
+
+/**
+ * Servicio principal consumido por tu UI (sin argumentos).
+ * Usa el usuario actual para descubrir programId/semester,
+ * pedir materias y su progreso real desde el backend.
+ */
+export async function fetchAcademicData(): Promise<AcademicDataResponse> {
+  const user = readUser();
+  const programId = Number(user?.programId) || undefined;
+
+  // 1) Descubrir semestre
+  const semester = await resolveSemester(programId);
+
+  // 2) Materias del semestre (si programId está disponible, filtramos)
+  const subjects = await apiGetSubjectsBySemester(semester, programId);
+
+  // 3) Progreso por materia (llamadas en paralelo)
+  const progresses = await Promise.all(subjects.map((s) => getSubjectProgress(s.id)));
+
+  // 4) Cursos (shape que la UI consume)
+  const courses: Course[] = subjects.map((s, i) => toCourse(s, progresses[i]));
+
+  // 5) Métricas globales del estudiante para el panel superior
+  const totalRachas = progresses.reduce((acc, p) => acc + p.totalRachas, 0);
+  const completedRachas = progresses.reduce((acc, p) => acc + p.completedRachas, 0);
+
+  // Estado "Completado" se define por rachas completadas = totales
+  const approvedSubjects = courses.filter((c) => c.status === "Completado").length;
+
+  // Créditos cursados solo cuando la materia está completada
+  const credits = courses
+    .filter((c) => c.status === "Completado")
+    .reduce((acc, c) => acc + c.credits, 0);
+
+  // “performance” = promedio de scorePct (0..100)
+  const performance = courses.length
+    ? Math.round(courses.reduce((acc, c) => acc + c.scorePct, 0) / courses.length)
+    : 0;
+
+  const overallProgress =
+    totalRachas > 0 ? Math.round((completedRachas / totalRachas) * 100) : 0;
+
+  // 6) Agrupar por semestre (tu tabla necesita coursesBySemester)
+  const coursesBySemester: Record<string, Course[]> = {
+    [String(semester)]: courses,
   };
 
-  // Simulamos un retraso de red de 1.5 segundos
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve(mockApiResponse);
-    }, 1500);
-  });
-};
+  // 7) Radar
+  const performanceData = toPerformanceData(courses);
+
+  // 8) Anuncios
+  const announcements = getAnnouncements();
+
+  return {
+    student: {
+      name: user?.name ?? "",
+      lastName: user?.lastName ?? "",
+      fullName: user?.fullName ?? "",
+      progress: overallProgress,
+      approvedSubjects,
+      credits,
+      performance, // 0..100
+    },
+    coursesBySemester,
+    announcements,
+    performanceData,
+  };
+}

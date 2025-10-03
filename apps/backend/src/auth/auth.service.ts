@@ -24,8 +24,16 @@ export class AuthService {
       const ok = await compareMaybeHashed(password, pre.password);
       if (!ok) throw new UnauthorizedException('Credenciales inválidas');
 
-      // Asegurar que exista User (SIN programId en data)
-      let user = await this.prisma.user.findUnique({ where: { email: norm } });
+      // Asegurar que exista User (buscando por email o cedula)
+      let user = await this.prisma.user.findFirst({
+        where: {
+          OR: [
+            { email: norm },
+            { cedula: pre.cedula ?? '0000' }
+          ]
+        },
+      });
+
       if (!user) {
         user = await this.prisma.user.create({
           data: {
@@ -35,8 +43,7 @@ export class AuthService {
             name: pre.name ?? 'Estu',
             lastName: pre.lastName ?? 'Demo',
             role: pre.role ?? Role.STUDENT,
-            schoolId: pre.schoolId ?? null, // este sí existe en tu modelo
-            // ❌ NO pongas programId aquí; tu modelo User no lo tiene
+            schoolId: pre.schoolId ?? null,
           },
         });
       }
@@ -53,7 +60,7 @@ export class AuthService {
           lastName: user.lastName,
           fullName: `${user.name ?? ''} ${user.lastName ?? ''}`.trim(),
           schoolId: user.schoolId ?? pre.schoolId ?? null,
-          programId: pre.programId ?? null, // 👈 lo exponemos desde PreRegistered
+          programId: pre.programId ?? null, // lo seguimos exponiendo desde PreRegistered
         },
         access_token,
       };

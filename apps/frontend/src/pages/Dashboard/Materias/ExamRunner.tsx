@@ -1,7 +1,7 @@
 // apps/frontend/src/Dashboard/ExamRunner.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { getAttemptState, answerAttemptQuestion } from "@/services/attemptsService";
+import { getAttemptState, answerAttemptQuestion, getSubjectProgress } from "@/services/attemptsService";
 import { mapQuestionBE } from "@/services/questionMappers";
 import { useExamLock } from "@/hooks/useExamLock";
 import type { PreguntaConfig, TipoPreguntaFE } from "@/services/semestres.config";
@@ -10,7 +10,7 @@ import { TEMPLATE_COMPONENTS, type UiTemplate } from "../Materias/Preguntas/temp
 import { startIntermission } from "@/services/intermissionsService";
 import { useBackTrap } from "@/hooks/useBackTrap";
 
-const LIMIT_SEC = 180;
+const LIMIT_SEC = 180
 
 export default function ExamRunner() {
   const { attemptId } = useParams();
@@ -43,35 +43,43 @@ export default function ExamRunner() {
   // ⬇️ Activa el guard moderno
   useBackTrap(true, "exam"); 
 
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const st = await getAttemptState(aId);
+  // useEffect inicial: cuando entras al runner y el attempt ya viene cerrado
+    useEffect(() => {
+  let mounted = true;
+  (async () => {
+    try {
+      setLoading(true);
+      const st = await getAttemptState(aId);
+      if (!mounted) return;
 
-        if (!mounted) return;
-
-        if (st.status !== "IN_PROGRESS") {
-          sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-          nav("/dashboard", { replace: true });
-          return;
-        }
-
-        setState(st);
-        setQFE(st.question ? mapQuestionBE(st.question) : null);
-        questionStartRef.current = Date.now();
-        setRemaining(LIMIT_SEC);
-      } catch (e) {
-        console.error(e);
+      if (st.status !== "IN_PROGRESS") {
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-        nav("/dashboard", { replace: true });
-      } finally {
-        setLoading(false);
+
+        const isFinal = await isFinalBlock(st, Number(st?.block));
+        if (isFinal) {
+          nav(`/rachafinal/${st.subjectId}`, { replace: true });
+        } else {
+          nav(`/intermission/${st.subjectId}`, { replace: true });
+        }
+        return;
       }
-    })();
-    return () => { mounted = false; };
-  }, [aId, nav]);
+
+      setState(st);
+      setQFE(st.question ? mapQuestionBE(st.question) : null);
+      questionStartRef.current = Date.now();
+      setRemaining(LIMIT_SEC);
+    } catch (e) {
+      console.error(e);
+      sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+      nav("/dashboard", { replace: true });
+    } finally {
+      setLoading(false);
+    }
+  })();
+  return () => { mounted = false; };
+}, [aId, nav]);
+
+
 
   useEffect(() => {
     if (!state?.questionId) return;
@@ -87,54 +95,80 @@ export default function ExamRunner() {
   }, [remaining]);
 
   const Plantilla = useMemo(() => {
-    if (!qFE) return null;
-    const ui: UiTemplate = (state?.uiTemplate ?? "P1") as UiTemplate;
-    const pack = TEMPLATE_COMPONENTS[ui];
-    const tipo = qFE.tipo as TipoPreguntaFE;
-    return pack?.[tipo] ?? null;
-  }, [qFE, state?.uiTemplate]);
+  if (!qFE) return null;
+  const ui: UiTemplate = (state?.uiTemplate ?? "P1") as UiTemplate;
+  const pack = TEMPLATE_COMPONENTS[ui];
+  const tipo = qFE.tipo as TipoPreguntaFE;
+  return pack?.[tipo] ?? null;
+}, [qFE, state?.uiTemplate]);
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  async function onResponder(answerGiven: any) {
-    if (!state?.questionId || advancingRef.current) return;
-    advancingRef.current = true;
-    try {
-      const elapsed = Math.max(0, Date.now() - questionStartRef.current);
-      const st = await answerAttemptQuestion(aId, {
-        questionId: state.questionId,
-        answerGiven: answerGiven ?? "",
-        timeMs: elapsed,
-      });
+// --- Helper asíncrono: decide si ya es la ÚLTIMA racha ---
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function isFinalBlock(st: any, currentBlock?: number): Promise<boolean> {
+  if (st?.isFinal === true || st?.isLastBlock === true || st?.hasNextBlock === false) return true;
 
-      if (st.status !== "IN_PROGRESS") {
-        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-
-        // crea/activa la racha intermedia del subject
-        try {
-          await startIntermission(st.subjectId, state.block /*, state.block + 1, "default" */);
-        } catch (e) {
-          console.warn("startIntermission fallo o ya existe:", e);
-        }
-
-        // navega a Intermission
-        nav(`/intermission/${st.subjectId}`, { replace: true });
-        return;
-      }
-
-      setState(st);
-      setQFE(st.question ? mapQuestionBE(st.question) : null);
-      setRespuestaActual(null);
-      setPuedeContinuar(false);
-      questionStartRef.current = Date.now();
-      setRemaining(LIMIT_SEC);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (e: any) {
-      console.error(e?.response?.data || e);
-      alert(e?.response?.data?.message?.[0] || e?.response?.data?.message || "No se pudo enviar la respuesta. Intenta de nuevo.");
-    } finally {
-      advancingRef.current = false;
-    }
+  if (Number.isFinite(st?.blockIndex) && Number.isFinite(st?.totalBlocks)) {
+    return st.blockIndex >= st.totalBlocks - 1; // 0-based
   }
+  if (Number.isFinite(st?.block) && Number.isFinite(st?.blocksTotal)) {
+    return st.block >= st.blocksTotal; // 1-based
+  }
+
+  try {
+    const prog = await getSubjectProgress(st.subjectId);
+    const total = Number(prog?.totalRachas) || 0;
+    const finishedBlock = Number(st?.block ?? currentBlock ?? 0);
+    return total > 0 && finishedBlock >= total;
+  } catch {
+    return false;
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function onResponder(answerGiven: any) {
+  if (!state?.questionId || advancingRef.current) return;
+  advancingRef.current = true;
+  try {
+    const elapsed = Math.max(0, Date.now() - questionStartRef.current);
+    const st = await answerAttemptQuestion(aId, {
+      questionId: state.questionId,
+      answerGiven: answerGiven ?? "",
+      timeMs: elapsed,
+    });
+
+    if (st.status !== "IN_PROGRESS") {
+      // === FIN DE LA RACHA ===
+      sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+
+      const isFinal = await isFinalBlock(st, state.block);
+
+      if (isFinal) {
+        // 👉 Última racha: ir directo a Racha Final
+        nav(`/rachafinal/${st.subjectId}`, { replace: true });
+      } else {
+        // 👉 Intermedia entre rachas (sin +1)
+        try { await startIntermission(st.subjectId, state.block); } catch (e) { console.warn(e); }
+        nav(`/intermission/${st.subjectId}`, { replace: true });
+      }
+      return;
+    }
+
+    // Aún hay preguntas → avanzar normal
+    setState(st);
+    setQFE(st.question ? mapQuestionBE(st.question) : null);
+    setRespuestaActual(null);
+    setPuedeContinuar(false);
+    questionStartRef.current = Date.now();
+    setRemaining(LIMIT_SEC);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (e: any) {
+    console.error(e?.response?.data || e);
+    alert(e?.response?.data?.message?.[0] || e?.response?.data?.message || "No se pudo enviar la respuesta. Intenta de nuevo.");
+  } finally {
+    advancingRef.current = false;
+  }
+}
+
 
   if (loading) return <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">Cargando…</div>;
   if (!qFE || !state) return <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">No hay pregunta actual.</div>;
@@ -146,11 +180,20 @@ export default function ExamRunner() {
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
       <div className="w-full overflow-hidden">
         <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
-          <div className="flex items-center gap-3">
-            <div className="flex-1 h-8">
-              <PreguntaTimerBar totalSec={LIMIT_SEC} remainingSec={remaining} className="w-full h-full" />
-            </div>
-            <div className="w-[64px] text-right font-mono text-white/90">{mm}:{ss}</div>
+          {/* Reemplaza este bloque en tu JSX (dentro del return) */}
+            <div className="flex items-center gap-3">
+              <div className="flex-1 h-8">
+                <PreguntaTimerBar
+                  key={`timer-${state.currentIndex}-${state.questionId ?? ""}`} // (opcional) remount duro
+                  totalSec={LIMIT_SEC}
+                  remainingSec={remaining}
+                  questionKey={state.currentIndex}  // 👈 NUEVO: clave que cambia por pregunta
+                  className="w-full h-full"
+                />
+              </div>
+              <div className="w-[64px] text-right font-mono text-white/90">
+                {mm}:{ss}
+              </div>
           </div>
           <div className="mt-1 text-center text-white/80 text-sm">
             Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}

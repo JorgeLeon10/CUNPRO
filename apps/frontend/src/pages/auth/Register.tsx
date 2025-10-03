@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { FaChevronDown } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/useAuth";
+import type { User } from "@/types/User";
 import Lottie from "lottie-react";
 import Image from "../../assets/images/Feliz.svg";
 import Logo from "../../assets/images/LogoCun.svg";
@@ -47,16 +48,14 @@ const PROGRAMS_BY_SCHOOL: Record<SchoolKey, string[]> = {
 const PROGRAM_TO_SCHOOL: Record<string, SchoolKey> = Object.entries(
   PROGRAMS_BY_SCHOOL
 ).reduce((acc, [school, programs]) => {
-  programs.forEach((p) => {
-    acc[p] = school as SchoolKey;
-  });
+  for (const p of programs) acc[p] = school as SchoolKey;
   return acc;
 }, {} as Record<string, SchoolKey>);
 
 const ALL_PROGRAMS: string[] = Object.values(PROGRAMS_BY_SCHOOL).flat();
 
 const Register: React.FC = () => {
-  const { user, updateUser } = useAuth(); // 👈 usamos updateUser
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const [escuelaOpen, setEscuelaOpen] = useState(false);
@@ -67,6 +66,8 @@ const Register: React.FC = () => {
   const [school, setSchool] = useState<SchoolKey | "">("");
   const [program, setProgram] = useState<string>("");
   const [idNumber, setIdNumber] = useState("");
+
+  const programs = useMemo(() => ALL_PROGRAMS, []);
 
   const handleProgramChange = (value: string) => {
     setProgram(value);
@@ -92,25 +93,33 @@ const Register: React.FC = () => {
       return;
     }
 
-    const patch = {
+    // IDs numéricos simples (basados en índice)
+    const programIdNum = Math.max(1, ALL_PROGRAMS.indexOf(program) + 1);
+    const schoolIdNum = Math.max(1, SCHOOLS.indexOf(school as SchoolKey) + 1);
+
+    // Patch con los campos que EXISTEN en tu tipo User ...
+    const patch: Partial<User> = {
       name,
       lastName,
       fullName: `${name} ${lastName}`.trim(),
-      school,
-      program,
-      idNumber,
-      // flags opcionales:
-      // completedRegistration: true,
-      // completedAt: new Date().toISOString(),
+      programId: programIdNum,
+      schoolId: schoolIdNum,
     };
 
-    // 👇 Guardamos en contexto + localStorage
-    updateUser(patch);
+    // ... y añadimos los extra (como 'cedula') sin pelear con TS
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (patch as any).cedula = idNumber;
 
-    navigate("/terms");
+    // Guarda en contexto + localStorage
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    updateUser(patch as any);
+
+    // Flag per-user para no volver a mostrar /register
+    const emailKey = (user.email || "").toLowerCase();
+    if (emailKey) localStorage.setItem(`REGISTER_DONE:${emailKey}`, "1");
+
+    navigate("/welcome", { replace: true });
   };
-
-  const programs = useMemo(() => ALL_PROGRAMS, []);
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] p-4">
@@ -248,7 +257,12 @@ const Register: React.FC = () => {
 
         {/* Lado derecho - Personaje */}
         <div className="hidden md:flex w-1/2 bg-indigo-900 items-center justify-center">
-          <Lottie animationData={RegisterAnimation} loop autoplay style={{ width: 550, height: 550 }} />
+          <Lottie
+            animationData={RegisterAnimation}
+            loop
+            autoplay
+            style={{ width: 550, height: 550 }}
+          />
         </div>
       </div>
     </div>

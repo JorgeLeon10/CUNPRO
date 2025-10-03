@@ -1,14 +1,11 @@
 // src/pages/Admin/Paginas/StudentsAdmin.tsx
-
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 
-// Importa los componentes hijos
 import { StudentList } from "../Components/StudentList";
 import { StudentForm } from "../Components/StudentForm";
 
-// Importa los datos de prueba y la API
 import {
   estudiantes,
   escuelas,
@@ -18,60 +15,62 @@ import {
 } from "../../../types/mockData";
 import { apiService } from "@/services/api";
 
-
-// Importa tipos de datos y utilitarios
 import type { Estudiante } from "@/types/academico";
 import { sumCreditsByMateriaId, sumCreditsBySemester } from "@/types/credits";
 
 const CURRENT_ADMIN_ID = "a1";
 type NewStudentData = Omit<
   Estudiante,
-  | "id"
-  | "createdAt"
-  | "createdByUserId"
-  | "totalCredits"
-  | "creditosPorSemestre"
+  "id" | "createdAt" | "createdByUserId" | "totalCredits" | "creditosPorSemestre"
 >;
-const USE_MOCK_DATA = import.meta.env.VITE_USE_MOCK_DATA === "true";
+
+// Por defecto usa mock en dev si no está seteado
+const USE_MOCK_DATA = String(import.meta.env.VITE_USE_MOCK_DATA ?? "true") === "true";
+
+function unwrapStudentsResponse(res: unknown): Estudiante[] {
+  // Acepta: array directo, {data:[]}, {items:[]}, {results:[]}
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const anyRes = res as any;
+  if (Array.isArray(anyRes)) return anyRes;
+  if (Array.isArray(anyRes?.data)) return anyRes.data;
+  if (Array.isArray(anyRes?.items)) return anyRes.items;
+  if (Array.isArray(anyRes?.results)) return anyRes.results;
+  return [];
+}
 
 const StudentsAdmin: React.FC = () => {
   const queryClient = useQueryClient();
   const [view, setView] = useState<"list" | "form">("list");
-  const [selectedStudent, setSelectedStudent] = useState<Estudiante | null>(
-    null,
-  );
+  const [selectedStudent, setSelectedStudent] = useState<Estudiante | null>(null);
 
-  // LÓGICA DE LECTURA (siempre usa useQuery)
-  const {
-    data: students,
-    isLoading,
-    isError,
-  } = useQuery({
+  // === READ ===
+  const { data: students = [], isLoading } = useQuery({
     queryKey: ["students"],
-    queryFn: () => {
-      if (USE_MOCK_DATA) {
-        return Promise.resolve(estudiantes as Estudiante[]);
+    queryFn: async () => {
+      if (USE_MOCK_DATA) return estudiantes as Estudiante[];
+      try {
+        const res = await apiService.getStudents(); // debe devolver datos o axios.data
+        const arr = unwrapStudentsResponse(res);
+        if (!Array.isArray(arr)) throw new Error("Unexpected response shape");
+        return arr as Estudiante[];
+      } catch (err) {
+        console.warn("[StudentsAdmin] getStudents falló. Usando mock.", err);
+        return estudiantes as Estudiante[];
       }
-      return apiService.getStudents();
     },
     staleTime: USE_MOCK_DATA ? Infinity : 0,
+    retry: USE_MOCK_DATA ? false : 1,
   });
 
-  // MUTACIÓN DE GUARDADO (siempre declarada)
+  // === SAVE ===
   const saveMutation = useMutation({
     mutationFn: (student: Estudiante | NewStudentData) => {
       if (USE_MOCK_DATA) {
-        console.log(
-          "Simulando guardado/actualización del estudiante:",
-          student,
-        );
+        console.log("Simulando guardado/actualización del estudiante:", student);
         return Promise.resolve(student as Estudiante);
       }
       if ((student as Estudiante).id) {
-        return apiService.updateStudent(
-          (student as Estudiante).id,
-          student as Estudiante,
-        );
+        return apiService.updateStudent((student as Estudiante).id, student as Estudiante);
       }
       return apiService.createStudent(student as NewStudentData);
     },
@@ -82,7 +81,7 @@ const StudentsAdmin: React.FC = () => {
     },
   });
 
-  // MUTACIÓN DE ELIMINACIÓN (siempre declarada)
+  // === DELETE ===
   const deleteMutation = useMutation({
     mutationFn: (studentId: string) => {
       if (USE_MOCK_DATA) {
@@ -96,22 +95,19 @@ const StudentsAdmin: React.FC = () => {
     },
   });
 
-  // Funciones que llaman a las mutaciones
+  // UI handlers
   const handleAddNew = () => {
     setSelectedStudent(null);
     setView("form");
   };
-
   const handleEdit = (student: Estudiante) => {
     setSelectedStudent(student);
     setView("form");
   };
-
   const handleCancel = () => {
     setView("list");
     setSelectedStudent(null);
   };
-
   const handleDelete = (studentId: string) => {
     if (window.confirm("¿Estás seguro? Esta acción es irreversible.")) {
       deleteMutation.mutate(studentId);
@@ -119,7 +115,6 @@ const StudentsAdmin: React.FC = () => {
   };
 
   const handleSave = (studentData: Estudiante | NewStudentData) => {
-    // Narrowing seguro: solo leemos props si existen en el tipo actual
     const createdByUserId =
       "createdByUserId" in studentData && studentData.createdByUserId
         ? studentData.createdByUserId
@@ -131,40 +126,18 @@ const StudentsAdmin: React.FC = () => {
         : new Date().toISOString();
 
     const normalized: Estudiante = {
-      // Conserva todo lo que venga del form (id si existe, etc.)
       ...(studentData as Estudiante),
-      // Calculados
-      totalCredits: sumCreditsByMateriaId(
-        studentData.materiasAsignadas ?? [],
-        materias,
-      ),
-      creditosPorSemestre: sumCreditsBySemester(
-        studentData.materiasAsignadas ?? [],
-        materias,
-      ),
-      // Metadatos normalizados
+      totalCredits: sumCreditsByMateriaId(studentData.materiasAsignadas ?? [], materias),
+      creditosPorSemestre: sumCreditsBySemester(studentData.materiasAsignadas ?? [], materias),
       createdByUserId,
       createdAt,
     };
 
-    // Tu mutación sigue igual: decidirá POST/PUT según tenga id
     saveMutation.mutate(normalized);
   };
 
   if (isLoading) {
-    return (
-      <div className="p-6 text-center text-slate-400">
-        Cargando estudiantes...
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="p-6 text-center text-red-400">
-        Error al cargar los datos. Por favor, inténtalo de nuevo.
-      </div>
-    );
+    return <div className="p-6 text-center text-slate-400">Cargando estudiantes...</div>;
   }
 
   return (
@@ -174,7 +147,7 @@ const StudentsAdmin: React.FC = () => {
           {view === "list" ? (
             <StudentList
               key="list"
-              students={students || []}
+              students={students}
               onEdit={handleEdit}
               onAddNew={handleAddNew}
               onDelete={handleDelete}

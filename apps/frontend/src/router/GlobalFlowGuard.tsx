@@ -1,13 +1,20 @@
 import { useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { getActiveIntermission } from "@/services/intermissionsService";
+import { useAuth } from "@/context/useAuth";
 
-/** Redirige a /intermission/:subjectId si hay una intermission activa */
+/** Wrapper SOLO para rutas de estudiante. */
 export default function GlobalFlowGuard() {
   const nav = useNavigate();
   const loc = useLocation();
+  const { user, isAuthenticated } = useAuth();
+
+  const isAdmin = user?.role === "ADMIN";
 
   useEffect(() => {
+    // Bypass: si no hay sesión o es admin, no hacemos nada
+    if (!isAuthenticated || isAdmin) return;
+
     let alive = true;
     (async () => {
       try {
@@ -19,11 +26,14 @@ export default function GlobalFlowGuard() {
           nav(path, { replace: true });
         }
       } catch {
-        /* sin intermission activa o no autorizado */
+        // sin intermission activa o no autorizado => no redirigimos
       }
     })();
-    return () => { alive = false; };
-  }, [loc.pathname, nav]);
 
-  return null;
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated, isAdmin, loc.pathname, nav]);
+
+  return <Outlet />;
 }

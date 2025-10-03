@@ -1,114 +1,69 @@
 // apps/frontend/src/pages/Admin/Paginas/StudentDetailAdmin.tsx
 // Importa React y el hook `useMemo` para memorizar valores.
 import React, { useMemo } from "react";
-// Importa `useParams` para obtener el ID de la URL y `useNavigate` para la navegación.
 import { useParams, useNavigate } from "react-router-dom";
-// Importa íconos.
 import { FiDownload } from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
-
-// Importa datos de prueba para simular una base de datos.
-import {
-  estudiantes,
-  materias,
-  resultados,
-  admins,
-} from "../../../types/mockData";
-// Importa el tipo de dato `Materia` y las etiquetas de los programas.
-import {
-  PROGRAM_LABEL,
-  type Materia as TMateria,
-} from "../../../types/academico";
-// Importa funciones utilitarias.
+import { estudiantes, materias, resultados, admins } from "../../../types/mockData";
+import { PROGRAM_LABEL, type Materia as TMateria } from "../../../types/academico";
 import { sumCreditsByMateriaId } from "@/types/credits";
 import { exportEstudianteReporteXLSX } from "@/types/exportExcel";
 
-// Define el componente principal de la página.
 const StudentDetailAdmin: React.FC = () => {
-  // Obtiene el `idEstudiante` de los parámetros de la URL.
-  const { idEstudiante } = useParams<{ idEstudiante: string }>();
-  // Hook para manejar la navegación programática.
+  // Soporta /admin/students/:id y /admin/students/:idEstudiante
+  const { id, idEstudiante } = useParams<{ id?: string; idEstudiante?: string }>();
   const navigate = useNavigate();
 
-  // Usa `useMemo` para encontrar al estudiante.
-  // Esto previene que se busque al estudiante en cada re-renderizado, a menos que el `idEstudiante` cambie.
+  const studentId = useMemo(() => String(idEstudiante ?? id ?? ""), [idEstudiante, id]);
+
   const estudiante = useMemo(
-    () => estudiantes.find((e) => String(e.id) === idEstudiante),
-    [idEstudiante], // Dependencia: se ejecuta solo si el ID de la URL cambia.
+    () => estudiantes.find((e) => String(e.id) === studentId),
+    [studentId]
   );
 
-  // Busca al administrador que creó el estudiante. Se memoriza para optimización.
   const creador = useMemo(
-    () =>
-      estudiante
-        ? (admins.find((a) => a.id === estudiante.createdByUserId) ?? null)
-        : null,
-    [estudiante], // Dependencia: se ejecuta solo si el objeto `estudiante` cambia.
+    () => (estudiante ? (admins.find((a) => a.id === estudiante.createdByUserId) ?? null) : null),
+    [estudiante]
   );
 
-  // Calcula el total de créditos del estudiante.
-  // Usa `useMemo` para evitar recalcular los créditos en cada render.
   const totalCreditos = useMemo(() => {
     if (!estudiante) return 0;
-    return (
-      estudiante.totalCredits ??
-      sumCreditsByMateriaId(estudiante.materiasAsignadas ?? [], materias)
-    );
-  }, [estudiante]); // Dependencia: se ejecuta solo si el objeto `estudiante` cambia.
+    return estudiante.totalCredits ?? sumCreditsByMateriaId(estudiante.materiasAsignadas ?? [], materias);
+  }, [estudiante]);
 
-  // Filtra los resultados de las materias que corresponden al estudiante. Se memoriza.
   const resultadosDelEstudiante = useMemo(() => {
     if (!estudiante) return [];
-    return resultados.filter(
-      (r) => String(r.studentId) === String(estudiante.id),
-    );
+    return resultados.filter((r) => String(r.studentId) === String(estudiante.id));
   }, [estudiante]);
 
-  // Filtra las materias asignadas al estudiante. Se memoriza.
   const materiasAsignadas = useMemo(() => {
     if (!estudiante) return [] as TMateria[];
-    return materias.filter((m) =>
-      (estudiante.materiasAsignadas ?? []).includes(m.id),
-    );
+    return materias.filter((m) => (estudiante.materiasAsignadas ?? []).includes(m.id));
   }, [estudiante]);
 
-  // Agrupa las materias asignadas por semestre.
-  // `reduce` se usa para iterar sobre el array y crear un objeto con las materias agrupadas.
   const materiasAgrupadas = useMemo(() => {
-    return materiasAsignadas.reduce(
-      (acc, m) => {
-        (acc[m.semestre] ||= []).push(m);
-        return acc;
-      },
-      {} as Record<number, TMateria[]>,
-    );
-  }, [materiasAsignadas]); // Dependencia: se ejecuta solo si las materias asignadas cambian.
+    return materiasAsignadas.reduce((acc, m) => {
+      (acc[m.semestre] ||= []).push(m);
+      return acc;
+    }, {} as Record<number, TMateria[]>);
+  }, [materiasAsignadas]);
 
-  // Formatea la fecha de creación del estudiante de forma legible.
   const fechaCreacionLegible = useMemo(() => {
     if (!estudiante?.createdAt) return "—";
     try {
-      const d = new Date(estudiante.createdAt);
-      return d.toLocaleString();
+      return new Date(estudiante.createdAt).toLocaleString();
     } catch {
       return String(estudiante.createdAt);
     }
   }, [estudiante]);
 
-  // Función para manejar la descarga del reporte en formato XLSX.
-  // Se llama cuando el usuario hace clic en el botón.
   const handleDownloadXlsx = async () => {
     if (!estudiante) return;
     await exportEstudianteReporteXLSX(estudiante, materias, resultados, admins);
   };
 
-  // Renderizado condicional: muestra un mensaje de error si el estudiante no se encuentra.
   if (!estudiante) {
-    return (
-      <div className="p-8 text-white">
-        Estudiante con ID "{idEstudiante}" no encontrado.
-      </div>
-    );
+    return <div className="p-8 text-white">Estudiante con ID "{studentId}" no encontrado.</div>;
   }
 
   // Renderiza la interfaz de usuario con los datos del estudiante.

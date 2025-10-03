@@ -152,7 +152,7 @@ const StudentSearchAdmin: React.FC = () => {
                     <td className="p-4 text-center">
                       <button
                         // Botón que navega a la página de detalles del estudiante.
-                        onClick={() => navigate(`/admin/student/${est.id}`)}
+                        onClick={() => navigate(`/admin/students/${est.id}`)}
                         className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-cyan-500"
                       >
                         <FiFileText />

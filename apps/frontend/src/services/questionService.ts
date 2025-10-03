@@ -1,7 +1,7 @@
 // apps/frontend/src/services/questionService.ts
 import api from "./api";
 import type { SemesterSummary, SubjectLite, QuestionBlockResponse } from "@/types/academico";
-import type { StartAttemptRes, SubmitAttemptRes, SubmitItem } from "@/types/attempts";
+import type { StartAttemptRes} from "@/types/attempts";
 
 // ► Resumen de semestres por programa
 export async function apiGetSemestersSummary(programId: number) {
@@ -41,11 +41,6 @@ export async function apiStartAttempt(subjectId: number, block: number): Promise
   return data;
 }
 
-// ► Enviar racha
-export async function apiSubmitAttempt(attemptId: number, items: SubmitItem[]): Promise<SubmitAttemptRes> {
-  const { data } = await api.post(`/attempts/${attemptId}/submit`, { items });
-  return data;
-}
 
 // ► Progreso por materia
 export async function apiGetProgress(subjectId: number) {
