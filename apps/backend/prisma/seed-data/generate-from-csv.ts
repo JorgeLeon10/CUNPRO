@@ -63,6 +63,25 @@ const baseText = (...cands: (string | undefined)[]) =>
 const uniqText = (base: string, payload: unknown) =>
   `${take(base)} • ${hashStr(JSON.stringify(payload))}`;
 
+/** PRNG determinístico y barajar */
+function xorshift32(seed: number) {
+  let x = seed || 123456789;
+  return () => {
+    x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+    return ((x >>> 0) % 1_000_000) / 1_000_000;
+  };
+}
+function detShuffle<T>(arr: T[], seedStr: string) {
+  const seedNum = parseInt(hashStr(seedStr), 16) || 1;
+  const rnd = xorshift32(seedNum);
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 /** Normaliza tipografía “inteligente” y espacios duros */
 function normalizeTypography(s?: string) {
   return (s ?? "")
@@ -75,22 +94,20 @@ function normalizeTypography(s?: string) {
 /** Intenta reparar mojibake dentro de celdas sueltas y escapa para template literals */
 function esc(s?: string) {
   let v = normalizeTypography(s ?? "");
-  // Si huele a mojibake (Ã/Â), intenta latin1→utf8 y vuelve a normalizar
   if (looksMoji(v)) v = Buffer.from(v, "latin1").toString("utf8");
   v = normalizeTypography(v);
-  // Escapar backslash y backtick para template strings
   return v.replace(/\\/g, "\\\\").replace(/`/g, "\\`");
 }
 
 /** Normaliza variantes a __BLANK__ para FILL_IN_BLANKS */
 function normalizeBlanks(s?: string) {
   let v = esc(s ?? "");
-  v = v.replace(/__\s*BLANK\s*__/gi, "__BLANK__"); // "__ BLANK __" → "__BLANK__"
-  v = v.replace(/_BLANK_/gi, "__BLANK__");         // "_BLANK_" → "__BLANK__"
-  v = v.replace(/\bBLANK\b/gi, "__BLANK__");       // "BLANK" suelto → "__BLANK__"
+  v = v.replace(/__\s*BLANK\s*__/gi, "__BLANK__");
+  v = v.replace(/_BLANK_/gi, "__BLANK__");
+  v = v.replace(/\bBLANK\b/gi, "__BLANK__");
   return v;
 }
-
+ 
 function getField(row: Row, ...names: string[]) {
   const keys = Object.keys(row);
   const norm = (s: string) => s.toLowerCase().replace(/\s|_/g, "");
@@ -105,24 +122,14 @@ function getField(row: Row, ...names: string[]) {
   return undefined;
 }
 
+/* ======= CSV parser tolerante (coma y fallback a ';' y comillas rotas) ======= */
+function tryParse(raw: string, opts: any) { return parse(raw, opts) as Row[]; }
 function parseCsv(raw: string): Row[] {
-  let rows = parse(raw, {
-    columns: true,
-    skip_empty_lines: true,
-    trim: true,
-    relax_column_count: true,
-  }) as Row[];
-  // Si venía separado por ';'
-  if (rows.length && Object.keys(rows[0]).length <= 1) {
-    rows = parse(raw, {
-      columns: true,
-      skip_empty_lines: true,
-      trim: true,
-      relax_column_count: true,
-      delimiter: ";",
-    }) as Row[];
-  }
-  return rows;
+  const base = { columns:true, skip_empty_lines:true, trim:true, relax_column_count:true, bom:true, relax_quotes:true, relax:true };
+  try { return tryParse(raw, { ...base }); } catch {}
+  try { return tryParse(raw, { ...base, delimiter: ";" }); } catch {}
+  const fixed = raw.replace(/"([^"\n\r]*)(?=[,\n\r;])/g, (m) => m.replace(/"/g, '""'));
+  return tryParse(fixed, { ...base });
 }
 
 function splitChoices(s?: string) {
@@ -191,16 +198,11 @@ function parseAnswerIds(answerCell?: string): string[] | undefined {
   const s = esc(answerCell);
   if (!s) return undefined;
   if (s.startsWith("[") && s.endsWith("]")) {
-    try {
-      return JSON.parse(s.replace(/'/g, '"'));
-    } catch {
-      return undefined;
-    }
+    try { return JSON.parse(s.replace(/'/g, '"')); } catch { return undefined; }
   }
   if (s.includes(",")) return s.split(",").map((t) => t.trim()).filter(Boolean);
   return [s];
 }
-
 function parseSingleId(answerCell?: string): string | undefined {
   const list = parseAnswerIds(answerCell);
   return list && list.length ? list[0] : undefined;
@@ -255,6 +257,8 @@ const mcq = (text: string, block: number, opts: MCQSeed): QuestionSeedData => {
       c: opts.c ?? "",
       d: opts.d ?? "",
       correctKey,
+      title: opts.question || opts.context || "Pregunta", // visible en UI
+      uid: "", // lo rellenamos desde el generador
     } as Prisma.InputJsonValue,
     answer: (opts.correct ?? "") as Prisma.InputJsonValue,
   };
@@ -278,6 +282,8 @@ const interactiveOrdering = (
     instruction,
     question: questionText,
     items,
+    title: questionText || instruction || "Actividad", // visible en UI
+    uid: "",
   } as Prisma.InputJsonValue,
   answer: (ans && ans.length ? ans : items.map((i) => i.id)) as Prisma.InputJsonValue,
 });
@@ -298,6 +304,8 @@ const interactiveElimination = (
     instruction,
     question: questionText,
     items,
+    title: questionText || instruction || "Actividad",
+    uid: "",
   } as Prisma.InputJsonValue,
   answer: correctId as Prisma.InputJsonValue,
 });
@@ -320,6 +328,8 @@ const interactiveFillBlanks = (
     text: textWithBlanks,
     question: questionText,
     choices,
+    title: questionText || "Completa los espacios",
+    uid: "",
   } as Prisma.InputJsonValue,
   answer: answerIds as Prisma.InputJsonValue,
 });
@@ -330,7 +340,14 @@ type CaseStudySeed = {
 
 const caseStudy = (text: string, block: number, opts: CaseStudySeed): QuestionSeedData => ({
   text, type: QuestionType.CASE_STUDY, block,
-  options: { context: opts.context, contextExtended: opts.contextExtended ?? "", question: opts.question, choices: opts.choices ?? [] } as Prisma.InputJsonValue,
+  options: {
+    context: opts.context,
+    contextExtended: opts.contextExtended ?? "",
+    question: opts.question,
+    choices: opts.choices ?? [],
+    title: opts.question || "Estudio de caso",
+    uid: "",
+  } as Prisma.InputJsonValue,
   answer: opts.answer as Prisma.InputJsonValue,
 });
 
@@ -345,7 +362,7 @@ for (const [subject, list] of Object.entries(bySubject)) {
     const typeRaw = val(getField(r, "type", "Type")).toUpperCase();
 
     // Campos comunes
-    const textCell = esc(getField(r, "Text", "text"));         // podría venir vacío
+    const textCell = esc(getField(r, "Text", "text")); // podría venir vacío
     const context = esc(getField(r, "Context", "context"));
     const contextExt = esc(
       getField(
@@ -369,11 +386,29 @@ for (const [subject, list] of Object.entries(bySubject)) {
       if (![a, b, c, d].some(Boolean))
         [a, b, c, d] = [parts[0] ?? "", parts[1] ?? "", parts[2] ?? "", parts[3] ?? ""];
 
-      // —— TEXTO ÚNICO Y ESTABLE —— //
-      const base = baseText(textCell, question, context);
-      const textFinal = uniqText(base, { kind:"MCQ", block, a, b, c, d, correct: answerCell });
+      // ===== Baraja determinística de A/B/C/D =====
+      const seedStr = `${subject}|${block}|${question}|${context}|${a}|${b}|${c}|${d}|${answerCell}`;
+      const shuffled = detShuffle(
+        [
+          { key: "a", val: a },
+          { key: "b", val: b },
+          { key: "c", val: c },
+          { key: "d", val: d },
+        ],
+        seedStr
+      );
+      a = shuffled[0]?.val ?? a;
+      b = shuffled[1]?.val ?? b;
+      c = shuffled[2]?.val ?? c;
+      d = shuffled[3]?.val ?? d;
+      // ============================================
 
-      body += `    mcq(\`${textFinal}\`, ${block}, { question: \`${question}\`, context: \`${context}\`, a: \`${esc(a)}\`, b: \`${esc(b)}\`, c: \`${esc(c)}\`, d: \`${esc(d)}\`, correct: \`${esc(answerCell)}\` }),\n`;
+      const base = baseText(textCell, question, context);
+      const payload = { kind:"MCQ", block, a, b, c, d, correct: answerCell };
+      const uid = hashStr(JSON.stringify(payload));
+      const textFinal = `${take(base)} • ${uid}`;
+
+      body += `    (() => { const q = mcq(\`${textFinal}\`, ${block}, { question: \`${question}\`, context: \`${context}\`, a: \`${esc(a)}\`, b: \`${esc(b)}\`, c: \`${esc(c)}\`, d: \`${esc(d)}\`, correct: \`${esc(answerCell)}\` }); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
 
     } else if (["INTERACTIVE", "ORDERING", "INTERACTIVE_ORDERING"].includes(typeRaw)) {
       const { items, defaultAns } = parseItems(choicesCell);
@@ -386,11 +421,12 @@ for (const [subject, list] of Object.entries(bySubject)) {
         .join(", ");
       const instr = context || "Ordena los elementos";
 
-      // —— TEXTO ÚNICO Y ESTABLE —— //
       const base = baseText(textCell, question, instr, items.map(i=>i.label).join(" · "));
-      const textFinal = uniqText(base, { kind:"ORDERING", block, items, ans });
+      const payload = { kind:"ORDERING", block, items, ans };
+      const uid = hashStr(JSON.stringify(payload));
+      const textFinal = `${take(base)} • ${uid}`;
 
-      body += `    interactiveOrdering(\`${textFinal}\`, ${block}, [ ${itemsTs} ], \`${esc(instr)}\`, [${(ans ?? []).map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`),\n`;
+      body += `    (() => { const q = interactiveOrdering(\`${textFinal}\`, ${block}, [ ${itemsTs} ], \`${esc(instr)}\`, [${(ans ?? []).map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
 
     } else if (["ELIMINATION", "INTERACTIVE_ELIMINATION"].includes(typeRaw)) {
       const { items } = parseItems(choicesCell);
@@ -401,11 +437,12 @@ for (const [subject, list] of Object.entries(bySubject)) {
       if (!items.find((i) => i.id === correctId)) correctId = items[0]?.id ?? "";
       const instr = context || "Elimina todas las opciones incorrectas y deja la correcta";
 
-      // —— TEXTO ÚNICO Y ESTABLE —— //
       const base = baseText(textCell, question, instr, items.map(i=>i.label).join(" · "));
-      const textFinal = uniqText(base, { kind:"ELIMINATION", block, items, correctId });
+      const payload = { kind:"ELIMINATION", block, items, correctId };
+      const uid = hashStr(JSON.stringify(payload));
+      const textFinal = `${take(base)} • ${uid}`;
 
-      body += `    interactiveElimination(\`${textFinal}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instr)}\`, \`${question}\`),\n`;
+      body += `    (() => { const q = interactiveElimination(\`${textFinal}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instr)}\`, \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
 
     } else if (["FILL_IN_BLANKS","FILLINBLANKS","FILL","FILL_BLANKS"].includes(typeRaw)) {
       const { choices } = parseFillChoices(choicesCell);
@@ -428,27 +465,29 @@ for (const [subject, list] of Object.entries(bySubject)) {
         }
       }
 
-      // —— TEXTO ÚNICO Y ESTABLE —— //
       const base = baseText(textCell, blanks, question);
-      const textFinal = uniqText(base, { kind:"FILL_IN_BLANKS", block, blanks, choices, answerIds });
+      const payload = { kind:"FILL_IN_BLANKS", block, blanks, choices, answerIds };
+      const uid = hashStr(JSON.stringify(payload));
+      const textFinal = `${take(base)} • ${uid}`;
 
-      body += `    interactiveFillBlanks(\`${textFinal}\`, ${block}, \`${blanks}\`, [ ${choiceTs} ], [${answerIds.map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`),\n`;
+      body += `    (() => { const q = interactiveFillBlanks(\`${textFinal}\`, ${block}, \`${blanks}\`, [ ${choiceTs} ], [${answerIds.map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
 
     } else {
       // CASE_STUDY
       const chTs = splitChoices(choicesCell).map((c) => `\`${esc(c)}\``).join(", ");
 
-      // —— TEXTO ÚNICO Y ESTABLE —— //
       const base = baseText(textCell, question, context);
-      const textFinal = uniqText(base, { kind:"CASE_STUDY", block, question, context });
+      const payload = { kind:"CASE_STUDY", block, question, context };
+      const uid = hashStr(JSON.stringify(payload));
+      const textFinal = `${take(base)} • ${uid}`;
 
-      body += `    caseStudy(\`${textFinal}\`, ${block}, {
+      body += `    (() => { const q = caseStudy(\`${textFinal}\`, ${block}, {
         context: \`${context}\`,
         contextExtended: \`${contextExt}\`,
         question: \`${question}\`,
         choices: [${chTs}],
         answer: \`${esc(answerCell)}\`
-      }),\n`;
+      }); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
     }
   }
 

@@ -10,7 +10,31 @@ import { TEMPLATE_COMPONENTS, type UiTemplate } from "../Materias/Preguntas/temp
 import { startIntermission } from "@/services/intermissionsService";
 import { useBackTrap } from "@/hooks/useBackTrap";
 
-const LIMIT_SEC = 180
+const LIMIT_SEC = 180;
+
+/* ===================== Helpers para limpiar el hash globalmente ===================== */
+// Quita " • ab12cd" al final, si existe
+const HASH_RE = /\s*•\s*[a-f0-9]{6}$/i;
+const stripHash = (s?: string) =>
+  typeof s === "string" ? s.replace(HASH_RE, "") : s;
+
+/** Limpia recursivamente cualquier string dentro del objeto recibido */
+function deepStripHash<T>(value: T): T {
+  if (typeof value === "string") {
+    return stripHash(value) as unknown as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((v) => deepStripHash(v)) as unknown as T;
+  }
+  if (value && typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(obj)) out[k] = deepStripHash(obj[k]);
+    return out as unknown as T;
+  }
+  return value;
+}
+/* ================================================================================ */
 
 export default function ExamRunner() {
   const { attemptId } = useParams();
@@ -41,49 +65,54 @@ export default function ExamRunner() {
   useExamLock(true, aId);
 
   // ⬇️ Activa el guard moderno
-  useBackTrap(true, "exam"); 
+  useBackTrap(true, "exam");
 
   // useEffect inicial: cuando entras al runner y el attempt ya viene cerrado
-    useEffect(() => {
-  let mounted = true;
-  (async () => {
-    try {
-      setLoading(true);
-      const st = await getAttemptState(aId);
-      if (!mounted) return;
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const st = await getAttemptState(aId);
+        if (!mounted) return;
 
-      if (st.status !== "IN_PROGRESS") {
-        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+        if (st.status !== "IN_PROGRESS") {
+          sessionStorage.removeItem("EXAM_ATTEMPT_ID");
 
-        const isFinal = await isFinalBlock(st, Number(st?.block));
-        if (isFinal) {
-          nav(`/rachafinal/${st.subjectId}`, { replace: true });
-        } else {
-          nav(`/intermission/${st.subjectId}`, { replace: true });
+          const isFinal = await isFinalBlock(st, Number(st?.block));
+          if (isFinal) {
+            nav(`/rachafinal/${st.subjectId}`, { replace: true });
+          } else {
+            nav(`/intermission/${st.subjectId}`, { replace: true });
+          }
+          return;
         }
-        return;
+
+        setState(st);
+
+        // mapear y LIMPIAR el hash en todo el objeto de pregunta
+        const mapped0 = st.question ? mapQuestionBE(st.question) : null;
+        const mapped = mapped0 ? deepStripHash(mapped0) : null;
+        setQFE(mapped);
+
+        questionStartRef.current = Date.now();
+        setRemaining(LIMIT_SEC);
+      } catch (e) {
+        console.error(e);
+        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+        nav("/dashboard", { replace: true });
+      } finally {
+        setLoading(false);
       }
-
-      setState(st);
-      setQFE(st.question ? mapQuestionBE(st.question) : null);
-      questionStartRef.current = Date.now();
-      setRemaining(LIMIT_SEC);
-    } catch (e) {
-      console.error(e);
-      sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-      nav("/dashboard", { replace: true });
-    } finally {
-      setLoading(false);
-    }
-  })();
-  return () => { mounted = false; };
-}, [aId, nav]);
-
-
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, [aId, nav]);
 
   useEffect(() => {
     if (!state?.questionId) return;
-    const id = setInterval(() => setRemaining(s => (s <= 1 ? 0 : s - 1)), 1000);
+    const id = setInterval(() => setRemaining((s) => (s <= 1 ? 0 : s - 1)), 1000);
     return () => clearInterval(id);
   }, [state?.questionId]);
 
@@ -95,83 +124,105 @@ export default function ExamRunner() {
   }, [remaining]);
 
   const Plantilla = useMemo(() => {
-  if (!qFE) return null;
-  const ui: UiTemplate = (state?.uiTemplate ?? "P1") as UiTemplate;
-  const pack = TEMPLATE_COMPONENTS[ui];
-  const tipo = qFE.tipo as TipoPreguntaFE;
-  return pack?.[tipo] ?? null;
-}, [qFE, state?.uiTemplate]);
+    if (!qFE) return null;
+    const ui: UiTemplate = (state?.uiTemplate ?? "P1") as UiTemplate;
+    const pack = TEMPLATE_COMPONENTS[ui];
+    const tipo = qFE.tipo as TipoPreguntaFE;
+    return pack?.[tipo] ?? null;
+  }, [qFE, state?.uiTemplate]);
 
-// --- Helper asíncrono: decide si ya es la ÚLTIMA racha ---
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function isFinalBlock(st: any, currentBlock?: number): Promise<boolean> {
-  if (st?.isFinal === true || st?.isLastBlock === true || st?.hasNextBlock === false) return true;
+  // --- Helper asíncrono: decide si ya es la ÚLTIMA racha ---
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function isFinalBlock(st: any, currentBlock?: number): Promise<boolean> {
+    if (st?.isFinal === true || st?.isLastBlock === true || st?.hasNextBlock === false) return true;
 
-  if (Number.isFinite(st?.blockIndex) && Number.isFinite(st?.totalBlocks)) {
-    return st.blockIndex >= st.totalBlocks - 1; // 0-based
-  }
-  if (Number.isFinite(st?.block) && Number.isFinite(st?.blocksTotal)) {
-    return st.block >= st.blocksTotal; // 1-based
-  }
-
-  try {
-    const prog = await getSubjectProgress(st.subjectId);
-    const total = Number(prog?.totalRachas) || 0;
-    const finishedBlock = Number(st?.block ?? currentBlock ?? 0);
-    return total > 0 && finishedBlock >= total;
-  } catch {
-    return false;
-  }
-}
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function onResponder(answerGiven: any) {
-  if (!state?.questionId || advancingRef.current) return;
-  advancingRef.current = true;
-  try {
-    const elapsed = Math.max(0, Date.now() - questionStartRef.current);
-    const st = await answerAttemptQuestion(aId, {
-      questionId: state.questionId,
-      answerGiven: answerGiven ?? "",
-      timeMs: elapsed,
-    });
-
-    if (st.status !== "IN_PROGRESS") {
-      // === FIN DE LA RACHA ===
-      sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-
-      const isFinal = await isFinalBlock(st, state.block);
-
-      if (isFinal) {
-        // 👉 Última racha: ir directo a Racha Final
-        nav(`/rachafinal/${st.subjectId}`, { replace: true });
-      } else {
-        // 👉 Intermedia entre rachas (sin +1)
-        try { await startIntermission(st.subjectId, state.block); } catch (e) { console.warn(e); }
-        nav(`/intermission/${st.subjectId}`, { replace: true });
-      }
-      return;
+    if (Number.isFinite(st?.blockIndex) && Number.isFinite(st?.totalBlocks)) {
+      return st.blockIndex >= st.totalBlocks - 1; // 0-based
+    }
+    if (Number.isFinite(st?.block) && Number.isFinite(st?.blocksTotal)) {
+      return st.block >= st.blocksTotal; // 1-based
     }
 
-    // Aún hay preguntas → avanzar normal
-    setState(st);
-    setQFE(st.question ? mapQuestionBE(st.question) : null);
-    setRespuestaActual(null);
-    setPuedeContinuar(false);
-    questionStartRef.current = Date.now();
-    setRemaining(LIMIT_SEC);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  } catch (e: any) {
-    console.error(e?.response?.data || e);
-    alert(e?.response?.data?.message?.[0] || e?.response?.data?.message || "No se pudo enviar la respuesta. Intenta de nuevo.");
-  } finally {
-    advancingRef.current = false;
+    try {
+      const prog = await getSubjectProgress(st.subjectId);
+      const total = Number(prog?.totalRachas) || 0;
+      const finishedBlock = Number(st?.block ?? currentBlock ?? 0);
+      return total > 0 && finishedBlock >= total;
+    } catch {
+      return false;
+    }
   }
-}
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  async function onResponder(answerGiven: any) {
+    if (!state?.questionId || advancingRef.current) return;
+    advancingRef.current = true;
+    try {
+      const elapsed = Math.max(0, Date.now() - questionStartRef.current);
+      const st = await answerAttemptQuestion(aId, {
+        questionId: state.questionId,
+        answerGiven: answerGiven ?? "",
+        timeMs: elapsed,
+      });
 
-  if (loading) return <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">Cargando…</div>;
-  if (!qFE || !state) return <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">No hay pregunta actual.</div>;
+      if (st.status !== "IN_PROGRESS") {
+        // === FIN DE LA RACHA ===
+        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+
+        const isFinal = await isFinalBlock(st, state.block);
+
+        if (isFinal) {
+          // 👉 Última racha: ir directo a Racha Final
+          nav(`/rachafinal/${st.subjectId}`, { replace: true });
+        } else {
+          // 👉 Intermedia entre rachas (sin +1)
+          try {
+            await startIntermission(st.subjectId, state.block);
+          } catch (e) {
+            console.warn(e);
+          }
+          nav(`/intermission/${st.subjectId}`, { replace: true });
+        }
+        return;
+      }
+
+      // Aún hay preguntas → avanzar normal
+      setState(st);
+
+      // mapear y LIMPIAR el hash en todo el objeto de pregunta
+      const mapped0 = st.question ? mapQuestionBE(st.question) : null;
+      const mapped = mapped0 ? deepStripHash(mapped0) : null;
+      setQFE(mapped);
+
+      setRespuestaActual(null);
+      setPuedeContinuar(false);
+      questionStartRef.current = Date.now();
+      setRemaining(LIMIT_SEC);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (e: any) {
+      console.error(e?.response?.data || e);
+      alert(
+        e?.response?.data?.message?.[0] ||
+          e?.response?.data?.message ||
+          "No se pudo enviar la respuesta. Intenta de nuevo."
+      );
+    } finally {
+      advancingRef.current = false;
+    }
+  }
+
+  if (loading)
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
+        Cargando…
+      </div>
+    );
+  if (!qFE || !state)
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
+        No hay pregunta actual.
+      </div>
+    );
 
   const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
   const ss = String(remaining % 60).padStart(2, "0");
@@ -180,20 +231,19 @@ async function onResponder(answerGiven: any) {
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
       <div className="w-full overflow-hidden">
         <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
-          {/* Reemplaza este bloque en tu JSX (dentro del return) */}
-            <div className="flex items-center gap-3">
-              <div className="flex-1 h-8">
-                <PreguntaTimerBar
-                  key={`timer-${state.currentIndex}-${state.questionId ?? ""}`} // (opcional) remount duro
-                  totalSec={LIMIT_SEC}
-                  remainingSec={remaining}
-                  questionKey={state.currentIndex}  // 👈 NUEVO: clave que cambia por pregunta
-                  className="w-full h-full"
-                />
-              </div>
-              <div className="w-[64px] text-right font-mono text-white/90">
-                {mm}:{ss}
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="flex-1 h-8">
+              <PreguntaTimerBar
+                key={`timer-${state.currentIndex}-${state.questionId ?? ""}`}
+                totalSec={LIMIT_SEC}
+                remainingSec={remaining}
+                questionKey={state.currentIndex}
+                className="w-full h-full"
+              />
+            </div>
+            <div className="w-[64px] text-right font-mono text-white/90">
+              {mm}:{ss}
+            </div>
           </div>
           <div className="mt-1 text-center text-white/80 text-sm">
             Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}

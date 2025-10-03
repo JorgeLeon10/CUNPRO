@@ -77,7 +77,7 @@ const FlipCard = ({
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
           className="absolute w-full h-full bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex flex-col items-center justify-center p-5 border-2 border-orange-400"
         >
-          <div className="w-64 h-64 md:w-75 md:h-75">
+          <div className="w-64 h-64 md:w-65 md:h-65">
             <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
           </div>
         </div>
@@ -133,7 +133,7 @@ export default function CasoEstudioV2({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <h2 className="text-center text-base md:text-xl font-bold tracking-[0.2px] text-blue-100 text-balance">
+        <h2 className="text-center text-base md:text-md font-bold tracking-[0.2px] text-blue-100 text-balance">
           {pregunta}
         </h2>
       </motion.div>
@@ -143,7 +143,7 @@ export default function CasoEstudioV2({
         {opciones.slice(0, 4).map((op, idx) => (
           <motion.div
             key={idx}
-            className="h-56 md:h-96"
+            className="h-56 md:h-95"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 + idx * 0.1 }}
