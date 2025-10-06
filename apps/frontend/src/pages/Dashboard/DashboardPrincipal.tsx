@@ -19,10 +19,26 @@ import {
   Alignment,
   useStateMachineInput,
 } from "@rive-app/react-canvas";
+
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
-import BotonProcesoAcademico from "@/assets/Rive/Buttons/01_Dashboard_procesoAcademico.riv";
-import BotonEstadisticasCurso from "@/assets/Rive/Buttons/02_Dashboard_estadisticascurso.riv";
-import BotonCentroMensajes from "@/assets/Rive/Buttons/03_Dashboard_centroMensajes.riv";
+
+import RiveButtonBasic from "@/components/DashboardPrincipal/RiveButton";
+
+//BotonProgresoAcademico
+import BtnPADesktop from "@/assets/Rive/Buttons/ProgresoAcademico/ProgresoAcademico_Desktop_Dashboard.riv";
+import BtnPAPortatil from "@/assets/Rive/Buttons/ProgresoAcademico/ProgresoAcademico_Portatil_Dashboard.riv";
+
+//BotonProgresoAcademico
+import BtnECDesktop from "@/assets/Rive/Buttons/EstadisticasCurso/EstadisticasCurso_Desktop_Dashboard.riv";
+import BtnECPortatil from "@/assets/Rive/Buttons/EstadisticasCurso/EstadisticasCurso_Portatil_Dashboard.riv";
+
+//BotonCentrodeMensajes
+import BtnCMDesktop from "@/assets/Rive/Buttons/CentroMensajes/dashboard_centrodemensajes.riv";
+import BtnPortatil from "@/assets/Rive/Buttons/CentroMensajes/centromensajes_portatil.riv";
+
+
+
+
 
 import V1 from "@/assets/Videos/Anuncio1.mp4";
 import V7 from "@/assets/Videos/Anuncio2.mp4";
@@ -56,6 +72,8 @@ const stagger = {
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
+
+
 
 /* ================= Slider de videos ================= */
 type VideoItem = { src: string; poster?: string; title?: string };
@@ -253,46 +271,7 @@ const VideoSlider: React.FC<{
 };
 /* ================= fin slider ================= */
 
-/* ================= Botón animado Rive ================= */
-type BotonAnimadoRiveProps = {
-  onClick: () => void;
-  riveSrc: string;
-  aspectRatio: string;
-};
-const BotonAnimadoRive: React.FC<BotonAnimadoRiveProps> = ({
-  onClick,
-  riveSrc,
-  aspectRatio,
-}) => {
-  const { RiveComponent, rive } = useRive({
-    src: riveSrc,
-    stateMachines: RIVE_STATE_MACHINE,
-    autoplay: true,
-    layout: new Layout({
-      fit: Fit.Cover,
-      alignment: Alignment.Center,
-    }),
-  });
-  const hoverInput = useStateMachineInput(
-    rive,
-    RIVE_STATE_MACHINE,
-    "ButtonHover"
-  );
 
-  return (
-    <motion.div
-      variants={fadeUp}
-      whileTap={{ scale: 0.98 }}
-      onClick={onClick}
-      onMouseEnter={() => hoverInput && (hoverInput.value = true)}
-      onMouseLeave={() => hoverInput && (hoverInput.value = false)}
-      className={`w-full relative cursor-pointer ${aspectRatio}`}
-    >
-      <RiveComponent className="w-full h-full" />
-    </motion.div>
-  );
-};
-/* ================= fin botón ================= */
 
 /* ================= ProgressBar ================= */
 type BarColor = "red-500" | "gray-500" | "green-500";
@@ -523,10 +502,81 @@ const Dashboard: React.FC = () => {
           </motion.div>
 
           {/* Botones animados */}
-          <div className="grid grid-cols-1 gap-4">
-            <BotonAnimadoRive onClick={goToProgress} riveSrc={BotonProcesoAcademico} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToStats} riveSrc={BotonEstadisticasCurso} aspectRatio="aspect-[365/72]" />
-            <BotonAnimadoRive onClick={goToMessages} riveSrc={BotonCentroMensajes} aspectRatio="aspect-[365/72]" />
+          <div className="grid gap-3">
+          {/* ProgresoAcademico */}
+          <div>
+              <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto">
+                  <RiveButtonBasic
+                    src={BtnPADesktop}
+                    label="Progreso Académico"
+                    className="aspect-[365/75] w-full"
+                    onClick={goToProgress}
+                    fit={Fit.Cover}
+                  />
+              </div>
+
+            {/* PORTÁTIL: 1024–1279 */}
+              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
+                <RiveButtonBasic
+                  src={BtnPAPortatil}
+                  label="Progreso Académico"
+                  className="aspect-[217/80] w-full"
+                  onClick={goToProgress}
+                  fit={Fit.Cover}
+                />
+              </div>
+          </div>
+        
+          {/* EstadisticasCurso */}
+
+          <div>
+            <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto overflow-hidden">
+                  <RiveButtonBasic
+                    src={BtnECDesktop}
+                    label="Estadisticas Curso"
+                    className="aspect-[365/75] w-full"
+                    onClick={goToStats}
+                    fit={Fit.Cover}
+                  />
+              </div>
+
+            {/* PORTÁTIL: 1024–1279 */}
+              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
+                <RiveButtonBasic
+                  src={BtnECPortatil}
+                  label="Estadisticas Curso"
+                  className="aspect-[217/80] w-full"
+                  onClick={goToStats}
+                  fit={Fit.Cover}
+                />
+              </div>
+          </div>
+
+          {/* CentroMensajes */}
+
+          <div>
+            <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto">
+                  <RiveButtonBasic
+                    src={BtnCMDesktop}
+                    label="Centro Mensajes"
+                    className="aspect-[365/75] w-full"
+                    onClick={goToMessages}
+                    fit={Fit.Cover}
+                  />
+              </div>
+
+            {/* PORTÁTIL: 1024–1279 */}
+              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
+                <RiveButtonBasic
+                  src={BtnPortatil}
+                  label="Centro Mensajes"
+                  className="aspect-[217/80] w-full"
+                  onClick={goToMessages}
+                  fit={Fit.Cover}
+                />
+              </div>
+          </div>
+              
           </div>
 
           {/* Slider de videos */}
