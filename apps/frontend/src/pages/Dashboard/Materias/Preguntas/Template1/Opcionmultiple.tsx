@@ -74,7 +74,7 @@ export default function Opcionmultiple({
 
       {/* Enunciado */}
       <div className="flex items-center justify-center text-center px-4 py-4">
-        <h2 className="text-2xl md:text-4xl font-bold leading-snug tracking-tight text-white max-w-4xl text-balance">
+        <h2 className="text-2xl md:text-2xl font-bold leading-snug tracking-tight text-white max-w-4xl text-balance">
           {enunciado}
         </h2>
       </div>

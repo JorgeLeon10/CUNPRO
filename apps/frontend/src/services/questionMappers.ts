@@ -89,36 +89,43 @@ export function mapQuestionBE(q: {
     }
 
     // --- ORDERING / ELIMINATION ---
-    const items = (Array.isArray(opts.items) ? opts.items : []).map((it, i) => ({
-      id: String(it?.id ?? i),
-      label: (it?.label ?? `Item ${i + 1}`).toString(),
-      icon: (it?.icon ?? "FaBolt") as string,
-    }));
+const items = (Array.isArray(opts.items) ? opts.items : []).map((it, i) => ({
+  id: String(it?.id ?? i),
+  label: (it?.label ?? `Item ${i + 1}`).toString(),
+  icon: (it?.icon ?? "FaBolt") as string,
+}));
 
-    // instrucción "corta" por si no hay question
-    const prompt =
-      (opts.prompt ?? opts.instruction ?? "").toString().trim() ||
-      (variant === "ORDERING"
-        ? "Arrastra y ordena los elementos"
-        : "Selecciona los elementos que corresponden");
+// instrucción corta para el encabezado (enunciado)
+const prompt =
+  (opts.prompt ?? opts.instruction ?? "").toString().trim() ||
+  (variant === "ORDERING"
+    ? "Arrastra y ordena los elementos"
+    : "Selecciona los elementos que corresponden");
 
-    const contexto =
-      (opts.context ?? "").toString().trim() ||
-      (variant === "ORDERING" ? "Ordena los elementos" : "Elimina los incorrectos");
+// ⬅️ Usa SOLO el contexto real; si no viene, queda vacío
+const contexto = (opts.context ?? "").toString().trim();
 
-    const questionText = (opts.question ?? "").toString().trim();
+// pregunta principal (lo que hoy estás viendo como título)
+const questionText =
+  (opts.question ?? "").toString().trim() ||
+  (q.text ?? "").toString().trim();
 
-    return {
-      id: String(q.id),
-      tipo: "interactiva",
-      enunciado: (q.text ?? "").toString().trim(),
-      contexto,
-      // ⬇️ preferimos la pregunta del CSV; si no viene, usamos prompt/instruction
-      pregunta: questionText || prompt,
-      opciones: items,
-      respuestaCorrecta: q.answer,
-    };
-  }
+// Evita duplicados por si prompt == pregunta
+const pregunta =
+  questionText && prompt && questionText.trim() === prompt.trim()
+    ? questionText
+    : questionText;
+
+return {
+  id: String(q.id),
+  tipo: "interactiva",
+  enunciado: prompt,      // ⬅️ antes usabas q.text
+  contexto,               // ⬅️ sin fallback “Ordena los elementos”
+  pregunta,               // ⬅️ ahora sí muestra tu pregunta real
+  opciones: items,
+  respuestaCorrecta: q.answer,
+};
+}
 
   // === CASE_STUDY ============================================================
   const opts = (q.options ?? {}) as CaseStudyOptions;

@@ -288,14 +288,14 @@ const RachaIntermedia: React.FC<RachaProps> = ({
   };
 
   const handleMinijuegoTerminado = (hasWon: boolean) => {
-    if (hasWon) {
-      setMinijuegoPerdido(false);
-      requestAdvance();
-    } else {
-      setMinijuegoPerdido(true);
-      setView("results");
-    }
-  };
+  if (hasWon) {
+    setMinijuegoPerdido(false);
+    requestAdvance();
+  } else {
+    setMinijuegoPerdido(true);
+    setView("results");
+  }
+};
 
   const handleReintentar = () => {
     setMinijuegoPerdido(false);

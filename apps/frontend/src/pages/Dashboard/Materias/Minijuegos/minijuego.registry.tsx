@@ -8,7 +8,8 @@ import TwoLaneRunner from "./Templates/TwoLaneRunner";
 // Props comunes que cada minijuego debería aceptar
 export type MinijuegoCommonProps = {
   onLoseLife?: () => void;
-  onTerminar: (hasWon: boolean) => void;
+  onTerminar: (hasWon: boolean, payload?: { score?: number }) => void; // 👈 igual que en el contenedor
+  onGameStart?: () => void;
 };
 
 export type MinijuegoMeta = {

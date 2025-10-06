@@ -103,7 +103,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
       {/* Encabezado */}
       <div className="w-full text-center mb-6">
-        <h1 className="text-2xl md:text-3xl font-bold leading-tight">{enunciado}</h1>
+        <h1 className="text-2xl md:text-ms font-bold leading-tight">{enunciado}</h1>
 
         {contexto && (
           <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
@@ -113,7 +113,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
 
         {/* 👉 Pregunta movida aquí, justo debajo del contexto */}
         {pregunta && (
-          <p className="text-base md:text-lg font-semibold text-white mt-3 leading-snug">
+          <p className="text-base md:text-md font-light text-white mt-8 leading-snug">
             {pregunta}
           </p>
         )}

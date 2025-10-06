@@ -44,72 +44,90 @@ export default function CasoEstudio({
 
   return (
     <div className="w-full max-w-5xl mx-auto py-8 px-4 font-inter">
-      
-      {/* =================================================================== */}
-      {/* ==================== CONTEXTO DESPLEGABLE ======================= */}
-      {/* =================================================================== */}
-      <motion.div layout className="bg-slate-800/50 border border-white/10 rounded-2xl mb-8">
-        {/* --- Botón para mostrar/ocultar --- */}
-        <button
-          onClick={() => setIsContextoVisible(!isContextoVisible)}
-          className="w-full flex items-center justify-between p-4 text-left"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-white/5 rounded-full p-1">
-              <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
-            </div>
-            <div>
-              <h3 className="font-bold text-amber-300">Caso de Estudio</h3>
-              <p className="text-sm text-white/60">
-                {isContextoVisible ? "Ocultar contexto" : "Toca para ver el contexto"}
-              </p>
-            </div>
-          </div>
-          <motion.span
-            animate={{ rotate: isContextoVisible ? 180 : 0 }}
-            transition={{ duration: 0.3 }}
-            className="text-white/50"
-          >
-            <IconRegistry name="FaChevronDown" />
-          </motion.span>
-        </button>
+          {/* =================================================================== */}
+{/* ==================== CONTEXTO DESPLEGABLE v3 ====================== */}
+{/* =================================================================== */}
+<motion.div
+  layout
+  className="
+    relative mb-8 overflow-hidden rounded-2xl
+    bg-[#080f2c] {/* Cambiado: Color base azul oscuro sólido y profundo */}
+    ring-1 ring-blue-500/20 {/* Cambiado: Anillo de acento azul claro */}
+    shadow-[0_8px_30px_-12px_rgba(59,130,246,0.25)] {/* Cambiado: Sombra de color azul para un efecto 'glow' sutil */}
+  "
+>
+  {/* Header */}
+  <button
+    onClick={() => setIsContextoVisible(!isContextoVisible)}
+    className="
+      w-full p-4 md:p-5 text-left
+      flex items-center justify-between gap-4
+      hover:bg-blue-950/20 transition-colors {/* Cambiado: Efecto hover sutil */}
+    "
+  >
+    <div className="flex items-center gap-4">
+      <div className="w-12 h-12 md:w-14 md:h-14 shrink-0 rounded-full p-1
+                       bg-blue-950/30 ring-1 ring-blue-500/15 flex items-center justify-center"> {/* Cambiado: Estilo del avatar */}
+        <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
+      </div>
 
-        {/* --- Contenido que se despliega --- */}
-        <AnimatePresence>
-          {isContextoVisible && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.4, ease: "easeInOut" }}
-              className="overflow-hidden"
-            >
-              <div className="border-t border-white/10 p-5 space-y-4">
-                <p className="text-white/90 text-pretty leading-relaxed">
-                  {contexto}
-                </p>
-                {contextoAmpliado && (
-                  <div className="border-t border-dashed border-white/10 pt-4">
-                    <h4 className="font-semibold text-white mb-2">Detalles Adicionales</h4>
-                    <div className="text-white/70 text-sm space-y-3 leading-relaxed">
-                      {contextoAmpliado.split(/\n{2,}/).map((p, idx) => (
-                        <p key={idx}>{p}</p>
-                      ))}
-                    </div>
-                  </div>
-                )}
+      <div className="min-w-0">
+        <h3 className="font-semibold text-slate-100 leading-none">Caso de Estudio</h3>
+        <p className="mt-1 text-xs md:text-sm text-blue-300"> {/* Cambiado: Color de texto secundario */}
+          {isContextoVisible ? "Ocultar contexto" : "Toca para ver el contexto"}
+        </p>
+      </div>
+    </div>
+
+    <motion.span
+      animate={{ rotate: isContextoVisible ? 180 : 0 }}
+      transition={{ duration: 0.2 }}
+      className="text-blue-300/80 text-xl" 
+    >
+      <IconRegistry name="FaChevronDown" />
+    </motion.span>
+  </button>
+
+  {/* Contenido */}
+  <AnimatePresence initial={false}>
+    {isContextoVisible && (
+      <motion.div
+        initial={{ height: 0, opacity: 0 }}
+        animate={{ height: "auto", opacity: 1 }}
+        exit={{ height: 0, opacity: 0 }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
+        className="overflow-hidden"
+      >
+        {/* Usamos un borde superior en lugar de un anillo para el contenido interno */}
+        <div className="px-5 md:px-6 py-5 space-y-4 border-t border-blue-500/10"> {/* Cambiado: Fondo y separador */}
+          <p className="text-slate-100 leading-relaxed text-pretty">
+            {contexto}
+          </p>
+
+          {contextoAmpliado && (
+            <div className="pt-4">
+              {/* Separador de línea */}
+              <div className="h-px w-full bg-blue-500/20 mb-3" /> {/* Cambiado: Color del separador */}
+              <h4 className="font-semibold text-blue-200 mb-2">Detalles adicionales</h4> {/* Cambiado: Color del subtítulo */}
+              <div className="text-blue-300 text-sm space-y-3 leading-relaxed"> {/* Cambiado: Color del texto */}
+                {contextoAmpliado.split(/\n{2,}/).map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </div>
       </motion.div>
+    )}
+  </AnimatePresence>
+</motion.div>
 
       {/* =================================================================== */}
       {/* =================== PREGUNTA Y OPCIONES (FIJAS) =================== */}
       {/* =================================================================== */}
       <motion.div layout>
         {/* --- Enunciado/Pregunta --- */}
-        <h2 className="text-2xl md:text-3xl font-bold text-white text-balance text-center mb-8">
+        <h2 className="text-2xl md:text-md font-bold text-white text-balance text-center mb-8">
           {pregunta}
         </h2>
 

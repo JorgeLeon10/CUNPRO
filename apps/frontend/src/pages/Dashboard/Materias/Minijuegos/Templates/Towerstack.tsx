@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 type Props = {
   onTerminar?: () => void; // (no lo usamos aquí; el contenedor termina por tiempo)
-  onLoseLife?: () => void; // 👈 nuevo: para descontar vidas en el contenedor
+  onLoseLife?: () => void; // para descontar vidas en el contenedor
 };
 
 type Size = { w: number; h: number };
@@ -161,11 +161,47 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
     return {
       blockHeight,
       baseSpeed: Math.max(150, Math.round(size.w * 0.22)),
-      speedInc: 6,
-      minWidth: Math.max(6, Math.round(size.w * 0.02)),
-      perfectTol: 6,
+      speedInc: 6,                        // velocidad extra por nivel
+      minWidth: Math.max(6, Math.round(size.w * 0.02)), // solape mínimo base
+      perfectTolBase: 0.12,               // % del ancho previo admitido como "perfect"
+      perfectTolClamp: { min: 2, max: 12 }
     };
   }, [size]);
+
+  // DIFICULTAD dinámica (1 → 6 aprox.)
+  const runStartMsRef = useRef<number>(performance.now());
+  const surgeUntilRef = useRef<number>(0);   // ráfagas de pocos segundos
+  const noisePhaseRef = useRef<number>(Math.random() * Math.PI * 2);
+
+  const getDifficulty = (nowMs: number, score: number) => {
+    const tSec = Math.max(0, (nowMs - runStartMsRef.current) / 1000);
+    // sube con tiempo y con score
+    return Math.min(6, 1 + tSec * 0.06 + score * 0.05);
+  };
+  const scheduleSurgeMaybe = (nowMs: number, d: number) => {
+    if (nowMs < surgeUntilRef.current) return;
+    const p = Math.min(0.08 + 0.04 * (d - 1), 0.35);
+    if (Math.random() < p) surgeUntilRef.current = nowMs + 2000 + Math.random() * 1200;
+  };
+
+  const speedForLevel = (lvl: number, d: number, nowMs: number) => {
+    const surgeMul = nowMs < surgeUntilRef.current ? 1.3 : 1;
+    // base crece con dificultad + nivel
+    const vBase = cfg.baseSpeed * (1 + 0.18 * (d - 1)) + cfg.speedInc * lvl;
+    // pulso suave pseudo-aleatorio (no injusto): ±10% máx con dificultad
+    noisePhaseRef.current += 0.8 + 0.25 * (d - 1);
+    const pulse = 1 + 0.10 * Math.sin(noisePhaseRef.current * 0.03);
+    return vBase * pulse * surgeMul;
+  };
+  const effectivePerfectTol = (prevWidth: number, d: number) => {
+    // reduce tolerancia con la dificultad, pero acotado
+    const raw = prevWidth * (cfg.perfectTolBase * (1 - 0.12 * (d - 1)));
+    return Math.max(cfg.perfectTolClamp.min, Math.min(cfg.perfectTolClamp.max, Math.round(raw)));
+  };
+  const effectiveMinWidth = (d: number) => {
+    // exige mayor solape a mayor dificultad (más duro)
+    return Math.max(cfg.minWidth, Math.round(cfg.minWidth * (1 + 0.35 * (d - 1))));
+  };
 
   const [gameState, setGameState] = useState<"ready" | "running" | "dead">(
     "ready",
@@ -217,6 +253,9 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
     setPerfectFlash(null);
     setFragments([]);
     lastTRef.current = null;
+    runStartMsRef.current = performance.now(); // ← reinicia cronómetro de dificultad
+    surgeUntilRef.current = 0;
+    noisePhaseRef.current = Math.random() * Math.PI * 2;
   };
 
   useEffect(() => {
@@ -224,8 +263,6 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
     resetGame();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, size]);
-
-  const speedForLevel = (lvl: number) => cfg.baseSpeed + cfg.speedInc * lvl;
 
   // Derrota centralizada
   const lose = () => {
@@ -235,7 +272,7 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
       setBest(nb);
       localStorage.setItem(LS_BEST_KEY, String(nb));
     }
-    onLoseLife?.(); // 👈 notifica al contenedor para restar vida
+    onLoseLife?.();
   };
 
   // Soltar bloque
@@ -244,6 +281,7 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
 
     if (gameState === "ready") {
       setGameState("running");
+      runStartMsRef.current = performance.now();
       return;
     }
     if (isDroppingRef.current) return;
@@ -267,7 +305,14 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
     let overlapR = Math.min(prevR, curR);
 
     const prevWidth = prev.width;
-    const perfectTol = Math.max(3, Math.round(Math.min(10, prevWidth * 0.12)));
+
+    // 🔥 dificultad aplicada:
+    const nowMs = performance.now();
+    const d = getDifficulty(nowMs, score);
+    const perfectTol = Math.max(
+      3,
+      effectivePerfectTol(prevWidth, d)
+    );
     const perfect =
       Math.abs(prevL - curL) <= perfectTol &&
       Math.abs(prevR - curR) <= perfectTol;
@@ -279,9 +324,10 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
 
     const overlapW = Math.max(0, Math.floor(overlapR - overlapL + 0.0001));
 
-    // 👇 derrota: sin solape o solape demasiado pequeño (y no es perfect)
-    if (!perfect && (overlapW <= 0 || overlapW < cfg.minWidth)) {
-      lose(); // 👈 llama a onLoseLife y muestra Game Over
+    // derrota: sin solape o solape demasiado pequeño según dificultad
+    const minW = effectiveMinWidth(d);
+    if (!perfect && (overlapW <= 0 || overlapW < minW)) {
+      lose();
       isDroppingRef.current = false;
       return;
     }
@@ -339,6 +385,7 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
       setTimeout(() => setPerfectFlash(null), 600);
     }
 
+    // siguiente bloque: mismo ancho que el fijado
     const nextWidth = fixedWidth;
     const nextY = cur.y + cfg.blockHeight;
     const nextDir: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
@@ -379,7 +426,7 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [gameState]);
 
-  // Animación
+  // Animación (aplica dificultad y ráfagas al movimiento)
   useEffect(() => {
     if (gameState === "dead") return;
 
@@ -392,10 +439,18 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
         const cur = activeRef.current;
         if (cur) {
           const lvl = stack.length - 1;
-          const v = speedForLevel(lvl);
+
+          const nowMs = performance.now();
+          const d = getDifficulty(nowMs, score);
+          const v = speedForLevel(lvl, d, nowMs);
+
+          // ráfagas ocasionales
+          scheduleSurgeMaybe(nowMs, d);
 
           let x = cur.x;
+          // eslint-disable-next-line prefer-const
           let w = cur.width;
+          // eslint-disable-next-line prefer-const
           let y = cur.y;
           let dir: 1 | -1 = cur.dir;
 
@@ -424,7 +479,7 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
       if (tickRef.current) cancelAnimationFrame(tickRef.current);
       lastTRef.current = null;
     };
-  }, [gameState, size, stack.length]);
+  }, [gameState, size, stack.length, score]);
 
   const handleRestart = () => setGameState("ready");
 
