@@ -653,7 +653,7 @@ const ProgressAcademic = () => {
 
             <div className="md:col-span-3 xl:col-span-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="sm:col-span-1 space-y-4">
-                <AnimatedMetricCard icon={<FiCheckCircle size={18} />} title="Materias aprobadas" value={student.approvedSubjects} />
+                <AnimatedMetricCard icon={<FiCheckCircle size={18} />} title="Materias presentadas" value={student.approvedSubjects} />
                 <AnimatedMetricCard icon={<FiBookOpen size={18} />} title="Créditos cursados" value={student.credits} />
                 <AnimatedMetricCard icon={<FiTrendingUp size={18} />} title="Rendimiento global" value={student.performance} />
               </div>

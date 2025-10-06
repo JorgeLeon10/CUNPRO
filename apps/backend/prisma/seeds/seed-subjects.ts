@@ -12,7 +12,7 @@ const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
   'AED04-1': 'P1', // Fundamentos Mercadeo
   'AED01-1': 'P2', // Fundamentos de administración
   'AED02-1': 'P3', // Contabilidad Básica
-  'AEE01-1': 'P1',
+  'AE001-1': 'P1',
   'AE009-1': 'P2',
   'AED03-1': 'P3',
   'TI010-1': 'P1',
@@ -94,7 +94,7 @@ type S = { code: string; name: string; credits: number; semester: number };
 
 const SEM1: S[] = [
   { code: 'AED04', name: 'Fundamentos de Mercadeo', credits: 3, semester: 1 },
-  { code: 'AEE01', name: 'Lógica para Ciencias Administrativas', credits: 3, semester: 1 },
+  { code: 'AE001', name: 'Lógica para Ciencias Administrativas', credits: 3, semester: 1 },
   { code: 'AED01', name: 'Fundamentos de Administración', credits: 2, semester: 1 },
   { code: 'AE009', name: 'Introducción al Pensamiento Lógico', credits: 2, semester: 1 },
   { code: 'AED02', name: 'Contabilidad Básica', credits: 2, semester: 1 },

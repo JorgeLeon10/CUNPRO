@@ -105,7 +105,7 @@ export default function ContenedorPreguntas({
       <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
         <div className="flex items-center gap-3">
           <div className="flex-1 h-8">
-            <PreguntaTimerBar totalSec={limitSec} remainingSec={remaining} className="w-full h-full" />
+            <PreguntaTimerBar totalSec={limitSec} remainingSec={remaining} className="w-full h-full" questionKey={indexActual} />
           </div>
           <div className="w-[64px] text-right font-mono text-white/90">{mm}:{ss}</div>
         </div>

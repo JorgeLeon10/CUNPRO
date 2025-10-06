@@ -1,4 +1,3 @@
-// apps/frontend/src/Dashboard/ExamRunner.tsx
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getAttemptState, answerAttemptQuestion, getSubjectProgress } from "@/services/attemptsService";
@@ -12,20 +11,43 @@ import { useBackTrap } from "@/hooks/useBackTrap";
 
 const LIMIT_SEC = 180;
 
-/* ===================== Helpers para limpiar el hash globalmente ===================== */
-// Quita " • ab12cd" al final, si existe
-const HASH_RE = /\s*•\s*[a-f0-9]{6}$/i;
-const stripHash = (s?: string) =>
-  typeof s === "string" ? s.replace(HASH_RE, "") : s;
+/* ===================== Timer persistente ===================== */
+/** Clave única por intento + pregunta */
+const qTimerKey = (attemptId: number, qId: number) =>
+  `exam:${attemptId}:q:${qId}:start`;
 
-/** Limpia recursivamente cualquier string dentro del objeto recibido */
+/** Garantiza que exista un timestamp de inicio (rehidrata si ya existe) */
+function ensureQuestionStart(attemptId: number, qId: number): number {
+  const key = qTimerKey(attemptId, qId);
+  const saved = Number(sessionStorage.getItem(key));
+  const startTs = Number.isFinite(saved) && saved > 0 ? saved : Date.now();
+  if (!saved) sessionStorage.setItem(key, String(startTs));
+  return startTs;
+}
+
+/** Limpia el timestamp guardado de una pregunta (cuando avanzas o terminas) */
+function clearQuestionStart(attemptId: number, qId: number) {
+  try {
+    sessionStorage.removeItem(qTimerKey(attemptId, qId));
+  } catch (e) {
+    // ignore storage errors (private mode, quota, etc.)
+    void e; // no-op to satisfy no-empty
+  }
+}
+
+/** Calcula remaining con reloj real (no decremental) */
+function computeRemainingFrom(startTs: number, totalSec: number) {
+  return Math.max(0, totalSec - Math.floor((Date.now() - startTs) / 1000));
+}
+/* ============================================================ */
+
+/* ===================== Helpers para limpiar el hash ===================== */
+const HASH_RE = /\s*•\s*[a-f0-9]{6}$/i;
+const stripHash = (s?: string) => (typeof s === "string" ? s.replace(HASH_RE, "") : s);
+
 function deepStripHash<T>(value: T): T {
-  if (typeof value === "string") {
-    return stripHash(value) as unknown as T;
-  }
-  if (Array.isArray(value)) {
-    return value.map((v) => deepStripHash(v)) as unknown as T;
-  }
+  if (typeof value === "string") return stripHash(value) as unknown as T;
+  if (Array.isArray(value)) return value.map((v) => deepStripHash(v)) as unknown as T;
   if (value && typeof value === "object") {
     const obj = value as Record<string, unknown>;
     const out: Record<string, unknown> = {};
@@ -34,7 +56,7 @@ function deepStripHash<T>(value: T): T {
   }
   return value;
 }
-/* ================================================================================ */
+/* ====================================================================== */
 
 export default function ExamRunner() {
   const { attemptId } = useParams();
@@ -63,11 +85,9 @@ export default function ExamRunner() {
   const advancingRef = useRef(false);
 
   useExamLock(true, aId);
-
-  // ⬇️ Activa el guard moderno
   useBackTrap(true, "exam");
 
-  // useEffect inicial: cuando entras al runner y el attempt ya viene cerrado
+  // Carga/rehidratación inicial
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -78,25 +98,24 @@ export default function ExamRunner() {
 
         if (st.status !== "IN_PROGRESS") {
           sessionStorage.removeItem("EXAM_ATTEMPT_ID");
-
           const isFinal = await isFinalBlock(st, Number(st?.block));
-          if (isFinal) {
-            nav(`/rachafinal/${st.subjectId}`, { replace: true });
-          } else {
-            nav(`/intermission/${st.subjectId}`, { replace: true });
-          }
+          nav(isFinal ? `/rachafinal/${st.subjectId}` : `/intermission/${st.subjectId}`, { replace: true });
           return;
         }
 
         setState(st);
 
-        // mapear y LIMPIAR el hash en todo el objeto de pregunta
+        // mapear y LIMPIAR hash
         const mapped0 = st.question ? mapQuestionBE(st.question) : null;
         const mapped = mapped0 ? deepStripHash(mapped0) : null;
         setQFE(mapped);
 
-        questionStartRef.current = Date.now();
-        setRemaining(LIMIT_SEC);
+        // ⏱️ rehidratar inicio de la pregunta actual
+        if (st.questionId) {
+          const startTs = ensureQuestionStart(aId, st.questionId);
+          questionStartRef.current = startTs;
+          setRemaining(computeRemainingFrom(startTs, LIMIT_SEC));
+        }
       } catch (e) {
         console.error(e);
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
@@ -110,16 +129,27 @@ export default function ExamRunner() {
     };
   }, [aId, nav]);
 
+  // Ticker basado en reloj real + corrige al volver de pestaña
   useEffect(() => {
     if (!state?.questionId) return;
-    const id = setInterval(() => setRemaining((s) => (s <= 1 ? 0 : s - 1)), 1000);
-    return () => clearInterval(id);
+
+    const tick = () => {
+      const startTs = questionStartRef.current;
+      setRemaining(computeRemainingFrom(startTs, LIMIT_SEC));
+    };
+
+    const id = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    tick(); // primer cálculo inmediato
+
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [state?.questionId]);
 
   useEffect(() => {
-    if (remaining === 0) {
-      void onResponder("");
-    }
+    if (remaining === 0) void onResponder("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
@@ -131,18 +161,12 @@ export default function ExamRunner() {
     return pack?.[tipo] ?? null;
   }, [qFE, state?.uiTemplate]);
 
-  // --- Helper asíncrono: decide si ya es la ÚLTIMA racha ---
+  // --- Helper: ¿última racha? ---
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function isFinalBlock(st: any, currentBlock?: number): Promise<boolean> {
     if (st?.isFinal === true || st?.isLastBlock === true || st?.hasNextBlock === false) return true;
-
-    if (Number.isFinite(st?.blockIndex) && Number.isFinite(st?.totalBlocks)) {
-      return st.blockIndex >= st.totalBlocks - 1; // 0-based
-    }
-    if (Number.isFinite(st?.block) && Number.isFinite(st?.blocksTotal)) {
-      return st.block >= st.blocksTotal; // 1-based
-    }
-
+    if (Number.isFinite(st?.blockIndex) && Number.isFinite(st?.totalBlocks)) return st.blockIndex >= st.totalBlocks - 1;
+    if (Number.isFinite(st?.block) && Number.isFinite(st?.blocksTotal)) return st.block >= st.blocksTotal;
     try {
       const prog = await getSubjectProgress(st.subjectId);
       const total = Number(prog?.totalRachas) || 0;
@@ -153,6 +177,7 @@ export default function ExamRunner() {
     }
   }
 
+  // Responder/avanzar
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function onResponder(answerGiven: any) {
     if (!state?.questionId || advancingRef.current) return;
@@ -165,17 +190,17 @@ export default function ExamRunner() {
         timeMs: elapsed,
       });
 
+      // si termina la racha
       if (st.status !== "IN_PROGRESS") {
-        // === FIN DE LA RACHA ===
-        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
+        // limpia timer de la última pregunta
+        if (state?.questionId) clearQuestionStart(aId, state.questionId);
 
+        sessionStorage.removeItem("EXAM_ATTEMPT_ID");
         const isFinal = await isFinalBlock(st, state.block);
 
         if (isFinal) {
-          // 👉 Última racha: ir directo a Racha Final
           nav(`/rachafinal/${st.subjectId}`, { replace: true });
         } else {
-          // 👉 Intermedia entre rachas (sin +1)
           try {
             await startIntermission(st.subjectId, state.block);
           } catch (e) {
@@ -189,16 +214,24 @@ export default function ExamRunner() {
       // Aún hay preguntas → avanzar normal
       setState(st);
 
-      // mapear y LIMPIAR el hash en todo el objeto de pregunta
+      // limpia timer de la pregunta que acabas de responder
+      if (state?.questionId) clearQuestionStart(aId, state.questionId);
+
+      // mapear y LIMPIAR hash de la nueva pregunta
       const mapped0 = st.question ? mapQuestionBE(st.question) : null;
       const mapped = mapped0 ? deepStripHash(mapped0) : null;
       setQFE(mapped);
 
       setRespuestaActual(null);
       setPuedeContinuar(false);
-      questionStartRef.current = Date.now();
-      setRemaining(LIMIT_SEC);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
+      // inicia/rehidrata timer de la NUEVA pregunta
+      if (st.questionId) {
+        const startTs = ensureQuestionStart(aId, st.questionId);
+        questionStartRef.current = startTs;
+        setRemaining(computeRemainingFrom(startTs, LIMIT_SEC));
+      }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       console.error(e?.response?.data || e);
       alert(

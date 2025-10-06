@@ -1,3 +1,4 @@
+// src/pages/Dashboard/Materias/Minijuegos/Minijuegocontenedor.tsx
 import React, {
   useEffect,
   useMemo,
@@ -55,6 +56,10 @@ const formatTime = (s: number) => {
   return `${mm}:${ss}`;
 };
 
+/* ====== Persistencia ====== */
+type SavedState = { id: string; lives: number; expiresAt: number };
+const MG_KEY = (id: string) => `mg:${id.toLowerCase()}:state`;
+
 const MinijuegoContenedor: React.FC<Props> = ({
   minijuegoId,
   onJuegoTerminado,
@@ -73,59 +78,122 @@ const MinijuegoContenedor: React.FC<Props> = ({
 
   const finishedRef = useRef(false);
   const intervalRef = useRef<number | null>(null);
+  const expiresAtRef = useRef<number | null>(null);
+
+  const storageKey = useMemo(() => MG_KEY(String(minijuegoId)), [minijuegoId]);
 
   const finishOnce = useCallback(
     (won: boolean) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
       setJuegoActivo(false);
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch (e) {
+        void e;
+      }
       onJuegoTerminado(won);
     },
-    [onJuegoTerminado]
+    [onJuegoTerminado, storageKey]
   );
 
-  // Reinicia estado cuando cambia el minijuego
+  // Rehidrata/Inicializa cuando cambia el minijuego
   useEffect(() => {
-    setVidas(resolved.lives);
-    setTiempo(resolved.time);
-    setJuegoActivo(true);
     finishedRef.current = false;
+    setJuegoActivo(true);
+
+    let restored = false;
+    try {
+      const raw = sessionStorage.getItem(storageKey);
+      if (raw) {
+        const saved: SavedState = JSON.parse(raw);
+        if (saved && typeof saved.expiresAt === "number") {
+          const rem = Math.max(0, Math.ceil((saved.expiresAt - Date.now()) / 1000));
+          setVidas(saved.lives ?? resolved.lives);
+          setTiempo(rem);
+          expiresAtRef.current = saved.expiresAt;
+          restored = true;
+          if (rem <= 0) {
+            // si ya venció el tiempo al recargar, cuenta como victoria por tiempo
+            finishOnce(true);
+          }
+        }
+      }
+    } catch (e) {
+      void e;
+    }
+
+    if (!restored) {
+      const exp = Date.now() + resolved.time * 1000;
+      setVidas(resolved.lives);
+      setTiempo(resolved.time);
+      expiresAtRef.current = exp;
+      try {
+        const payload: SavedState = {
+          id: String(minijuegoId).toLowerCase(),
+          lives: resolved.lives,
+          expiresAt: exp,
+        };
+        sessionStorage.setItem(storageKey, JSON.stringify(payload));
+      } catch (e) {
+        void e;
+      }
+    }
+
+    // limpiar interval al cambiar de juego
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
       intervalRef.current = null;
     }
-  }, [resolved.lives, resolved.time, minijuegoId]);
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [resolved.lives, resolved.time, storageKey, minijuegoId, finishOnce]);
 
   const handleLoseLife = useCallback(() => {
     if (!juegoActivo || finishedRef.current) return;
     setVidas((v) => {
       const next = Math.max(0, v - 1);
+      // persistir vidas
+      try {
+        const raw = sessionStorage.getItem(storageKey);
+        const saved: SavedState | null = raw ? JSON.parse(raw) : null;
+        if (saved) {
+          saved.lives = next;
+          sessionStorage.setItem(storageKey, JSON.stringify(saved));
+        }
+      } catch (e) {
+        void e;
+      }
       if (next <= 0) finishOnce(false);
       return next;
     });
-  }, [juegoActivo, finishOnce]);
+  }, [juegoActivo, finishOnce, storageKey]);
 
-  // Temporizador del juego
+  // Temporizador del juego basado en reloj real (no se pausa en background)
   useEffect(() => {
     if (!juegoActivo || finishedRef.current) return;
 
-    intervalRef.current = window.setInterval(() => {
-      setTiempo((t) => {
-        if (t <= 1) {
-          window.clearInterval(intervalRef.current!);
-          intervalRef.current = null;
-          finishOnce(true); // victoria por tiempo
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+    const tick = () => {
+      const exp = expiresAtRef.current ?? Date.now();
+      const rem = Math.max(0, Math.ceil((exp - Date.now()) / 1000));
+      setTiempo(rem);
+      if (rem <= 0) finishOnce(true);
+    };
+
+    intervalRef.current = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    tick();
 
     return () => {
       if (intervalRef.current) {
         window.clearInterval(intervalRef.current);
         intervalRef.current = null;
       }
+      document.removeEventListener("visibilitychange", tick);
     };
   }, [juegoActivo, finishOnce]);
 

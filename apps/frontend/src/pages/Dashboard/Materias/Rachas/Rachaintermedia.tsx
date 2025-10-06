@@ -20,11 +20,9 @@ type RachaProps = {
   rachaActual: number;
   totalRachas: number;
   onContinuar: () => void;
-
-  // NUEVAS / EXISTENTES
-  minijuegoId: TipoMinijuego;              // sugerido desde la página
-  onJugarRemote?: () => Promise<void>;     // persiste step=MINIGAME en backend
-  initialView?: "results" | "minigame";    // para reanudar donde quedó
+  minijuegoId?: TipoMinijuego;             
+  onJugarRemote?: () => Promise<void>;
+  initialView?: "results" | "minigame";
 };
 
 /* ================== Rive ================== */

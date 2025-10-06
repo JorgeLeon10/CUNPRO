@@ -35,91 +35,92 @@ function MateriaViewInner() {
   const [fase, setFase] = useState<FaseVista>("bienvenida");
   const [rachaActualIndex, setRachaActualIndex] = useState(0);
 
+
   const { start: startTimer, reset: resetTimer } = useRestTimer();
 
   // ======== CARGA DESDE BACKEND ========
   const [estado, setEstado] = useState<"cargando" | "ok" | "error">("cargando");
   const [materia, setMateria] = useState<MateriaUI | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const afterAttempt = Boolean(location.state?.afterAttempt);
+  const finishedBlock = location.state?.finishedBlock ?? null;
+
 
   const subjectId =
     idMateria && !isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
 
-  useEffect(() => {
+    useEffect(() => {
     const fetchAll = async () => {
       if (!subjectId) {
         setEstado("error");
         setError("ID de materia inválido.");
         return;
       }
+
       try {
-          setEstado("cargando");
+        setEstado("cargando");
 
-          const blocks = await apiGetBlocks(subjectId);
-          console.debug("[blocks desde BE]", blocks);
+        const blocks = await apiGetBlocks(subjectId);
+        console.debug("[blocks desde BE]", blocks);
 
-          let subjectName: string | undefined;
-          let uiTemplate: UiTemplate | undefined;
+        let subjectName: string | undefined;
+        let uiTemplate: UiTemplate | undefined;
 
-          const rachasCrudas: Racha[] = await Promise.all(
-            blocks.map(async (b) => {
-              const data = await apiGetQuestions(subjectId, b);
-              if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
-              if (!uiTemplate && data?.subject?.uiTemplate)
-                uiTemplate = data.subject.uiTemplate as UiTemplate;
+        const rachasCrudas: Racha[] = await Promise.all(
+          blocks.map(async (b: number) => {           // 👈 tipa b como number
+            const data = await apiGetQuestions(subjectId, b);
 
-              const raw = Array.isArray(data?.items)
-                ? (data.items as unknown as QuestionBE[])
-                : [];
-              const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
-              return { id: b, preguntas };
-            }),
-          );
+            if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
+            if (!uiTemplate && data?.subject?.uiTemplate)
+              uiTemplate = data.subject.uiTemplate as UiTemplate;
 
-          const rachas = rachasCrudas.filter(
-            (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
-          );
+            const raw = Array.isArray(data?.items)
+              ? (data.items as unknown as QuestionBE[])
+              : [];
+            const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
+            return { id: b, preguntas };
+          }),
+        );
 
-          setMateria({ nombre: subjectName, uiTemplate, rachas });
-          setEstado("ok");
+        const rachas = rachasCrudas.filter(
+          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
+        );
 
-          // comportamiento por defecto
-          setFase("bienvenida");
-          setRachaActualIndex(0);
+        setMateria({ nombre: subjectName, uiTemplate, rachas });
+        setEstado("ok");
 
-          // 👇 si venimos de una racha recién terminada, abrir RachaIntermedia
-          if (location?.state?.afterAttempt) {
-            const finishedBlock = location.state.finishedBlock;
-            const idx = rachas.findIndex(r => Number(r.id) === Number(finishedBlock));
-            if (idx >= 0) {
-            // ¿era la última racha?
+        // comportamiento por defecto
+        setFase("bienvenida");
+        setRachaActualIndex(0);
+
+        // Si vienes de una racha recién terminada, abrir RachaIntermedia
+        if (afterAttempt) {
+          const idx = rachas.findIndex(r => Number(r.id) === Number(finishedBlock));
+          if (idx >= 0) {
             const esUltima = idx >= rachas.length - 1;
-
-            if (esUltima) {
-              // Ir directo a la pantalla final
-              setFase("fin-materia");
-            } else {
-              // Mostrar zona de descanso entre rachas
+            if (esUltima) setFase("fin-materia");
+            else {
               setRachaActualIndex(idx);
               setFase("fin-racha");
             }
           }
-
-            // limpiar el state para no repetir al refrescar
-            navigate(".", { replace: true, state: null });
-          }
-        } catch (e: unknown) {
-          const msg =
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            (e as any)?.response?.data?.message ||
-            (e as Error)?.message ||
-            "Error cargando preguntas.";
-          setEstado("error");
-          setError(msg);
+          // limpiar el state para no repetir al refrescar
+          navigate(".", { replace: true, state: null });
         }
+      } catch (e: unknown) {
+        const msg =
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (e as any)?.response?.data?.message ||
+          (e as Error)?.message ||
+          "Error cargando preguntas.";
+        setEstado("error");
+        setError(msg);
+      }
     };
+
     fetchAll();
-  }, [subjectId]);
+  }, [subjectId, afterAttempt, finishedBlock, navigate]); 
+
 
   // ======== INICIAR RACHA → IR A /exam/:attemptId ========
   const startRachaByIndex = useCallback(
@@ -233,7 +234,7 @@ function MateriaViewInner() {
         <RachaIntermedia
           rachaActual={rachaActualIndex + 1}
           totalRachas={materia.rachas.length}
-          onContinuar={handleSiguienteRacha}
+          onContinuar={handleSiguienteRacha} 
         />
       );
 

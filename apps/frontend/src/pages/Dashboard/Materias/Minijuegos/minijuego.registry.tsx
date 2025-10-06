@@ -1,3 +1,4 @@
+// src/pages/Dashboard/Materias/Minijuegos/minijuego.registry.tsx
 import React from "react";
 import Flappycun from "./Templates/Flappycun";
 import CaveFlyer from "./Templates/CaveFlyer";
