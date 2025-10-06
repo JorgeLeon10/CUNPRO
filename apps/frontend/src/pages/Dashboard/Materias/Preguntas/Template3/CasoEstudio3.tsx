@@ -17,16 +17,6 @@ type Props = {
 
 const RIVE_STATE_MACHINE = "State Machine 1";
 
-const RiveCharacterAnimation = () => {
-    const { RiveComponent } = useRive({
-      src: Alejito,
-      stateMachines: RIVE_STATE_MACHINE,
-      autoplay: true,
-      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    });
-    return <RiveComponent className="w-full h-full" />;
-  };
-
 export default function CasoEstudioV3({
   enunciado,
   contexto,
@@ -39,8 +29,16 @@ export default function CasoEstudioV3({
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [mostrarMas, setMostrarMas] = useState(false);
 
-  // Personaje (se mantiene)
-  
+  // Animación Rive
+  const RiveCharacterAnimation = () => {
+    const { RiveComponent } = useRive({
+      src: Alejito,
+      stateMachines: RIVE_STATE_MACHINE,
+      autoplay: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+    });
+    return <RiveComponent className="w-full h-full" />;
+  };
 
   useEffect(() => {
     onChange(seleccion);
@@ -48,37 +46,42 @@ export default function CasoEstudioV3({
   }, [seleccion, onChange, onValidityChange]);
 
   return (
-    <div className="w-full max-w-7xl mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
-      {/* (Eliminada la barra local) */}
-
+    <div className="w-full max-w-full mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
       {/* Enunciado */}
       <motion.h1
-        className="text-2xl md:text-3xl font-bold text-center mb-4 text-balance"
+        className="text-lg md:text-2xl font-bold text-center mb-3 md:mb-4 text-balance"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
       >
         {enunciado}
       </motion.h1>
 
-      {/* Layout asimétrico */}
-      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2.0fr] gap-10 items-start">
+      {/* Layout asimétrico — restaurado en desktop */}
+      <div className="flex-grow grid grid-cols-1 md:grid-cols-[1fr_2fr] gap-4 md:gap-10 items-start">
         {/* Columna izquierda: personaje */}
-        <div className="w-full h-full border border-[#00D3F2] rounded-xl ">
-          <RiveCharacterAnimation />
+        <div className="w-full h-full border rounded-xl border-cyan-400 bg-black/10 overflow-hidden">
+          {/* En móvil: alto explícito para que SIEMPRE se vea */}
+          <div className="block md:hidden w-full h-52 xs:h-60 sm:h-72">
+            <RiveCharacterAnimation />
+          </div>
+          {/* En desktop: igual que antes, ocupa todo el alto de su celda */}
+          <div className="hidden md:block w-full h-full">
+            <RiveCharacterAnimation />
+          </div>
         </div>
 
         {/* Columna derecha: contenido */}
-        <div className="w-full h-full flex flex-col gap-5">
+        <div className="w-full h-full flex flex-col gap-4 md:gap-5">
           {/* Contexto */}
           <motion.div
-            className="w-full rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm p-5 text-sm text-white/90 text-pretty"
+            className="w-full rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm p-4 md:p-5 text-[0.9rem] md:text-sm text-white/90 text-pretty"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
           >
             <p>{contexto}</p>
             {contextoAmpliado && (
-              <div className="text-center mt-4">
+              <div className="text-center mt-3 md:mt-4">
                 <button
                   onClick={() => setMostrarMas(true)}
                   className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-1.5 text-xs font-semibold text-blue-200 hover:bg-white/5 transition-colors"
@@ -91,34 +94,35 @@ export default function CasoEstudioV3({
 
           {/* Pregunta */}
           <motion.div
-            className="w-full rounded-xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-5"
+            className="w-full rounded-xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-4 md:p-5"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.6 }}
           >
-            <h2 className="text-center text-base font-bold text-blue-100 text-balance">
+            <h2 className="text-center text-[0.95rem] md:text-base font-bold text-blue-100 text-balance">
               {pregunta}
             </h2>
           </motion.div>
 
           {/* Opciones */}
-          <div className="flex-grow flex flex-col gap-3 justify-center">
+          <div className="flex-grow flex flex-col gap-2.5 md:gap-3 justify-center">
             {opciones.map((op, i) => {
               const isSelected = seleccion === op;
               return (
                 <motion.button
                   key={i}
                   onClick={() => setSeleccion(op)}
-                  className={`relative rounded-lg p-8 text-left font-semibold border-2 transition-all duration-300 w-full text-sm ${
-                    isSelected
+                  className={`relative rounded-lg text-left font-semibold border-2 transition-all duration-300 w-full
+                              px-4 py-3 md:p-6 text-[0.9rem] md:text-sm
+                    ${isSelected
                       ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
                       : "bg-white/5 border-white/10 text-white hover:bg-white/10"
-                  }`}
+                    }`}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.2, delay: 0.1 + i * 0.1 }}
-                  whileHover={{ scale: isSelected ? 1 : 1.03 }}
-                  whileTap={{ scale: 0.9 }}
+                  whileHover={{ scale: isSelected ? 1 : 1.02 }}
+                  whileTap={{ scale: 0.98 }}
                 >
                   <span className="text-pretty">{op}</span>
                 </motion.button>
