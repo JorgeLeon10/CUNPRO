@@ -18,6 +18,7 @@ import type {
 async function loadExcel(): Promise<typeof ExcelJSTypes> {
   const mod = await import("exceljs");
   // Algunos bundlers exponen default; otros no. Normalizamos.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (mod as any).default ?? mod;
 }
 

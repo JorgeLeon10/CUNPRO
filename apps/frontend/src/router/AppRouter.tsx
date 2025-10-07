@@ -6,7 +6,7 @@ import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
 import Terms from "../pages/onboarding/Terms";
-import Welcome from "../pages/onboarding/Welcome";
+import Welcome from "../pages/onboarding/OnboardingPrincipal";
 import Homologacion from "../pages/onboarding/Homologacion";
 
 import Saludo from "../pages/Tutorial/Saludo";

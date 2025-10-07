@@ -33,7 +33,7 @@ export const MINIJUEGO_REGISTRY = {
   },
   caveflyer: {
     component: CaveFlyer,
-    defaultLives: 4,
+    defaultLives: 3,
     defaultTime: 150,
     title: "Cave Flyer",
   },
@@ -45,7 +45,7 @@ export const MINIJUEGO_REGISTRY = {
   },
   twolanerunner: {
     component: TwoLaneRunner,
-    defaultLives: 5,
+    defaultLives: 3,
     defaultTime: 180,
     title: "Two Lane Runner",
   },
