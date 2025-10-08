@@ -1,8 +1,24 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap');
 
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
+/* ---------- BASE ---------- */
+:root {
+  font-family: 'Montserrat', sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  color-scheme: light ;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
 
+/* ---------- ANIMACIONES ---------- */
 @keyframes fade-in {
   0% { opacity: 0; transform: scale(0.98); }
   100% { opacity: 1; transform: scale(1); }
@@ -12,40 +28,40 @@
   animation: fade-in 1s ease-out;
 }
 
+/* ---------- COMPONENTES ---------- */
+@layer components {
+  /* Campo base claro */
+  .input-style {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 
+           text-slate-900 placeholder-slate-400 transition-colors
+           focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
+  }
 
-:root {
-  font-family:  'Montserrat', sans-serif;;
-  line-height: 1.5;
-  font-weight: 400;
+  /* Tarjeta blanca con sombra sutil (para el formulario) */
+  .auth-card {
+    @apply bg-white rounded-2xl shadow-xl ring-1 ring-slate-200;
+  }
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Fondo de página claro con leve gradiente */
+  .page-bg {
+    @apply bg-gradient-to-br from-indigo-50 to-white;
+  }
 }
 
 
+/* ---------- MODO CLARO ---------- */
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
     background-color: #ffffff;
   }
+
   a:hover {
     color: #747bff;
   }
-
-  @layer components {
-  .input-style {
-    @apply w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-slate-300 placeholder-slate-500 transition-colors focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500;
-  }
 }
 
-}
-/* Fullscreen “real” del contenedor del slider */
+/* ---------- FULLSCREEN ---------- */
 .fs-container:fullscreen,
 .fs-container:-webkit-full-screen {
   width: 100vw !important;
@@ -53,18 +69,26 @@
   border-radius: 0 !important;
 }
 
-/* Asegura que el <video> llene la pantalla */
 .fs-container:fullscreen video,
 .fs-container:-webkit-full-screen video {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover;   /* usa "contain" si prefieres sin recorte */
+  object-fit: cover;
   background: #000;
 }
 
-/* Opcional: que los botones se vean arriba a la derecha en fullscreen */
 .fs-container:fullscreen .fs-controls,
 .fs-container:-webkit-full-screen .fs-controls {
   top: 1rem !important;
   right: 1rem !important;
+}
+
+/* ---------- BASE GLOBAL ---------- */
+@layer base {
+  body {
+    @apply bg-white text-slate-900;
+  }
+  * {
+    @apply border-slate-200;
+  }
 }
