@@ -5,9 +5,9 @@ import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
 
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
-import Terms from "../pages/onboarding/Terms";
+
 import Welcome from "../pages/onboarding/OnboardingPrincipal";
-import Homologacion from "../pages/onboarding/Homologacion";
+
 
 import Saludo from "../pages/Tutorial/Saludo";
 import TutorialIntro from "../pages/Tutorial/TutorialIntro";
@@ -71,9 +71,7 @@ export default function AppRouter() {
             }
           >
             {/* Onboarding */}
-            <Route path="/terms" element={<Terms />} />
             <Route path="/welcome" element={<Welcome />} />
-            <Route path="/homologacion" element={<Homologacion />} />
             <Route path="/saludo" element={<Saludo />} />
             <Route path="/tutorial" element={<TutorialIntro />} />
             <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />

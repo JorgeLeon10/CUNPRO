@@ -177,12 +177,15 @@ const CentroMensajes: React.FC = () => {
           </div>
 
           <motion.div
-            className="w-90 h-90 mx-auto mt-8 drop-shadow-xl"
-            animate={{ y: [0, -6, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          >
-            <CharacterRiveAnimation />
-          </motion.div>
+          className="mx-auto mt-8 drop-shadow-xl
+                    w-[280px] h-[280px]
+                    sm:w-[340px] sm:h-[340px]
+                    lg:w-[400px] lg:h-[400px]"
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <CharacterRiveAnimation />
+        </motion.div>
         </motion.div>
 
         <motion.div

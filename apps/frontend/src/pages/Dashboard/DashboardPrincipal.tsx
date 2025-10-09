@@ -9,6 +9,8 @@ import {
   FiChevronRight,
   FiMaximize,
   FiMinimize,
+  FiZap,
+  FiBarChart2,
 } from "react-icons/fi";
 import { motion } from "framer-motion";
 
@@ -19,6 +21,9 @@ import {
   Alignment,
   useStateMachineInput,
 } from "@rive-app/react-canvas";
+
+import type { IconType } from "react-icons";
+import {  FiMessageSquare,  } from "react-icons/fi";
 
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
 
@@ -57,6 +62,73 @@ import type { SemesterSummary } from "@/types/academico";
 // 👇 Nuevo: usa el menú desacoplado
 import Menu from "@/components/Ui/Menu";
 
+
+type StaticBtnProps = {
+  title: string;
+  subtitle: string;
+  onClick: () => void;
+  icon: IconType;
+  // esquema visual según el botón
+  scheme: "progress" | "stats" | "help";
+};
+
+const schemeMap = {
+  progress: {
+    // título azul (como screenshot)
+    titleCls: "text-[#2E60FF]",
+    // capsulita de icono con violeta-azulado
+    pillCls:
+      "bg-[rgba(83,71,255,0.10)] ring-1 ring-[rgba(83,71,255,0.35)]",
+  },
+  stats: {
+    titleCls: "text-[#6B5BFF]", // morado
+    pillCls:
+      "bg-[rgba(142,124,255,0.10)] ring-1 ring-[rgba(142,124,255,0.35)]",
+  },
+  help: {
+    titleCls: "text-[#F2B544]", // dorado
+    pillCls:
+      "bg-[rgba(242,181,68,0.10)] ring-1 ring-[rgba(242,181,68,0.35)]",
+  },
+} as const;
+
+const StaticDashboardButton: React.FC<StaticBtnProps> = ({
+  title,
+  subtitle,
+  onClick,
+  icon: Icon,
+  scheme,
+}) => {
+  const s = schemeMap[scheme];
+  return (
+    <button
+      onClick={onClick}
+      className="w-full rounded-2xl bg-white text-slate-900 border border-white/50 shadow
+                 hover:shadow-md transition-shadow px-4 py-3
+                 flex items-center gap-4"
+    >
+      {/* icono en “cápsula” */}
+      <span
+        className={`h-12 w-12 rounded-xl flex items-center justify-center ${s.pillCls}`}
+      >
+        <Icon className={`${s.titleCls.replace("text", "fill")} h-6 w-6`} />
+      </span>
+
+      {/* textos */}
+      <span className="flex-1 text-left leading-tight">
+        <span className={`block text-base font-semibold ${s.titleCls}`}>
+          {title}
+        </span>
+        <span className="block text-[13px] text-slate-400">{subtitle}</span>
+      </span>
+
+      {/* chevron (opcional) */}
+      <FiChevronRight className="h-5 w-5 text-slate-300" />
+    </button>
+  );
+};
+
+
 /* ---------- anim variants ---------- */
 const pageFade = {
   initial: { opacity: 0 },
@@ -75,6 +147,8 @@ const RIVE_STATE_MACHINE = "State Machine 1";
 
 
 
+
+
 /* ================= Slider de videos ================= */
 type VideoItem = { src: string; poster?: string; title?: string };
 type Corner = "tr" | "tl" | "br" | "bl";
@@ -82,41 +156,48 @@ type Corner = "tr" | "tl" | "br" | "bl";
 const VideoSlider: React.FC<{
   items: VideoItem[];
   className?: string;
-  heightClass?: string;
+  // ya no usamos heightClass; forzamos aspect ratio 16:9 responsive
   audioPos?: Corner;
-}> = ({
-  items,
-  className = "",
-  heightClass = "h-56 md:h-64 xl:h-72",
-  audioPos = "tr",
-}) => {
+}> = ({ items, className = "", audioPos = "tr" }) => {
   const [idx, setIdx] = useState(0);
   const [audioOn, setAudioOn] = useState(false);
   const [isFs, setIsFs] = useState(false);
+  const [isReady, setIsReady] = useState(false);     // para crossfade
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
-  const next = useCallback(
-    () => setIdx((i) => (i + 1) % items.length),
-    [items.length]
-  );
-  const prev = useCallback(
-    () => setIdx((i) => (i - 1 + items.length) % items.length),
-    [items.length]
-  );
+  const next = useCallback(() => setIdx(i => (i + 1) % items.length), [items.length]);
+  const prev = useCallback(() => setIdx(i => (i - 1 + items.length) % items.length), [items.length]);
 
-  // Reproducción & auto-next
+  const current = items[idx];
+
+  // Cambia src sin remount + reproduce al tener metadata
   useEffect(() => {
-    if (!items.length) return;
     const v = videoRef.current;
     if (!v) return;
+    setIsReady(false);
+    v.pause();
     v.muted = !audioOn;
-    v.currentTime = 0;
-    v.play().catch(() => {});
+    // Forzamos el cambio de src de forma controlada
+    if (v.src !== current.src) {
+      v.src = current.src;
+    }
+    if (current.poster) v.poster = current.poster;
+    v.load();
+    const onMeta = () => {
+      setIsReady(true);
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    };
     const onEnded = () => next();
+
+    v.addEventListener("loadedmetadata", onMeta);
     v.addEventListener("ended", onEnded);
-    return () => v.removeEventListener("ended", onEnded);
-  }, [idx, items.length, next, audioOn]);
+    return () => {
+      v.removeEventListener("loadedmetadata", onMeta);
+      v.removeEventListener("ended", onEnded);
+    };
+  }, [idx, current.src, current.poster, next, audioOn]);
 
   // Toggle audio
   useEffect(() => {
@@ -126,6 +207,7 @@ const VideoSlider: React.FC<{
     if (!v.paused) v.play().catch(() => {});
   }, [audioOn]);
 
+  // Fullscreen helpers
   const enterFullscreen = useCallback(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const v = videoRef.current as any;
@@ -136,9 +218,7 @@ const VideoSlider: React.FC<{
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const target = (containerRef.current as any) || v;
-    if (target && target.requestFullscreen) {
-      target.requestFullscreen().catch(() => {});
-    }
+    if (target && target.requestFullscreen) target.requestFullscreen().catch(() => {});
   }, []);
   const exitFullscreen = useCallback(() => {
     if (document.fullscreenElement && document.exitFullscreen) {
@@ -156,25 +236,9 @@ const VideoSlider: React.FC<{
     return () => document.removeEventListener("fullscreenchange", onChange);
   }, []);
 
-  useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const v = videoRef.current as any;
-    if (!v) return;
-    const onBegin = () => setIsFs(true);
-    const onEnd = () => setIsFs(false);
-    v.addEventListener("webkitbeginfullscreen", onBegin);
-    v.addEventListener("webkitendfullscreen", onEnd);
-    return () => {
-      v.removeEventListener("webkitbeginfullscreen", onBegin);
-      v.removeEventListener("webkitendfullscreen", onEnd);
-    };
-  }, [idx]);
-
   if (!items.length) {
     return (
-      <div
-        className={`relative rounded-2xl border border-white/40 bg-black/20 ${heightClass} ${className} flex items-center justify-center`}
-      >
+      <div className={`relative rounded-2xl border border-white/40 bg-black/20 aspect-video ${className} flex items-center justify-center`}>
         <span className="text-sm text-white/70">
           Agrega videos al arreglo <code>videoItems</code>
         </span>
@@ -182,7 +246,6 @@ const VideoSlider: React.FC<{
     );
   }
 
-  const current = items[idx];
   const pos: Record<Corner, string> = {
     tr: "top-2 right-2",
     tl: "top-2 left-2",
@@ -193,38 +256,36 @@ const VideoSlider: React.FC<{
   return (
     <motion.div
       ref={containerRef}
-      variants={fadeUp}
-      className={`relative rounded-2xl overflow-hidden border border-white/40 bg-black/20 backdrop-blur-sm shadow-lg ${heightClass} ${className}`}
+      variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}
+      initial="hidden"
+      animate="show"
+      className={`relative rounded-2xl overflow-hidden border border-white/40 bg-black/20 backdrop-blur-sm shadow-lg aspect-video w-full ${className}`}
     >
+      {/* Capa de video tamaño fijo: absolute + object-cover evita reflow */}
       <video
-        key={idx}
         ref={videoRef}
-        className="w-full h-full object-cover"
-        src={current.src}
-        poster={current.poster}
+        className={`absolute inset-0 w-full h-full object-cover will-change-transform transition-opacity duration-200 ${isReady ? "opacity-100" : "opacity-0"}`}
+        // NOTA: sin key, React no desmonta el nodo -> no hay salto
         autoPlay
         muted={!audioOn}
         playsInline
         preload="metadata"
         controls={false}
-        onLoadedData={() => videoRef.current?.play().catch(() => {})}
         onError={(e) => console.error("Error cargando video:", current.src, e)}
       />
 
+      {/* Overlay */}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/25 to-black/0 z-10" />
 
+      {/* Controles (audio + fullscreen) */}
       <div className={`absolute ${pos[audioPos]} z-20 flex gap-2`}>
         <button
-          onClick={() => setAudioOn((on) => !on)}
+          onClick={() => setAudioOn(on => !on)}
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 backdrop-blur-md ring-1 ring-white/40 shadow-sm hover:bg-white/25 hover:ring-white/60 transition"
           title={audioOn ? "Desactivar audio" : "Activar audio"}
           aria-label={audioOn ? "Desactivar audio" : "Activar audio"}
         >
-          {audioOn ? (
-            <FiVolume2 className="h-5 w-5 text-white drop-shadow" />
-          ) : (
-            <FiVolumeX className="h-5 w-5 text-white drop-shadow" />
-          )}
+          {audioOn ? <FiVolume2 className="h-5 w-5 text-white drop-shadow" /> : <FiVolumeX className="h-5 w-5 text-white drop-shadow" />}
         </button>
 
         <button
@@ -233,14 +294,11 @@ const VideoSlider: React.FC<{
           title={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
           aria-label={isFs ? "Salir de pantalla completa" : "Pantalla completa"}
         >
-          {isFs ? (
-            <FiMinimize className="h-5 w-5 text-white drop-shadow" />
-          ) : (
-            <FiMaximize className="h-5 w-5 text-white drop-shadow" />
-          )}
+          {isFs ? <FiMinimize className="h-5 w-5 text-white drop-shadow" /> : <FiMaximize className="h-5 w-5 text-white drop-shadow" />}
         </button>
       </div>
 
+      {/* Prev / Next */}
       <button
         onClick={prev}
         className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/35 p-2 text-white ring-1 ring-white/20 hover:bg-black/55 transition z-20 border"
@@ -256,22 +314,84 @@ const VideoSlider: React.FC<{
         <FiChevronRight />
       </button>
 
+      {/* Dots */}
       <div className="absolute bottom-2 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
         {items.map((_, i) => (
           <span
             key={i}
-            className={`h-1.5 rounded-full transition-all ${
-              i === idx ? "w-5 bg-white" : "w-2 bg-white/50"
-            }`}
+            className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-2 bg-white/50"}`}
           />
         ))}
       </div>
+
+      {/* (Opcional) Preload del siguiente video para suavizar el salto */}
+      <link
+        rel="preload"
+        as="video"
+        href={items[(idx + 1) % items.length]?.src}
+      />
     </motion.div>
   );
 };
+
 /* ================= fin slider ================= */
 
+type ActionButtonProps = {
+  label: string;
+  subtitle: string;
+  onClick: () => void;
+  riveDesktopSrc: string; // XL (≥1280)
+  riveLaptopSrc: string;  // LG (1024–1279)
+  icon: IconType;
+  scheme: "progress" | "stats" | "help";
+};
 
+const ActionButton: React.FC<ActionButtonProps> = ({
+  label,
+  subtitle,
+  onClick,
+  riveDesktopSrc,
+  riveLaptopSrc,
+  icon,
+  scheme,
+}) => {
+  return (
+    <div className="w-full max-w-[420px] mx-auto">
+      {/* XL (≥1280): Rive Desktop */}
+      <div className="hidden xl:block">
+        <RiveButtonBasic
+          src={riveDesktopSrc}
+          label={label}
+          className="aspect-[365/75] w-full"
+          onClick={onClick}
+          fit={Fit.Cover}
+        />
+      </div>
+
+      {/* LG only (1024–1279): Rive Portátil */}
+      <div className="hidden lg:block xl:hidden">
+        <RiveButtonBasic
+          src={riveLaptopSrc}
+          label={label}
+          className="aspect-[217/80] w-full"
+          onClick={onClick}
+          fit={Fit.Cover}
+        />
+      </div>
+
+      {/* < LG (≤1023): botón estático con el mismo look */}
+      <div className="lg:hidden">
+        <StaticDashboardButton
+          title={label}
+          subtitle={subtitle}
+          onClick={onClick}
+          icon={icon}
+          scheme={scheme}
+        />
+      </div>
+    </div>
+  );
+};
 
 /* ================= ProgressBar ================= */
 type BarColor = "red-500" | "gray-500" | "green-500";
@@ -501,88 +621,40 @@ const Dashboard: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* Botones animados */}
-          <div className="grid gap-3">
-          {/* ProgresoAcademico */}
-          <div>
-              <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto">
-                  <RiveButtonBasic
-                    src={BtnPADesktop}
-                    label="Progreso Académico"
-                    className="aspect-[365/75] w-full"
-                    onClick={goToProgress}
-                    fit={Fit.Cover}
-                  />
-              </div>
-
-            {/* PORTÁTIL: 1024–1279 */}
-              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
-                <RiveButtonBasic
-                  src={BtnPAPortatil}
-                  label="Progreso Académico"
-                  className="aspect-[217/80] w-full"
-                  onClick={goToProgress}
-                  fit={Fit.Cover}
-                />
-              </div>
-          </div>
-        
-          {/* EstadisticasCurso */}
-
-          <div>
-            <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto overflow-hidden">
-                  <RiveButtonBasic
-                    src={BtnECDesktop}
-                    label="Estadisticas Curso"
-                    className="aspect-[365/75] w-full"
-                    onClick={goToStats}
-                    fit={Fit.Cover}
-                  />
-              </div>
-
-            {/* PORTÁTIL: 1024–1279 */}
-              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
-                <RiveButtonBasic
-                  src={BtnECPortatil}
-                  label="Estadisticas Curso"
-                  className="aspect-[217/80] w-full"
-                  onClick={goToStats}
-                  fit={Fit.Cover}
-                />
-              </div>
-          </div>
-
-          {/* CentroMensajes */}
-
-          <div>
-            <div className="block lg:hidden xl:block w-full max-w-[420px] mx-auto">
-                  <RiveButtonBasic
-                    src={BtnCMDesktop}
-                    label="Centro Mensajes"
-                    className="aspect-[365/75] w-full"
-                    onClick={goToMessages}
-                    fit={Fit.Cover}
-                  />
-              </div>
-
-            {/* PORTÁTIL: 1024–1279 */}
-              <div className="hidden lg:block xl:hidden w-full max-w-[420px] mx-auto">
-                <RiveButtonBasic
-                  src={BtnPortatil}
-                  label="Centro Mensajes"
-                  className="aspect-[217/80] w-full"
-                  onClick={goToMessages}
-                  fit={Fit.Cover}
-                />
-              </div>
-          </div>
-              
+          {/* Botones (Rive en XL/LG, estático en MD/SM) */}
+            <div className="grid gap-3">
+            <ActionButton
+              label="Progreso Académico"
+              subtitle="Resumen de tu avance por curso"
+              onClick={goToProgress}
+              riveDesktopSrc={BtnPADesktop}
+              riveLaptopSrc={BtnPAPortatil}
+              icon={FiZap}                 // o el ícono que uses
+              scheme="progress"
+            />
+            <ActionButton
+              label="Estadísticas del curso"
+              subtitle="Rendimiento, tiempo e hitos."
+              onClick={goToStats}
+              riveDesktopSrc={BtnECDesktop}
+              riveLaptopSrc={BtnECPortatil}
+              icon={FiBarChart2}           // cambia por el que prefieras
+              scheme="stats"
+            />
+            <ActionButton
+              label="Centro de ayuda"
+              subtitle="Contáctanos"
+              onClick={goToMessages}
+              riveDesktopSrc={BtnCMDesktop}
+              riveLaptopSrc={BtnPortatil}
+              icon={FiMessageSquare}
+              scheme="help"
+            />
           </div>
 
           {/* Slider de videos */}
           <VideoSlider
             items={videoItems}
-            heightClass="h-56 md:h-62 xl:h-70"
             audioPos="tr"
           />
         </div>
