@@ -28,9 +28,6 @@ import TextPressure from "@/components/Utils/TextPressure";
 import FlechaScroll from "@/assets/onboarding/scroll.svg";
 import RotatingText from "@/components/Utils/RotatingText";
 import MagicBento from "@/components/Utils/MagicBento";
-import StarBorder from "@/components/Utils/StarBorder";
-
-
 
 
 /* === THEME === */
@@ -409,6 +406,7 @@ const WelcomeScreen: React.FC = () => {
               className="text-[clamp(28px,5vw,48px)] font-extrabold text-center"
               text="¿Cómo es el proceso de homologación?"
               as="h4"
+ 
             />
 
             <motion.p
@@ -504,148 +502,148 @@ const WelcomeScreen: React.FC = () => {
           </motion.section>
 
           {/* Términos y Condiciones — versión pro, elegante y consistente */}
-          <motion.section
-            className="min-h-[90vh] flex flex-col lg:flex-row items-center justify-center p-8 gap-12"
-          >
-            {/* Animación (se mantiene) */}
-            <motion.div
-              className="hidden lg:block w-1/3 max-w-md h-[26rem]"
-              variants={sectionVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-            >
-              <RiveCharacterAnimation />
-            </motion.div>
-
-            {/* Card legal / privacidad */}
-            <motion.div
-              className="w-full lg:w-2/3 max-w-2xl"
-              variants={sectionVariants}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true }}
-            >
-              <StarBorder
-                as="button" color="#a78bfa" speed="7s" thickness={2}
+            <motion.section className="min-h-[90vh] flex flex-col lg:flex-row items-center justify-center p-8 gap-12">
+              {/* Animación (se mantiene) */}
+              <motion.div
+                className="hidden lg:block w-1/3 max-w-md h-[26rem]"
+                variants={sectionVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
               >
-                {/* Encabezado */}
-                <div className="px-2 text-center">
-                  <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 bg-white/5 border border-white/10 text-white/80 text-xs md:text-sm">
-                    <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                    Marco legal y privacidad
-                  </div>
+                <RiveCharacterAnimation />
+              </motion.div>
 
-                  <AnimatedText
-                    text="Términos y Condiciones"
-                    el="h2"
-                    className={`mt-4 text-[clamp(22px,3.5vw,32px)] font-bold ${ACCENT_GRADIENT} bg-clip-text text-transparent`}
-                    staggerDuration={0.01}
-                    initialDelay={0}
-                  />
-
-                  <p className="mt-3 text-white/85 text-base md:text-lg leading-relaxed">
-                    Antes de continuar, conoce cómo protegemos tus datos y las
-                    reglas de uso de la plataforma.
-                  </p>
-
-                  <motion.div
-                    className="mx-auto mt-4 h-[3px] rounded-full bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-400 w-[70%]"
-                    initial={{ scaleX: 0.3 }}
-                    whileInView={{ scaleX: 1 }}
-                    transition={{ duration: 0.9, ease: "easeInOut" }}
-                    viewport={{ once: true }}
-                    style={{ transformOrigin: "left" }}
-                  />
-                </div>
-
-                {/* Chips de confianza */}
-                <div className="px-6 md:px-8 mt-4 flex flex-wrap items-center justify-center gap-3">
-                  <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
-                    <BookOpen className="w-4 h-4 text-cyan-300" />
-                    <span className="text-white/85">Uso educativo</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
-                    <FileText className="w-4 h-4 text-cyan-300" />
-                    <span className="text-white/85">Datos protegidos</span>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
-                    <Clock className="w-4 h-4 text-cyan-300" />
-                    <span className="text-white/85">Revisión periódica</span>
-                  </div>
-                </div>
-
-                {/* Cuerpo con acordeones */}
-                <div className="px-6 md:px-8 py-6 space-y-3">
-                  {[
-                    {
-                      t: "1. Finalidad de la plataforma",
-                      d: "La app está diseñada con fines académicos para evaluar y homologar asignaturas. Debe utilizarse de forma responsable y ética.",
-                    },
-                    {
-                      t: "2. Tratamiento y protección de datos",
-                      d: "La información personal y académica se gestiona bajo políticas de confidencialidad, seguridad y uso limitado a fines institucionales.",
-                    },
-                    {
-                      t: "3. Propiedad intelectual",
-                      d: "Los contenidos (preguntas, materiales, software y diseño) pertenecen a la institución o a sus respectivos autores/licenciatarios.",
-                    },
-                    {
-                      t: "4. Responsabilidades del usuario",
-                      d: "Cualquier uso indebido, intento de manipulación de resultados o suplantación está prohibido y puede acarrear sanciones.",
-                    },
-                    {
-                      t: "5. Actualizaciones",
-                      d: "Estos términos pueden ajustarse para mejorar la experiencia y el cumplimiento normativo. Te notificaremos los cambios relevantes.",
-                    },
-                  ].map((item, idx) => (
-                    <details
-                      key={idx}
-                      className="group rounded-xl border border-white/10 bg-white/5 px-4 py-3 open:bg-white/7 open:border-white/15 transition-colors"
+              {/* Card legal / privacidad */}
+              <motion.div
+                className="w-full lg:w-2/3 max-w-2xl"
+                variants={sectionVariants}
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true }}
+              >
+                <div className="rounded-3xl p-[1px] bg-gradient-to-br from-white/25 via-white/10 to-white/5">
+                    <div
+                      id="tyc-card"
+                      className={`${CARD_BG} backdrop-blur-xl rounded-3xl border ${CARD_BORDER} shadow-[0_12px_60px_-12px_rgba(0,0,0,0.55)]`}
+                      // valor inicial para la barra de progreso
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      style={{ ['--read' as any]: '0%' }}
                     >
-                      <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-3 text-white/90 font-medium">
-                        <span>{item.t}</span>
-                        <span className="shrink-0 rounded-md bg-white/10 px-2 py-1 text-xs text-white/70 group-open:rotate-180 transition-transform">
-                          ▼
-                        </span>
-                      </summary>
-                      <p className="mt-2 text-sm text-white/80 leading-relaxed">
-                        {item.d}
+                      {/* Encabezado */}
+                      <div className="px-8 pt-8 pb-4 text-center">
+                        <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 bg-white/5 border border-white/10 text-white/80 text-xs md:text-sm">
+                          <span className="h-2 w-2 rounded-full bg-cyan-400" />
+                          Marco legal y privacidad
+                        </div>
+
+                        <AnimatedText
+                          text="Términos y Condiciones"
+                          el="h2"
+                          className={`mt-4 text-[clamp(22px,3.5vw,32px)] font-bold ${ACCENT_GRADIENT} bg-clip-text text-transparent`}
+                          staggerDuration={0.01}
+                          initialDelay={0}
+                        />
+
+                        <p className="mt-3 text-white/85 text-base md:text-lg leading-relaxed">
+                          Antes de continuar, conoce cómo protegemos tus datos y las reglas de uso de la plataforma.
+                        </p>
+
+                        {/* Línea/indicador sutil */}
+                        <motion.div
+                          className="mx-auto mt-4 h-[3px] rounded-full bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-400 w-[70%]"
+                          initial={{ scaleX: 0.3 }}
+                          whileInView={{ scaleX: 1 }}
+                          transition={{ duration: 0.9, ease: 'easeInOut' }}
+                          viewport={{ once: true }}
+                          style={{ transformOrigin: 'left' }}
+                        />
+                      </div>
+                      
+
+                    {/* Chips de confianza */}
+                    <div className="px-6 md:px-8 mt-4 flex flex-wrap items-center justify-center gap-3">
+                      <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
+                        <BookOpen className="w-4 h-4 text-cyan-300" />
+                        <span className="text-white/85">Uso educativo</span>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
+                        <FileText className="w-4 h-4 text-cyan-300" />
+                        <span className="text-white/85">Datos protegidos</span>
+                      </div>
+                      <div className="flex items-center gap-2 rounded-full bg-white/5 border border-white/10 px-3 py-2 text-sm">
+                        <Clock className="w-4 h-4 text-cyan-300" />
+                        <span className="text-white/85">Revisión periódica</span>
+                      </div>
+                    </div>
+
+                    {/* Cuerpo con acordeones nativos (sin libs) */}
+                    <div className="px-6 md:px-8 py-6 space-y-3">
+                      {[
+                        {
+                          t: "1. Finalidad de la plataforma",
+                          d: "La app está diseñada con fines académicos para evaluar y homologar asignaturas. Debe utilizarse de forma responsable y ética."
+                        },
+                        {
+                          t: "2. Tratamiento y protección de datos",
+                          d: "La información personal y académica se gestiona bajo políticas de confidencialidad, seguridad y uso limitado a fines institucionales."
+                        },
+                        {
+                          t: "3. Propiedad intelectual",
+                          d: "Los contenidos (preguntas, materiales, software y diseño) pertenecen a la institución o a sus respectivos autores/licenciatarios."
+                        },
+                        {
+                          t: "4. Responsabilidades del usuario",
+                          d: "Cualquier uso indebido, intento de manipulación de resultados o suplantación está prohibido y puede acarrear sanciones."
+                        },
+                        {
+                          t: "5. Actualizaciones",
+                          d: "Estos términos pueden ajustarse para mejorar la experiencia y el cumplimiento normativo. Te notificaremos los cambios relevantes."
+                        }
+                      ].map((item, idx) => (
+                        <details
+                          key={idx}
+                          className="group rounded-xl border border-white/10 bg-white/5 px-4 py-3 open:bg-white/7 open:border-white/15 transition-colors"
+                        >
+                          <summary className="cursor-pointer select-none list-none flex items-center justify-between gap-3 text-white/90 font-medium">
+                            <span>{item.t}</span>
+                            <span className="shrink-0 rounded-md bg-white/10 px-2 py-1 text-xs text-white/70 group-open:rotate-180 transition-transform">▼</span>
+                          </summary>
+                          <p className="mt-2 text-sm text-white/80 leading-relaxed">{item.d}</p>
+                        </details>
+                      ))}
+                    </div>
+
+                    {/* Footer / acciones */}
+                    <div className="px-6 md:px-8 pb-8 flex flex-col items-center gap-5">
+                      <motion.span
+                        onClick={handleOpenModal}
+                        className="inline-flex items-center gap-2 text-lg text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
+                        whileHover={{ y: -1 }}
+                      >
+                        <FileText className="w-5 h-5" />
+                        Leer documento completo
+                      </motion.span>
+
+                      <motion.button
+                        onClick={() => handleNavigation("/dashboard", "ui.continue")}
+                        disabled={!hasAcceptedTerms}
+                        className="px-10 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-500/20 transition-all hover:shadow-emerald-500/30 disabled:from-gray-600 disabled:to-gray-700 disabled:text-gray-300 disabled:cursor-not-allowed relative overflow-hidden"
+                        whileHover={{ scale: hasAcceptedTerms ? 1.02 : 1 }}
+                        whileTap={{ scale: hasAcceptedTerms ? 0.98 : 1 }}
+                      >
+                        <span>Aceptar</span>
+                        <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none animate-[shine_1.7s_ease-in-out_infinite]" />
+                      </motion.button>
+
+                      <p className="text-xs text-white/60 text-center">
+                        Al aceptar, confirmas que has leído y comprendido el documento. Última actualización: 2025.
                       </p>
-                    </details>
-                  ))}
+                    </div>
+                  </div>
                 </div>
-
-                {/* Footer / acciones */}
-                <div className="px-6 md:px-8 pb-8 flex flex-col items-center gap-5">
-                  <motion.span
-                    onClick={handleOpenModal}
-                    className="inline-flex items-center gap-2 text-lg text-cyan-300 hover:text-cyan-200 transition cursor-pointer"
-                    whileHover={{ y: -1 }}
-                  >
-                    <FileText className="w-5 h-5" />
-                    Leer documento completo
-                  </motion.span>
-
-                  <motion.button
-                    onClick={() => handleNavigation("/dashboard", "ui.continue")}
-                    disabled={!hasAcceptedTerms}
-                    className="px-10 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-500/20 transition-all hover:shadow-emerald-500/30 disabled:from-gray-600 disabled:to-gray-700 disabled:text-gray-300 disabled:cursor-not-allowed relative overflow-hidden"
-                    whileHover={{ scale: hasAcceptedTerms ? 1.02 : 1 }}
-                    whileTap={{ scale: hasAcceptedTerms ? 0.98 : 1 }}
-                  >
-                    <span>Aceptar</span>
-                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none animate-[shine_1.7s_ease-in-out_infinite]" />
-                  </motion.button>
-
-                  <p className="text-xs text-white/60 text-center">
-                    Al aceptar, confirmas que has leído y comprendido el
-                    documento. Última actualización: 2025.
-                  </p>
-                </div>
-              </StarBorder>
-            </motion.div>
-          </motion.section>
+              </motion.div>
+            </motion.section>
 
           {/* Interactiva — versión pro con glass cards y microinteracciones */}
           <motion.section
@@ -761,7 +759,7 @@ const WelcomeScreen: React.FC = () => {
                 <defs>
                   {/* Gradiente lineal base (fondo principal de la onda) */}
                   <linearGradient id="gWave" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="100%" stopColor="#0a1a2f" stopOpacity="0.8" />{" "}
+                    <stop offset="100%" stopColor="#011363" stopOpacity="1" />{" "}
                     {/* Azul oscuro */}
                     <stop
                       offset="50%"
