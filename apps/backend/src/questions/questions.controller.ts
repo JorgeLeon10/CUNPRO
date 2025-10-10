@@ -1,4 +1,3 @@
-// apps/backend/src/questions/questions.controller.ts
 import { Controller, Get, Query, ParseIntPipe } from '@nestjs/common';
 import { QuestionsService } from './questions.service';
 
@@ -16,10 +15,10 @@ export class QuestionsController {
     @Query('subjectId', ParseIntPipe) subjectId: number,
     @Query('block', ParseIntPipe) block: number,
   ) {
+    // Este endpoint ya no expone 'answer' gracias al select en el service
     return this.service.bySubjectAndBlock(subjectId, block);
   }
 
-  // 👇 acepta programId opcional (si viene, se usa para filtrar)
   @Get('subjects-by-semester')
   subjectsBySemester(
     @Query('semester', ParseIntPipe) semester: number,

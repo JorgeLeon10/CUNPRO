@@ -1,4 +1,3 @@
-// apps/backend/src/questions/questions.service.ts
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,43 +12,70 @@ export class QuestionsService {
       _count: { _all: true },
       orderBy: { block: 'asc' },
     });
-    return rows.filter(r => r._count._all === 6).map(r => r.block);
+    // Solo rachas completas de 6
+    return rows.filter((r) => r._count._all === 6).map((r) => r.block);
   }
 
-    async bySubjectAndBlock(subjectId: number, block: number) {
-    if (!subjectId || !block) throw new BadRequestException('subjectId y block son requeridos');
+  /** ❗️Sanitiza: NO envía 'answer' */
+  async bySubjectAndBlock(subjectId: number, block: number) {
+    if (!subjectId || !block) {
+      throw new BadRequestException('subjectId y block son requeridos');
+    }
+
     const subject = await this.prisma.subject.findUnique({
       where: { id: subjectId },
-      select: { id: true, name: true, credits: true, uiTemplate: true }, // 👈 añade uiTemplate
+      select: { id: true, name: true, credits: true, uiTemplate: true },
     });
     if (!subject) throw new BadRequestException('Materia no encontrada');
 
     const items = await this.prisma.question.findMany({
       where: { subjectId, block },
       orderBy: [{ type: 'asc' }, { id: 'asc' }],
+      // ⛔️ sin 'answer'
+      select: {
+        id: true,
+        text: true,
+        type: true,
+        options: true,
+        // Agrega aquí otros campos públicos si existen:
+        // context: true,
+        // mediaUrl: true,
+      },
     });
+
     if (items.length !== 6) {
       throw new BadRequestException(
-        `Racha incompleta: subjectId=${subjectId} block=${block} tiene ${items.length}/6.`
+        `Racha incompleta: subjectId=${subjectId} block=${block} tiene ${items.length}/6.`,
       );
     }
 
-    // 👇 devolvemos uiTemplate
     return {
-      subject: { id: subject.id, name: subject.name, credits: subject.credits, uiTemplate: subject.uiTemplate },
+      subject: {
+        id: subject.id,
+        name: subject.name,
+        credits: subject.credits,
+        uiTemplate: subject.uiTemplate,
+      },
       block,
       items,
     };
   }
 
-  // 👇 ahora acepta opcionalmente programId para filtrar
+  // Lista de materias por semestre (opcionalmente filtrando por programa)
   async getSubjectsBySemester(semester: number, programId?: number) {
     return this.prisma.subject.findMany({
       where: { semester, ...(programId ? { programId } : {}) },
-      select: { id: true, name: true, code: true, credits: true, semester: true, uiTemplate: true }, // 👈
+      select: {
+        id: true,
+        name: true,
+        code: true,
+        credits: true,
+        semester: true,
+        uiTemplate: true,
+      },
       orderBy: { name: 'asc' },
     });
-  } 
+  }
 
   async getSemestersSummary(programId: number) {
     const program = await this.prisma.program.findUnique({ where: { id: programId } });
@@ -65,7 +91,7 @@ export class QuestionsService {
     const allSemesters = Array.from({ length: program.totalSemesters }, (_, i) => i + 1);
 
     return allSemesters.map((n) => {
-      const row = subjectsBySemester.find(s => s.semester === n);
+      const row = subjectsBySemester.find((s) => s.semester === n);
       return {
         id: n,
         title: `Semestre ${n}`,

@@ -262,8 +262,15 @@ export default function ExamRunner() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
-      <div className="w-full overflow-hidden">
-        <div className="max-w-5xl mx-auto mt-2 mb-4 px-4">
+      {/* HEADER STICKY: barra + contador + “Pregunta x / y” */}
+      <header
+        className="
+          sticky top-[env(safe-area-inset-top)] z-50
+          w-full bg-transparent
+          
+        "
+      >
+        <div className="max-w-5xl mx-auto px-4 py-2">
           <div className="flex items-center gap-3">
             <div className="flex-1 h-8">
               <PreguntaTimerBar
@@ -274,16 +281,25 @@ export default function ExamRunner() {
                 className="w-full h-full"
               />
             </div>
-            <div className="w-[64px] text-right font-mono text-white/90">
+
+            {/* Cronómetro: que no se corte ni baje de línea */}
+            <div className="ml-auto shrink-0 whitespace-nowrap font-mono text-white/90 z-[60]">
               {mm}:{ss}
             </div>
           </div>
+
           <div className="mt-1 text-center text-white/80 text-sm">
             Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}
           </div>
         </div>
+      </header>
 
-        <div className="mx-auto px-4">
+      {/* Spacer SOLO en móvil para que el contenido no quede debajo del header */}
+      <div className="h-[56px] md:hidden" />
+
+      {/* Contenido de la pregunta */}
+      <div className="mx-auto px-4">
+
           {Plantilla ? (
             <Plantilla
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -310,6 +326,5 @@ export default function ExamRunner() {
           </div>
         </div>
       </div>
-    </div>
   );
 }

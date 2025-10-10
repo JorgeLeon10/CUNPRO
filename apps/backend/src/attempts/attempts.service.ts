@@ -1,4 +1,3 @@
-// apps/backend/src/attempts/attempts.service.ts
 import {
   Injectable,
   BadRequestException,
@@ -6,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { StartAttemptDto } from './dto/start-attempt.dto';
+  import { StartAttemptDto } from './dto/start-attempt.dto';
 import { AnswerOneDto } from './dto/answer-one.dto';
 import { QuestionType } from '@prisma/client';
 
@@ -111,7 +110,7 @@ export class AttemptsService {
 
     return this.toStartRes(attempt);
   }
-  
+
   /** progreso por materia para el usuario */
   async getSubjectProgress(userId: number, subjectId: number) {
     const blocksRaw = await this.prisma.question.findMany({
@@ -179,6 +178,7 @@ export class AttemptsService {
 
     let question: any = null;
     if (qId) {
+      // ⛔️ solo campos públicos
       question = await this.prisma.question.findUnique({
         where: { id: qId },
         select: { id: true, text: true, type: true, options: true },
@@ -206,9 +206,7 @@ export class AttemptsService {
   ): Promise<AttemptStateRes> {
     const a = await this.prisma.attempt.findUnique({
       where: { id: attemptId },
-      include: {
-        subject: { select: { uiTemplate: true } },
-      },
+      include: { subject: { select: { uiTemplate: true } } },
     });
     if (!a) throw new NotFoundException('Intento no encontrado.');
     if (a.userId !== userId) throw new ForbiddenException();
@@ -242,12 +240,13 @@ export class AttemptsService {
       throw new BadRequestException('La pregunta no corresponde al paso actual.');
     }
 
+    // Aquí sí leemos 'answer', pero SOLO en backend para corregir
     const q = await this.prisma.question.findUnique({
       where: { id: expectedId },
       select: { id: true, type: true, answer: true },
     });
     if (!q) throw new NotFoundException('Pregunta no encontrada.');
-    
+
     const type = q.type as QuestionType;
 
     const toStrArr = (v: unknown): string[] => {
@@ -315,6 +314,7 @@ export class AttemptsService {
     const nextQId = order[nextIndex];
     const nextQ = await this.prisma.question.findUnique({
       where: { id: nextQId },
+      // ⛔️ solo públicos
       select: { id: true, text: true, type: true, options: true },
     });
 
@@ -374,23 +374,14 @@ export class AttemptsService {
   /** ⭐️ Último intento finalizado por materia (para “Resultados recientes”) */
   async getLastAttemptSummary(userId: number, subjectId: number): Promise<AttemptSummaryRes> {
     const latest = await this.prisma.attempt.findFirst({
-      where: {
-        userId,
-        subjectId,
-        status: { in: ['FINISHED', 'TIMED_OUT'] },
-      },
-      orderBy: [
-        { finishedAt: 'desc' },
-        { startedAt: 'desc' },
-        { id: 'desc' },
-      ],
+      where: { userId, subjectId, status: { in: ['FINISHED', 'TIMED_OUT'] } },
+      orderBy: [{ finishedAt: 'desc' }, { startedAt: 'desc' }, { id: 'desc' }],
     });
 
     if (!latest) {
       throw new NotFoundException('Aún no hay intentos finalizados para esta materia.');
     }
 
-    // Reutiliza el método de resumen por id
     return this.getAttemptSummary(userId, latest.id);
   }
 
