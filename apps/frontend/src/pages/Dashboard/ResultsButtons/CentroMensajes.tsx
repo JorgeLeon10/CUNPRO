@@ -126,15 +126,15 @@ const CentroMensajes: React.FC = () => {
       {/* Se mantiene la estructura original del header, solo se cambia el estilo del botón */}
       <header className="flex justify-between items-center w-full mb-8">
         <motion.button
-          onClick={() => navigate("/dashboard")}
-          className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <FiArrowLeft className="text-lg" />
-          <span className="font-medium">Volver</span>
-        </motion.button>
+        onClick={() => navigate("/dashboard")}
+        className="hidden md:inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, delay: 0.3 }}
+      >
+        <FiArrowLeft className="text-lg" />
+        <span className="font-medium">Volver</span>
+      </motion.button>
 
         {/* --- ÚNICO CAMBIO REALIZADO AQUÍ --- */}
         {/* Se actualizó el className y el tamaño del ícono para que coincida con el otro archivo. */}

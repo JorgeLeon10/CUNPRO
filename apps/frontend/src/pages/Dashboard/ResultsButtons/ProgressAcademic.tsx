@@ -527,7 +527,7 @@ const ProgressHeader = ({
       <div className="flex items-center gap-4">
         <motion.button
           onClick={onBack}
-          className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+          className="hidden md:inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
           initial={{ opacity: 0, x: -12 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.35 }}

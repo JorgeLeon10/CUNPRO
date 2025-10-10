@@ -340,7 +340,7 @@ export default function ResultadosHomologacion() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => navigate("/dashboard")}
-            className="inline-flex items-center gap-2 text-white/80 hover:text-white"
+            className="hidden md:inline-flex items-center gap-2 text-white/80 hover:text-white"
           >
             <FiArrowLeft /> Volver
           </button>

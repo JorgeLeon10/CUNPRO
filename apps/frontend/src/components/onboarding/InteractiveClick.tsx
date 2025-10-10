@@ -20,7 +20,6 @@ const InteractiveClick: React.FC<RiveButtonProps> = ({ src }) => {
 
   // Manejar el click
   const handleClick = () => {
-    console.log("Trigger encontrado:", trigger);
     if (trigger) {
       trigger.fire(); // Dispara el trigger de Rive
     } else {

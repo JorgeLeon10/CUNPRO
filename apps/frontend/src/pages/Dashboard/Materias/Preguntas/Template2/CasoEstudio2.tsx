@@ -1,13 +1,9 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla2/CasoEstudioV2.tsx
 import { useEffect, useState } from "react";
+import ReactDOM from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import kunjr from "@/assets/Rive/cunjr_tarjetas.riv";
-import {
-  useRive,
-  Layout,
-  Fit,
-  Alignment,
-} from "@rive-app/react-canvas";
+import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import IconRegistry from "@/components/Ui/IconRegistry";
 
 type Props = {
@@ -39,31 +35,38 @@ const RiveCharacterAnimation = ({
   return <RiveComponent className="w-full h-full" />;
 };
 
+// Tarjeta con flip independiente de la selección
 const FlipCard = ({
   texto,
   isSelected,
+  isFlipped,
   onClick,
 }: {
   texto: string;
   isSelected: boolean;
+  isFlipped: boolean;
   onClick: () => void;
 }) => {
   const cardVariants = { front: { rotateY: 0 }, back: { rotateY: 180 } };
 
   return (
-    <div className="w-full h-full cursor-pointer" style={{ perspective: 1000 }} onClick={onClick}>
+    <div
+      className="w-full h-full cursor-pointer"
+      style={{ perspective: 1000 }}
+      onClick={onClick}
+    >
       <motion.div
         className="relative w-full h-full"
         style={{ transformStyle: "preserve-3d" }}
         initial={false}
-        animate={isSelected ? "back" : "front"}
+        animate={isFlipped ? "back" : "front"}
         variants={cardVariants}
         transition={{ duration: 0.6 }}
       >
         {/* Frente */}
         <div
           style={{ backfaceVisibility: "hidden" }}
-          className={`absolute w-full h-full rounded-2xl p-5 flex items-center justify-center text-center font-semibold border-2 transition-colors duration-300 text-sm md:text-base leading-relaxed text-pretty ${
+          className={`absolute w-full h-full rounded-3xl p-6 flex items-center justify-center text-center font-semibold border-2 transition-colors duration-300 text-sm md:text-base leading-relaxed text-pretty ${
             isSelected
               ? "border-orange-500 bg-white/10 text-white"
               : "bg-white/5 border-transparent text-white hover:bg-white/10"
@@ -72,12 +75,12 @@ const FlipCard = ({
           {texto}
         </div>
 
-        {/* Reverso con animación */}
+        {/* Reverso */}
         <div
           style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-          className="absolute w-full h-full bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl flex flex-col items-center justify-center p-5 border-2 border-orange-400"
+          className="absolute w-full h-full bg-gradient-to-br from-orange-500 to-amber-500 rounded-3xl flex flex-col items-center justify-center p-6 border-2 border-orange-400"
         >
-          <div className="w-64 h-64 md:w-65 md:h-65">
+          <div className="w-64 h-64 md:w-72 md:h-72">
             <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
           </div>
         </div>
@@ -97,18 +100,38 @@ export default function CasoEstudioV2({
   const [seleccion, setSeleccion] = useState<string | null>(null);
   const [mostrarMas, setMostrarMas] = useState(false);
 
+  // índice de la tarjeta que se está volteando temporalmente
+  const [flippedIdx, setFlippedIdx] = useState<number | null>(null);
+
   useEffect(() => {
     onChange(seleccion);
     onValidityChange(!!seleccion);
   }, [seleccion, onChange, onValidityChange]);
 
-  return (
-    <div className="w-full mx-auto max-w-[1400px] px-4 md:px-6 py-2 text-white font-inter flex flex-col">
-      {/* (Eliminada la barra local) */}
+  const handleSelect = (op: string, idx: number) => {
+    setSeleccion(seleccion === op ? null : op);
 
-      {/* 1) Contexto principal */}
+    // feedback visual: voltear y volver (móvil y desktop)
+    setFlippedIdx(idx);
+
+    // en algunos móviles, al hacer transform se produce “salto” de scroll;
+    // forzamos a mantener la posición
+    const y = window.scrollY;
+    requestAnimationFrame(() =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      window.scrollTo({ top: y, left: 0, behavior: "instant" as any })
+    );
+
+    setTimeout(() => {
+      setFlippedIdx((v) => (v === idx ? null : v));
+    }, 2000);
+  };
+
+  return (
+    <div className="w-full mx-auto max-w-[1400px] px-4 md:px-6 py-3 md:py-4 text-white font-inter flex flex-col">
+      {/* Contexto principal */}
       <motion.div
-        className="w-full rounded-xl border border-white/10 bg-white/5 p-4 md:p-5 text-[13px] md:text-base leading-relaxed text-pretty text-white/90 mb-4"
+        className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 md:p-6 text-[13px] md:text-base leading-relaxed text-pretty text-white/90 mb-5 md:mb-6"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
@@ -126,24 +149,24 @@ export default function CasoEstudioV2({
         )}
       </motion.div>
 
-      {/* 2) Caja de la pregunta */}
+      {/* Caja de la pregunta */}
       <motion.div
-        className="w-full rounded-xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-4 md:p-6 mb-6"
+        className="w-full rounded-2xl border border-blue-400/40 bg-blue-900/40 shadow-[0_0_40px_rgba(59,130,246,0.25)] p-4 md:p-6 mb-6 md:mb-8"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <h2 className="text-center text-base md:text-md font-bold tracking-[0.2px] text-blue-100 text-balance">
+        <h2 className="text-center text-base md:text-lg font-bold tracking-[0.2px] text-blue-100 text-balance">
           {pregunta}
         </h2>
       </motion.div>
 
-      {/* 3) Grid de opciones */}
-      <div className="flex-grow grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 pb-4">
+      {/* Grid de opciones (más alto y con más espacio) */}
+      <div className="flex-grow grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-7 pb-6 md:pb-8">
         {opciones.slice(0, 4).map((op, idx) => (
           <motion.div
             key={idx}
-            className="h-56 md:h-95"
+            className="h-72 md:h-[26rem]"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 + idx * 0.1 }}
@@ -151,48 +174,75 @@ export default function CasoEstudioV2({
             <FlipCard
               texto={op}
               isSelected={seleccion === op}
-              onClick={() => setSeleccion(seleccion === op ? null : op)}
+              isFlipped={flippedIdx === idx}
+              onClick={() => handleSelect(op, idx)}
             />
           </motion.div>
         ))}
       </div>
 
-      {/* Modal: Leer más */}
-      <AnimatePresence>
-        {mostrarMas && contextoAmpliado && (
-          <>
+      {/* Modal “Leer más” centrado con portal */}
+      {mostrarMas && contextoAmpliado &&
+        ReactDOM.createPortal(
+          <AnimatePresence>
+            {/* overlay */}
             <motion.div
-              className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+              className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-sm"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMostrarMas(false)}
             />
+
+            {/* contenedor centrador */}
             <motion.div
-              className="fixed z-50 left-1/2 top-1/2 w-[92%] max-w-2xl -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-[#0f172a] p-6 text-white shadow-2xl"
-              initial={{ opacity: 0, scale: 0.92 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.92 }}
+              className="fixed inset-0 z-[101] flex items-center justify-center p-4 md:p-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              aria-modal
+              role="dialog"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-lg md:text-xl font-bold">Contexto ampliado</h3>
-                <button onClick={() => setMostrarMas(false)} className="text-white/60 hover:text-white">
-                  <IconRegistry name="FaTimes" className="text-2xl" />
-                </button>
-              </div>
-              <p className="text-sm text-white/85">{contextoAmpliado}</p>
-              <div className="mt-6 flex justify-end">
-                <button
-                  onClick={() => setMostrarMas(false)}
-                  className="rounded-lg bg-orange-500 px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600"
-                >
-                  Entendido
-                </button>
-              </div>
+              {/* tarjeta */}
+              <motion.div
+                className="w-full max-w-[680px] rounded-2xl border border-white/10
+                           bg-[#0f172a] text-white shadow-2xl
+                           max-h-[calc(100dvh-2rem)] md:max-h-[calc(100dvh-4rem)]
+                           overflow-y-auto p-5 md:p-6"
+                initial={{ scale: 0.96, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ scale: 0.96, opacity: 0 }}
+                onClick={(e) => e.stopPropagation()}
+                style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+              >
+                <div className="mb-3 md:mb-4 flex items-center justify-between">
+                  <h3 className="text-base md:text-xl font-bold">Contexto ampliado</h3>
+                  <button
+                    onClick={() => setMostrarMas(false)}
+                    className="text-white/70 hover:text-white"
+                    aria-label="Cerrar"
+                  >
+                    <IconRegistry name="FaTimes" className="text-xl md:text-2xl" />
+                  </button>
+                </div>
+
+                <p className="text-sm md:text-base text-white/85 leading-relaxed">
+                  {contextoAmpliado}
+                </p>
+
+                <div className="mt-5 md:mt-6 flex justify-end">
+                  <button
+                    onClick={() => setMostrarMas(false)}
+                    className="rounded-lg bg-orange-500 px-4 md:px-5 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+                  >
+                    Entendido
+                  </button>
+                </div>
+              </motion.div>
             </motion.div>
-          </>
+          </AnimatePresence>,
+          document.body
         )}
-      </AnimatePresence>
     </div>
   );
 }
