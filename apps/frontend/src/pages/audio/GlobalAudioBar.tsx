@@ -1,5 +1,4 @@
 // src/components/GlobalAudioBar.tsx
-import React from "react";
 import { useAudio } from "@/pages/audio/useAudio";
 
 export default function GlobalAudioBar() {

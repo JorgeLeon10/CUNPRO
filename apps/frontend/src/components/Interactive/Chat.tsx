@@ -56,12 +56,18 @@ export default function PersonajeInteractivo() {
       const local = { x: nx * rect.width, y: ny * rect.height };
 
       // Proyectamos al artboard
-      const pt = rive.mapPointToArtboard(local);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pt = (rive as any).mapPointToArtboard
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      ? (rive as any).mapPointToArtboard(local)
+      : local; // fallback si no existiera
       if (!pt) return;
 
       if (raf.current) cancelAnimationFrame(raf.current);
       raf.current = requestAnimationFrame(() => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (left as any).value = pt;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (right as any).value = pt;
       });
     };

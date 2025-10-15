@@ -1,4 +1,4 @@
-import * as React from "react";
+// src/components/DashboardPrincipal/RiveButton.tsx
 import { motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment, useStateMachineInput } from "@rive-app/react-canvas";
 

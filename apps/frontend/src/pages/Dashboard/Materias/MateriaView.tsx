@@ -9,7 +9,7 @@ import Bienvenida from "./Bienvenida";
 import RachaIntermedia from "./Rachas/Rachaintermedia";
 import RachaFinal from "./Rachas/Rachafinal";
 
-// Timer global (se mantiene por si usas el descanso entre rachas vacías)
+// Timer global 
 import {
   RestTimerProvider,
   useRestTimer,
@@ -164,7 +164,7 @@ function MateriaViewInner() {
     }
   }, [materia, rachaActualIndex, startRachaByIndex]);
 
-  // Timer de descanso para racha-vacia (lo mantenemos por si usas esta pantalla)
+  // Timer de descanso para racha-vacia 
   useEffect(() => {
     if (fase === "fin-racha")
       startTimer(DURACION_DESCANSO, { onExpire: handleSiguienteRacha });

@@ -3,8 +3,8 @@ import { useRestTimer } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerCo
 
 type Props = {
   onSkip?: () => void;
-  showSkip?: boolean;       // por defecto true
-  hideWhenIdle?: boolean;   // si true, no se muestra cuando no hay descanso corriendo
+  showSkip?: boolean; // por defecto true
+  hideWhenIdle?: boolean; // si true, no se muestra cuando no hay descanso corriendo
   className?: string;
 };
 
@@ -44,7 +44,11 @@ function RestCountdownBase({
           onClick={handleSkip}
           disabled={!running}
           className={`px-3 py-1 rounded-md transition
-            ${running ? "bg-white/10 hover:bg-white/15" : "bg-white/5 cursor-not-allowed"}`}
+            ${
+              running
+                ? "bg-white/10 hover:bg-white/15"
+                : "bg-white/5 cursor-not-allowed"
+            }`}
         >
           Saltar descanso
         </button>

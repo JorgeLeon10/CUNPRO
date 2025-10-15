@@ -1,6 +1,4 @@
 // src/pages/Dashboard/Materias/Preguntas/Bienvenida.tsx
-// Importa React.
-import React from "react";
 // Importa los íconos decorativos de `react-icons`.
 import { FaBook, FaGraduationCap, FaLaptopCode } from "react-icons/fa";
 import { MdOutlineSchool } from "react-icons/md";

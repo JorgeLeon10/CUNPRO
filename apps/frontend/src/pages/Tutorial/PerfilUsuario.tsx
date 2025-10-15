@@ -1,7 +1,7 @@
 // src/pages/Dashboard/Dashboard.tsx
 
 // Importaciones de React y bibliotecas de terceros
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 // Importa el ícono `FiMenu` de React Icons.
 import { FiMenu } from "react-icons/fi";
 // Importa `Lottie` para reproducir animaciones en formato Lottie JSON.

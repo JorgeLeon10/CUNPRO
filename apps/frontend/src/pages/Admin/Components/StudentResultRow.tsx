@@ -1,6 +1,4 @@
 // src/pages/Admin/components/StudentResultRow.tsx
-// Importa React para la creación de componentes.
-import React from "react";
 // Importa tipos de datos y constantes del sistema.
 import type {
   Estudiante,

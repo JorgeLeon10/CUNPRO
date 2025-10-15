@@ -1,5 +1,4 @@
 // src/pages/onboarding/sections/WelcomeTypography.tsx
-import React from "react";
 import { motion } from "framer-motion";
 import { BookOpen, Clock, DollarSign } from "lucide-react";
 import RotatingText from "@/components/Utils/RotatingText";

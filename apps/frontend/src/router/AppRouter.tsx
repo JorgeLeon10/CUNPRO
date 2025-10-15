@@ -9,7 +9,6 @@ import Register from "../pages/auth/Register";
 import Welcome from "../pages/onboarding/OnboardingPrincipal";
 
 
-import Saludo from "../pages/Tutorial/Saludo";
 import TutorialIntro from "../pages/Tutorial/TutorialIntro";
 import Tutorialpreg2 from "../pages/Tutorial/Tutorialpreg2";
 import Tutorialpreg3 from "../pages/Tutorial/Tutorialpreg3";
@@ -72,7 +71,6 @@ export default function AppRouter() {
           >
             {/* Onboarding */}
             <Route path="/welcome" element={<Welcome />} />
-            <Route path="/saludo" element={<Saludo />} />
             <Route path="/tutorial" element={<TutorialIntro />} />
             <Route path="/tutorialpreg2" element={<Tutorialpreg2 />} />
             <Route path="/tutorialpreg3" element={<Tutorialpreg3 />} />

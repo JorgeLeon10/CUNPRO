@@ -1,5 +1,4 @@
 // src/pages/onboarding/sections/InteractiveGallery.tsx
-import React from "react";
 import { motion } from "framer-motion";
 import { CARD_BG, CARD_BORDER } from "../theme";
 import { sectionVariants } from "../variants";

@@ -1,6 +1,4 @@
 // src/pages/Dashboard/Materias/Preguntas/RachaFinal.tsx
-// Importa React.
-import React from "react";
 // Importa `motion` de Framer Motion para animaciones de la interfaz.
 import { motion } from "framer-motion";
 // Importa `useNavigate` de React Router para la navegación programática.

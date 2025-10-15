@@ -1,20 +1,26 @@
-// apps/frontend/src/pages/Dashboard/Materias/Preguntas/PreguntaTimerBar.tsx
-import { useEffect, useMemo, useRef } from "react";
-import { useRive, Layout, Fit, Alignment, useStateMachineInput } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+// src/pages/Dashboard/Materias/Preguntas/PreguntaTimerBar.tsx
+import { useEffect, useMemo, useRef, useState } from "react";
+import Lottie, { type LottieRefCurrentProps } from "lottie-react";
+// ⚠️ Asegúrate de que la ruta y el nombre coincidan con tu proyecto
+import BarraTiempoJson from "@/assets/Animations/BarraTiempo.json";
 
 type Props = {
   /** total en segundos del límite (p.ej., 180) */
   totalSec: number;
-  /** segundos restantes (0..totalSec) */
+  /** segundos restantes (0..totalSec), ya persistentes desde el hook/ExamRunner */
   remainingSec: number;
-  /** clave que cambia por pregunta (índice de la pregunta, id, etc.) */
+  /** clave que cambia por pregunta (id estable o índice) */
   questionKey: number | string;
   className?: string;
 };
 
-const STATE_MACHINE = "State Machine 1";
-const PROGRESS_INPUT = "progress";
+/**
+ * Si notas que el sentido del progreso va al revés,
+ * cambia esta constante a `false` o `true` según necesites.
+ * - true  = frame avanza cuando el tiempo BAJA (lleno → vacío)
+ * - false = frame avanza cuando el tiempo SUBE (vacío → lleno)
+ */
+const REVERSE_FRAMES = true;
 
 export default function PreguntaTimerBar({
   totalSec,
@@ -22,60 +28,69 @@ export default function PreguntaTimerBar({
   questionKey,
   className = "",
 }: Props) {
-  const { RiveComponent, rive } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: STATE_MACHINE,
-    autoplay: true, // puede quedar en true; igualmente vamos a resetear en cada pregunta
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
+  const lottieRef = useRef<LottieRefCurrentProps>(null);
+  const [domReady, setDomReady] = useState(false);
 
-  // % de progreso (100 -> lleno, 0 -> vacío)
-  const progress = useMemo(() => {
-    if (!totalSec) return 0;
-    return Math.max(0, Math.min(100, (remainingSec / totalSec) * 100));
+  // Lee metadatos del JSON (Lottie trae ip/op/fr normalmente)
+  const { totalFrames, ip } = useMemo(() => {
+    const anyData = BarraTiempoJson as unknown as { ip?: number; op?: number; fr?: number };
+    const ip = Number(anyData?.ip ?? 0);
+    const op = Number(anyData?.op ?? 1);
+    const total = Math.max(1, Math.round(op - ip));
+    return { totalFrames: total, ip };
+  }, []);
+
+  // 0..1
+  const progress01 = useMemo(() => {
+    if (!totalSec || totalSec <= 0) return 0;
+    const p = remainingSec / totalSec;
+    return Math.max(0, Math.min(1, p));
   }, [remainingSec, totalSec]);
 
-  const progressInput = useStateMachineInput(rive, STATE_MACHINE, PROGRESS_INPUT, 100);
+  // Mapea progreso a frame (entero)
+  const targetFrame = useMemo(() => {
+    // Por defecto: si REVERSE_FRAMES es true, cuando el tiempo baja, el frame sube.
+    const p = REVERSE_FRAMES ? 1 - progress01 : progress01;
+    const frame = Math.round(ip + p * (totalFrames - 1));
+    return Math.max(ip, Math.min(ip + totalFrames - 1, frame));
+  }, [progress01, totalFrames, ip]);
 
-  // Actualiza el número 'progress' en cada tick del timer
-  useEffect(() => {
-    if (progressInput) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (progressInput as any).value = progress;
-    }
-  }, [progress, progressInput]);
-
-  // --- Reset cuando cambio de pregunta o cuando el tiempo "se reinicia" ---
-  const prevRemainingRef = useRef<number>(remainingSec);
-
-  useEffect(() => {
-    const prev = prevRemainingRef.current;
-    prevRemainingRef.current = remainingSec;
-
-    const timeJustReset = prev < totalSec && remainingSec === totalSec;
-    if (!rive) return;
-
-    // Si cambió la pregunta (questionKey) o reinició el tiempo, reseteamos
-    if (timeJustReset) {
-      rive.reset();   // reinicia artboard + state machine
-      rive.play();    // re-entra al state machine
-      if (progressInput) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (progressInput as any).value = 100;
+  // Al cargar el canvas interno de Lottie: fija el frame sin reproducir
+  const handleDomLoaded = () => {
+    setDomReady(true);
+    if (lottieRef.current) {
+      // Detener por si acaso y saltar al frame correcto antes de mostrar
+      try {
+        lottieRef.current.pause();
+        lottieRef.current.goToAndStop(targetFrame, true);
+      } catch {
+        /* noop */
       }
     }
-  }, [remainingSec, totalSec, rive, progressInput]);
+  };
 
+  // Sincroniza el frame al cambiar el progreso (o la pregunta)
   useEffect(() => {
-    if (!rive) return;
-    // Al cambiar de pregunta forzamos reset explícito
-    rive.reset();
-    rive.play();
-    if (progressInput) {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (progressInput as any).value = 100;
+    if (!domReady || !lottieRef.current) return;
+    try {
+      // No reproducimos: solo “teletransportamos” al frame que toca
+      lottieRef.current.goToAndStop(targetFrame, true);
+    } catch {
+      /* noop */
     }
-  }, [questionKey, rive, progressInput]);
+  }, [domReady, targetFrame, questionKey]);
 
-  return <RiveComponent className={className} />;
+  // Evita “layout shift” mostrando un placeholder hasta que Lottie monte su canvas.
+  return (
+    <div className={className}>
+      <Lottie
+        lottieRef={lottieRef}
+        animationData={BarraTiempoJson}
+        loop={false}
+        autoplay={false}
+        onDOMLoaded={handleDomLoaded}
+        style={{ width: "100%", height: "100%" }}
+      />
+    </div>
+  );
 }

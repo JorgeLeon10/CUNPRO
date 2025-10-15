@@ -50,3 +50,19 @@ export function debugDumpSession() {
   console.log("[session] user:", localStorage.getItem(AUTH_USER_KEY));
   console.log("[session] role:", getRole());
 }
+
+// === ADICIONES MÍNIMAS PARA StrictAuthGate ===
+
+// ¿Hay token guardado?
+export function hasAuthToken(): boolean {
+  try {
+    return !!localStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return false;
+  }
+}
+
+// Alias conveniente que usa tu clearSession actual
+export function clearAllAuth(): void {
+  clearSession();
+}
