@@ -2,10 +2,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import Personaje from "@/assets/images/Personaje2.svg";
-import IconRegistry from "@/components/Ui/IconRegistry";
-import type { IconName } from "@/components/Ui/IconRegistry";
+import IconRegistry, { type IconName } from "@/components/Ui/IconRegistry";
+import {
+  isPlaceholder,
+  deterministicUniqueIcons,
+  SAFE_BUSINESS_POOL,
+  buildSeedKey,
+} from "@/components/Ui/icon-pools";
 
-type Opcion = { id: string; label: string; icon: IconName };
+type Opcion = { id: string; label: string; icon?: IconName };
 
 type Props = {
   enunciado: string;
@@ -13,6 +18,8 @@ type Props = {
   opciones: Opcion[];
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
+  /** Pásalo desde el mapper si lo tienes (recomendado) */
+  questionId?: number | string;
 };
 
 export default function InteractivaV2({
@@ -21,7 +28,40 @@ export default function InteractivaV2({
   opciones,
   onChange,
   onValidityChange,
+  questionId,
 }: Props) {
+  /* ---------- Resolver iconos únicos por pregunta ---------- */
+  const resolvedOptions: Opcion[] = useMemo(() => {
+    if (!opciones?.length) return [];
+    const seedKey = buildSeedKey({
+      questionId,
+      enunciado,
+      contexto,
+      opcionesIds: opciones.map((o) => o.id),
+      opcionesLabels: opciones.map((o) => o.label),
+    });
+
+    const explicitIcons = new Map<string, IconName>();
+    const avoid = new Set<IconName>();
+    for (const op of opciones) {
+      if (op.icon && !isPlaceholder(op.icon)) {
+        explicitIcons.set(op.id, op.icon);
+        avoid.add(op.icon);
+      }
+    }
+
+    const need = opciones.filter((op) => isPlaceholder(op.icon) || !op.icon).length;
+    const uniqueFromPool = deterministicUniqueIcons(seedKey, need, SAFE_BUSINESS_POOL, avoid);
+
+    let take = 0;
+    return opciones.map((op) => {
+      const explicit = explicitIcons.get(op.id);
+      if (explicit) return { ...op, icon: explicit };
+      return { ...op, icon: uniqueFromPool[take++] };
+    });
+  }, [opciones, enunciado, contexto, questionId]);
+
+  /* ---------- Estado de selección/eliminación ---------- */
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const MAX_ELIMINATED = 3;
@@ -47,14 +87,13 @@ export default function InteractivaV2({
 
   useEffect(() => {
     onChange(selectedId);
-    const isComplete = selectedId !== null && eliminatedIds.length === MAX_ELIMINATED;
-    onValidityChange(isComplete);
+    onValidityChange(selectedId !== null && eliminatedIds.length === MAX_ELIMINATED);
   }, [selectedId, eliminatedIds, onChange, onValidityChange]);
 
+  /* ---------- UI ---------- */
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col p-4 md:p-2 text-white font-inter">
-      {/* (Eliminada la barra local) */}
-      {/* Encabezado: personaje + burbuja */}
+      {/* Encabezado */}
       <motion.div
         className="w-full flex flex-col items-center gap-6 mb-6"
         initial={{ opacity: 0, y: -20 }}
@@ -81,8 +120,6 @@ export default function InteractivaV2({
         transition={{ duration: 0.5, delay: 0.2 }}
       >
         <p>{enunciado}</p>
-
-        {/* Chip de estado (similar a la Interactiva ejemplo, sin tiempo) */}
         <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
           <span className="text-white/80">Eliminaciones</span>
           <span className="font-semibold text-white">{eliminatedIds.length}/{MAX_ELIMINATED}</span>
@@ -94,7 +131,7 @@ export default function InteractivaV2({
 
       {/* Opciones */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {opciones.map((op, i) => {
+        {resolvedOptions.map((op, i) => {
           const isSelected = selectedId === op.id;
           const isEliminated = eliminatedIds.includes(op.id);
           const isDisabled = !isSelected && !isEliminated && eliminatedIds.length >= MAX_ELIMINATED;

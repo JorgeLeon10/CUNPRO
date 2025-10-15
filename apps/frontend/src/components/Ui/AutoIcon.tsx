@@ -1,25 +1,32 @@
-// src/components/Ui/AutoIcon.tsx
-import IconRegistry from "./IconRegistry";
-import { pickIconNameForQuestion } from "./icon-pools";
+import IconRegistry, { type IconName } from "./IconRegistry";
+import { pickIcon, SAFE_BUSINESS_POOL, PLACEHOLDER_ICONS } from "./icon-pools";
 
-type QType = "INTERACTIVE" | "MULTIPLE_CHOICE" | "CASE_STUDY";
-
-type Props = {
-  question: { id?: number; type: QType; text?: string };
+type AutoIconProps = {
+  /** Si llega `name`, se usa; si es placeholder (FaBolt/FaQuestion) o vacío, se elige del pool. */
+  name?: IconName | string;
+  seedKey?: string;
+  pool?: IconName[];
   className?: string;
   size?: number | string;
   title?: string;
-  forcedName?: string | null;
 };
 
-export default function AutoIcon({ question, className, size, title, forcedName }: Props) {
-  const name =
-    forcedName ??
-    pickIconNameForQuestion({
-      questionId: question.id,
-      type: question.type,
-      text: question.text,
-    });
+function isPlaceholder(name?: string): boolean {
+  if (!name) return true;
+  return PLACEHOLDER_ICONS.includes(name as IconName);
+}
 
-  return <IconRegistry name={name} className={className} size={size} title={title} />;
+export default function AutoIcon({
+  name,
+  seedKey = "default",
+  pool = SAFE_BUSINESS_POOL,
+  className,
+  size,
+  title,
+}: AutoIconProps) {
+  const chosen: IconName = isPlaceholder(name)
+    ? pickIcon(seedKey, pool)
+    : (name as IconName);
+
+  return <IconRegistry name={chosen} className={className} size={size} title={title} />;
 }

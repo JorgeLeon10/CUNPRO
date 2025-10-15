@@ -331,13 +331,6 @@ const VideoSlider: React.FC<{
           />
         ))}
       </div>
-
-      {/* (Opcional) Preload del siguiente video para suavizar el salto */}
-      <link
-        rel="preload"
-        as="video"
-        href={items[(idx + 1) % items.length]?.src}
-      />
     </motion.div>
   );
 };

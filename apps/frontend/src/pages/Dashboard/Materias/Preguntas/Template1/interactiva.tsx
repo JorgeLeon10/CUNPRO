@@ -1,19 +1,27 @@
+// src/pages/Dashboard/Materias/Preguntas/Plantilla1/Interactiva.tsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import IconRegistry, { type IconName } from "@/components/Ui/IconRegistry";
+import type { IconName } from "@/components/Ui/IconRegistry";
+import IconRegistry from "@/components/Ui/IconRegistry";
 import Lottie from "lottie-react";
 import animationData from "@/assets/Animations/mascota_cun_mover.json";
+import {
+  isPlaceholder,
+  deterministicUniqueIcons,
+  SAFE_BUSINESS_POOL,
+} from "@/components/Ui/icon-pools";
 
-type Opcion = { id: string; label: string; icon: IconName };
+type Opcion = { id: string; label: string; icon?: IconName };
 
 type InteractivaProps = {
   enunciado: string;
   contexto?: string;
   pregunta?: string;
-  opciones?: Opcion[];  // puede venir vacío si el BE no mandó nada
-  /** si quieres forzar cantidad de slots (si no, usa items.length) */
+  opciones?: Opcion[];
   slots?: number;
   onChange: (value: string[]) => void;
   onValidityChange: (ok: boolean) => void;
+  /** (opcional) si lo tienes, úsalo para que el seed sea 100% estable por pregunta */
+  questionId?: number | string;
 };
 
 const Interactiva: React.FC<InteractivaProps> = ({
@@ -24,10 +32,48 @@ const Interactiva: React.FC<InteractivaProps> = ({
   slots,
   onChange,
   onValidityChange,
+  questionId,
 }) => {
   const items = opciones ?? [];
   const totalSlots = useMemo(() => slots ?? items.length, [slots, items.length]);
 
+  // ---------- RESOLVER ICONOS SIN REPETIR ----------
+  const resolvedOptions: Opcion[] = useMemo(() => {
+    if (!items.length) return [];
+
+    const seedKey =
+      (questionId !== undefined ? String(questionId) : enunciado) +
+      "::" +
+      items.map((i) => i.id).join("|");
+
+    // iconos explícitos válidos que NO son placeholder
+    const explicitIcons = new Map<string, IconName>();
+    const avoid = new Set<IconName>();
+
+    for (const it of items) {
+      if (it.icon && !isPlaceholder(it.icon)) {
+        explicitIcons.set(it.id, it.icon);
+        avoid.add(it.icon);
+      }
+    }
+
+    // cuántos necesitamos asignar desde el pool
+    const need = items.filter((it) => isPlaceholder(it.icon) || !it.icon).length;
+
+    // genera `need` iconos únicos
+    const uniqueFromPool = deterministicUniqueIcons(seedKey, need, SAFE_BUSINESS_POOL, avoid);
+
+    // asigna 1 a 1 a los que no traen icono real (manteniendo orden)
+    let takeIdx = 0;
+    return items.map((it) => {
+      const explicit = explicitIcons.get(it.id);
+      if (explicit) return { ...it, icon: explicit };
+      const assigned = uniqueFromPool[takeIdx++];
+      return { ...it, icon: assigned };
+    });
+  }, [items, enunciado, questionId]);
+
+  // ---------- estado DnD ----------
   const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(() =>
     Array.from({ length: totalSlots }, () => null)
   );
@@ -44,39 +90,33 @@ const Interactiva: React.FC<InteractivaProps> = ({
     [droppedItems]
   );
 
-  // Si no hay items/slots, invalida la pregunta y evita continuar
   useEffect(() => {
-    if (!items.length || totalSlots === 0) {
+    if (!resolvedOptions.length || totalSlots === 0) {
       onChange([]);
       onValidityChange(false);
     }
-  }, [items.length, totalSlots, onChange, onValidityChange]);
+  }, [resolvedOptions.length, totalSlots, onChange, onValidityChange]);
 
-  // Actualiza respuestas + validez (completo cuando se llenan todos los slots)
   useEffect(() => {
     const filled = droppedItems.filter(isOpcion);
     const filledIds = filled.map((i) => i.id);
     onChange(filledIds);
-    onValidityChange(items.length > 0 && filledIds.length === totalSlots);
-  }, [droppedItems, items.length, onChange, onValidityChange, totalSlots]);
+    onValidityChange(resolvedOptions.length > 0 && filledIds.length === totalSlots);
+  }, [droppedItems, resolvedOptions.length, onChange, onValidityChange, totalSlots]);
 
   const handleDragStart = useCallback((e: React.DragEvent<HTMLElement>, itemId: string) => {
     e.dataTransfer.setData("item", itemId);
     setDraggedItemId(itemId);
   }, []);
-
   const handleDragEnd = useCallback(() => setDraggedItemId(null), []);
-
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-  }, []);
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
   const handleDrop = useCallback(
     (slotIndex: number, e: React.DragEvent<HTMLDivElement>) => {
       e.preventDefault();
       const itemId = e.dataTransfer.getData("item");
       if (!itemId) return;
-      const itemData = items.find((i) => i.id === itemId);
+      const itemData = resolvedOptions.find((i) => i.id === itemId);
       if (!itemData) return;
 
       const next = [...droppedItems];
@@ -89,14 +129,13 @@ const Interactiva: React.FC<InteractivaProps> = ({
       setDroppedItems(next);
       setDraggedItemId(null);
     },
-    [droppedItems, items]
+    [droppedItems, resolvedOptions]
   );
 
   const handleRemove = useCallback((itemIdToRemove: string) => {
     setDroppedItems((prev) => prev.map((it) => (it?.id === itemIdToRemove ? null : it)));
   }, []);
 
-  // Progreso local (llenado de slots) – solo informativo
   const filledCount = droppedItems.filter(isOpcion).length;
 
   return (
@@ -104,21 +143,8 @@ const Interactiva: React.FC<InteractivaProps> = ({
       {/* Encabezado */}
       <div className="w-full text-center mb-6">
         <h1 className="text-2xl md:text-ms font-bold leading-tight">{enunciado}</h1>
-
-        {contexto && (
-          <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
-            {contexto}
-          </p>
-        )}
-
-        {/* 👉 Pregunta movida aquí, justo debajo del contexto */}
-        {pregunta && (
-          <p className="text-base md:text-md font-light text-white mt-8 leading-snug">
-            {pregunta}
-          </p>
-        )}
-
-        {/* Chip de progreso local (llenado de slots) */}
+        {contexto && <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">{contexto}</p>}
+        {pregunta && <p className="text-base md:text-md font-light text-white mt-8 leading-snug">{pregunta}</p>}
         {totalSlots > 0 && (
           <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
             <span className="text-white/80">Completado</span>
@@ -127,8 +153,8 @@ const Interactiva: React.FC<InteractivaProps> = ({
         )}
       </div>
 
-      {/* Si no hay opciones configuradas */}
-      {items.length === 0 ? (
+      {/* Si no hay opciones */}
+      {resolvedOptions.length === 0 ? (
         <div className="w-full max-w-xl text-center bg-white/10 border border-white/15 p-5 rounded-xl">
           <p className="text-white/90">
             Esta pregunta interactiva aún no tiene elementos configurados desde el backend.
@@ -178,13 +204,11 @@ const Interactiva: React.FC<InteractivaProps> = ({
             })}
           </div>
 
-          {/* Pool de opciones (solo instrucción genérica ahora) */}
+          {/* Pool de opciones */}
           <div className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
-            <p className="text-center text-white/80 mb-4 font-semibold">
-              Arrastra los conceptos a la secuencia
-            </p>
+            <p className="text-center text-white/80 mb-4 font-semibold">Arrastra los conceptos a la secuencia</p>
             <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
-              {items
+              {resolvedOptions
                 .filter((op) => !isInDropzone(op.id))
                 .map((op) => (
                   <div

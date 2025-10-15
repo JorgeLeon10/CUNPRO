@@ -1,4 +1,3 @@
-// src/components/Ui/IconRegistry.tsx
 import type { IconType } from "react-icons";
 import {
   FaQuestion, FaCheck, FaTimes, FaChevronLeft, FaChevronRight, FaChevronDown,
@@ -10,8 +9,12 @@ import {
 } from "react-icons/fa";
 import { MdPrecisionManufacturing, MdReceipt } from "react-icons/md";
 
-/** Registro de iconos con tipado explícito (sin `any`) */
-export const ICONS = {
+/**
+ * Registro local de iconos.
+ * Mantén este archivo SOLO con componentes (y tipos).
+ * No exportes constantes/funciones de utilidad para que no se queje react-refresh.
+ */
+const ICONS = {
   // Base / UI
   FaQuestion, FaCheck, FaTimes, FaChevronLeft, FaChevronRight, FaChevronDown,
   FaPaperPlane, FaBolt,
@@ -27,7 +30,7 @@ export const ICONS = {
   // Manufactura / docs
   FaIndustry, FaStickyNote,
   FaReceipt: MdReceipt,
-  MdPrecisionManufacturing
+  MdPrecisionManufacturing,
 } satisfies Record<string, IconType>;
 
 export type IconName = keyof typeof ICONS;
@@ -42,14 +45,13 @@ type Props = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const isDev = typeof import.meta !== "undefined" && (import.meta as any).env?.DEV === true;
 
-function IconRegistry({ name, className, size, title }: Props) {
+/** Renderiza un icono por `name`; si no existe, cae a FaQuestion. */
+export default function IconRegistry({ name, className, size, title }: Props) {
   const dict = ICONS as Record<string, IconType>;
-  const IconComponent = (name && dict[name]) || ICONS.FaQuestion;
+  const IconComponent = (name && dict[name]) || dict.FaQuestion;
 
   if (isDev && name && !(name in dict)) {
     console.warn(`Icono "${name}" no encontrado en el registro. Usando FaQuestion.`);
   }
   return <IconComponent className={className} size={size} title={title} />;
 }
-
-export default IconRegistry;
