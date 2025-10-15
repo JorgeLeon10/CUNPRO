@@ -54,7 +54,6 @@ export default function InteractivaV2({
   return (
     <div className="w-full max-w-7xl mx-auto flex flex-col p-4 md:p-2 text-white font-inter">
       {/* (Eliminada la barra local) */}
-
       {/* Encabezado: personaje + burbuja */}
       <motion.div
         className="w-full flex flex-col items-center gap-6 mb-6"
@@ -69,7 +68,7 @@ export default function InteractivaV2({
               className="absolute top-0 sm:top-1/2 left-1/2 sm:left-0 -translate-x-1/2 sm:-translate-x-1/2 -translate-y-1/2 sm:-translate-y-1/2 w-5 h-5 bg-white/10 transform rotate-45"
               style={{ clipPath: "polygon(0 0, 100% 100%, 0 100%)" }}
             />
-            {enunciado}
+            {contexto}
           </div>
         </div>
       </motion.div>
@@ -81,7 +80,7 @@ export default function InteractivaV2({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        <p>{contexto}</p>
+        <p>{enunciado}</p>
 
         {/* Chip de estado (similar a la Interactiva ejemplo, sin tiempo) */}
         <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">

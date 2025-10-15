@@ -1,4 +1,4 @@
-// src/pages/Dashboard/Materias/Preguntas/Plantilla3/InteractivaV3.tsx
+// src/pages/Dashboard/Materias/Preguntas/Template3/interactiva3.tsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
@@ -7,7 +7,8 @@ import cunjrRiv from "@/assets/Rive/cunjr.riv";
 type PalabraClave = { id: string; texto: string };
 
 type Props = {
-  enunciado: string;
+  enunciado?: string;
+  contexto?: string;           // ← queda por compatibilidad, pero no lo mostraremos
   textoPrincipal: string;
   palabrasClave: PalabraClave[];
   onChange: (value: string[]) => void;
@@ -17,8 +18,12 @@ type Props = {
 const RIVE_STATE_MACHINE = "State Machine 1";
 const BLANK_PLACEHOLDER = "__BLANK__";
 
-export default function InteractivaV3({
-  enunciado,
+// ✅ Mensaje fijo en la cabecera (puedes editar el copy)
+const DEFAULT_HEADER =
+  "Arrastra las palabras y organízalas para completar correctamente el texto.";
+
+export default function Interactiva3({
+  /* contexto, */                // <- ignorado a propósito
   textoPrincipal,
   palabrasClave,
   onChange,
@@ -27,15 +32,22 @@ export default function InteractivaV3({
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
   const { segmentos, numSlots } = useMemo(() => {
-    const parts = textoPrincipal.split(BLANK_PLACEHOLDER);
-    return { segmentos: parts, numSlots: parts.length - 1 };
+    const parts = (textoPrincipal ?? "").split(BLANK_PLACEHOLDER);
+    return { segmentos: parts, numSlots: Math.max(parts.length - 1, 0) };
   }, [textoPrincipal]);
 
   const [droppedItems, setDroppedItems] = useState<(PalabraClave | null)[]>(
     () => Array(numSlots).fill(null),
   );
 
-  // Personaje Rive (se mantiene)
+  useEffect(() => {
+    setDroppedItems((prev) => {
+      const next = Array(numSlots).fill(null) as (PalabraClave | null)[];
+      for (let i = 0; i < Math.min(prev.length, next.length); i++) next[i] = prev[i];
+      return next;
+    });
+  }, [numSlots]);
+
   const { RiveComponent: RiveCunjrComponent } = useRive({
     src: cunjrRiv,
     stateMachines: RIVE_STATE_MACHINE,
@@ -84,16 +96,16 @@ export default function InteractivaV3({
 
   return (
     <div className="w-full max-w-6xl mx-auto p-4 md:p-2 text-white font-inter flex flex-col">
-      {/* (Eliminada barra local) */}
-
-      {/* Enunciado */}
+      {/* 🔹 Cabecera fija (sin contexto) */}
       <motion.div
-        className="w-full bg-slate-900/50 border border-white/10 rounded-xl p-5 text-center text-white/90 mb-8 md:mb-10"
+        className="w-full bg-slate-900/50 border border-white/10 rounded-xl p-5 text-left text-white/90 mb-8 md:mb-10"
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
-        <p className="font-semibold text-base md:text-lg">{enunciado}</p>
+        <p className="font-medium text-base md:text-lg whitespace-pre-wrap">
+          {DEFAULT_HEADER}
+        </p>
       </motion.div>
 
       {/* Párrafo interactivo + personaje */}
@@ -105,19 +117,21 @@ export default function InteractivaV3({
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.2 }}
       >
-        {/* Personaje */}
         <div className="w-40 h-40 md:w-64 md:h-64 flex-shrink-0 mb-6 md:mb-0">
           <RiveCunjrComponent />
         </div>
 
-        {/* Texto con slots */}
         <div className="flex-grow">
-          <div className="text-base md:text-xl leading-10 md:leading-loose text-blue-100/90 text-balance text-left">
+          <div className="text-base md:text-xl leading-10 md:leading-loose text-blue-100/90 text-left">
             {segmentos.map((segmento, i) => (
               <React.Fragment key={i}>
                 {segmento}
                 {i < numSlots && (
-                  <span onDrop={(e) => handleDrop(e, i)} onDragOver={handleDragOver} className="inline-block align-baseline mx-1">
+                  <span
+                    onDrop={(e) => handleDrop(e, i)}
+                    onDragOver={handleDragOver}
+                    className="inline-block align-baseline mx-1"
+                  >
                     {droppedItems[i] ? (
                       <span
                         draggable
@@ -143,9 +157,11 @@ export default function InteractivaV3({
         </div>
       </motion.div>
 
-      {/* Paleta de palabras */}
+      {/* Paleta */}
       <div className="w-full bg-black/20 p-6 rounded-2xl mt-auto">
-        <p className="text-center text-white/80 mb-5 font-semibold">Arrastra las palabras para completar el texto</p>
+        <p className="text-center text-white/80 mb-5 font-semibold">
+          Arrastra las palabras para completar el texto
+        </p>
         <div className="flex flex-wrap justify-center items-center gap-4">
           {palabrasClave
             .filter((p) => !isInDropzone(p.id))
@@ -156,11 +172,11 @@ export default function InteractivaV3({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: 0.1 + i * 0.1 }}
-                whileHover={{ y: -5, scale: 1.05, boxShadow: "0px 10px 20px rgba(0,0,0,0.2)" }}
+                whileHover={{ y: -5, scale: 1.05 }}
               >
                 <div
                   draggable
-                  onDragStart={(e: React.DragEvent<HTMLDivElement>) => handleDragStart(e, palabra)}
+                  onDragStart={(e) => handleDragStart(e, palabra)}
                   onDragEnd={handleDragEnd}
                   className="bg-gradient-to-br from-indigo-800 to-indigo-900 rounded-lg font-semibold cursor-grab active:cursor-grabbing border border-indigo-700"
                 >

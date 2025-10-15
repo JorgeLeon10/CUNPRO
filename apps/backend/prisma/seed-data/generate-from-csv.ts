@@ -429,20 +429,30 @@ for (const [subject, list] of Object.entries(bySubject)) {
       body += `    (() => { const q = interactiveOrdering(\`${textFinal}\`, ${block}, [ ${itemsTs} ], \`${esc(instr)}\`, [${(ans ?? []).map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
 
     } else if (["ELIMINATION", "INTERACTIVE_ELIMINATION"].includes(typeRaw)) {
-      const { items } = parseItems(choicesCell);
-      const itemsTs = items
-        .map((it) => `{ id: "${esc(it.id)}", label: "${esc(it.label)}", icon: "${it.icon}" }`)
-        .join(", ");
-      let correctId = parseSingleId(answerCell) ?? (items[0]?.id ?? "");
-      if (!items.find((i) => i.id === correctId)) correctId = items[0]?.id ?? "";
-      const instr = context || "Elimina todas las opciones incorrectas y deja la correcta";
+        const { items } = parseItems(choicesCell);
+        const itemsTs = items
+          .map((it) => `{ id: "${esc(it.id)}", label: "${esc(it.label)}", icon: "${it.icon}" }`)
+          .join(", ");
 
-      const base = baseText(textCell, question, instr, items.map(i=>i.label).join(" · "));
-      const payload = { kind:"ELIMINATION", block, items, correctId };
-      const uid = hashStr(JSON.stringify(payload));
-      const textFinal = `${take(base)} • ${uid}`;
+        let correctId = parseSingleId(answerCell) ?? (items[0]?.id ?? "");
+        if (!items.find((i) => i.id === correctId)) correctId = items[0]?.id ?? "";
 
-      body += `    (() => { const q = interactiveElimination(\`${textFinal}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instr)}\`, \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
+        // ✅ Para ELIMINATION:
+        // - instruction = columna Question (la instrucción “Elimina todas…”)
+        // - questionText = columna Context (el escenario “En un taller…”)
+        const instructionFromCsv = question || "Elimina todas las opciones incorrectas y deja la correcta";
+        const questionTextFromCsv = context;
+
+        const base = baseText(textCell, instructionFromCsv, questionTextFromCsv, items.map(i => i.label).join(" · "));
+        const payload = { kind: "ELIMINATION", block, items, correctId };
+        const uid = hashStr(JSON.stringify(payload));
+        const textFinal = `${take(base)} • ${uid}`;
+
+        body += `    (() => { const q = interactiveElimination(\`${textFinal}\`, ${block}, [ ${itemsTs} ], "${esc(correctId)}", \`${esc(instructionFromCsv)}\`, \`${questionTextFromCsv}\`);
+          (q.options as any).title = \`${base}\`;
+          (q.options as any).uid = "${uid}";
+          (q.options as any).context = \`${context}\`;
+          return q; })(),\n`;
 
     } else if (["FILL_IN_BLANKS","FILLINBLANKS","FILL","FILL_BLANKS"].includes(typeRaw)) {
       const { choices } = parseFillChoices(choicesCell);
@@ -470,7 +480,11 @@ for (const [subject, list] of Object.entries(bySubject)) {
       const uid = hashStr(JSON.stringify(payload));
       const textFinal = `${take(base)} • ${uid}`;
 
-      body += `    (() => { const q = interactiveFillBlanks(\`${textFinal}\`, ${block}, \`${blanks}\`, [ ${choiceTs} ], [${answerIds.map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`); (q.options as any).title = \`${base}\`; (q.options as any).uid = "${uid}"; return q; })(),\n`;
+      body += `    (() => { const q = interactiveFillBlanks(\`${textFinal}\`, ${block}, \`${blanks}\`, [ ${choiceTs} ], [${answerIds.map((a) => `"${esc(a)}"`).join(",")}], \`${question}\`);
+        (q.options as any).title = \`${base}\`;
+        (q.options as any).uid = "${uid}";
+        (q.options as any).context = \`${context}\`; 
+        return q; })(),\n`;
 
     } else {
       // CASE_STUDY

@@ -11,8 +11,14 @@ export type OpcionInteractiva = { id: string; label: string; icon: string };
 
 export type PreguntaInteractiva = PreguntaBase & {
   tipo: "interactiva";
-  opciones: OpcionInteractiva[];
-  respuestaCorrecta?: string[];
+  contexto?: string; // <- viene del CSV (options.context)
+  textoPrincipal?: string; // <- "A __BLANK__ B ..."
+  palabrasClave?: { id: string; texto: string }[]; // <- options.choices mapeadas
+
+  // Variantes con items (ORDERING / ELIMINATION)
+  opciones: OpcionInteractiva[] | string[];
+
+  respuestaCorrecta?: string[]; // en FILL_IN_BLANKS es array
 };
 
 export type PreguntaMultiple = PreguntaBase & {

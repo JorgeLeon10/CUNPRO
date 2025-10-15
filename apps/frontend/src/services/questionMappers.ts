@@ -63,80 +63,80 @@ export function mapQuestionBE(q: {
     const variant = (opts.variant ?? "ORDERING").toString().toUpperCase();
 
     // --- FILL_IN_BLANKS ---
-    if (variant === "FILL_IN_BLANKS") {
-      const rawChoices = Array.isArray(opts.choices) ? opts.choices : [];
-      const palabrasClave = rawChoices
-        .map((c) => {
-          const id = (c?.id ?? "").toString().trim();
-          const texto = (c?.label ?? "").toString().trim();
-          return id && texto ? { id, texto } : null;
-        })
-        .filter(Boolean) as { id: string; texto: string }[];
-      const labels = palabrasClave.map((c) => c.texto);
+        if (variant === "FILL_IN_BLANKS") {
+          const rawChoices = Array.isArray(opts.choices) ? opts.choices : [];
+          const palabrasClave = rawChoices
+            .map((c) => {
+              const id = (c?.id ?? "").toString().trim();
+              const texto = (c?.label ?? "").toString().trim();
+              return id && texto ? { id, texto } : null;
+            })
+            .filter(Boolean) as { id: string; texto: string }[];
+
+          const labels = palabrasClave.map((c) => c.texto);
+
+          return {
+            id: String(q.id),
+            tipo: "interactiva",
+            enunciado: (q.text ?? "").toString().trim(),
+            contexto: "", // ✅ Forzamos vacío: la plantilla muestra el header fijo
+            textoPrincipal: (opts.text ?? "").toString().trim(),
+            opciones: labels,
+            pregunta: (opts.question ?? "").toString().trim() || undefined,
+            palabrasClave,
+            respuestaCorrecta: q.answer,
+          };
+        }
+
+    // --- ORDERING / ELIMINATION ---
+      const items = (Array.isArray(opts.items) ? opts.items : []).map((it, i) => ({
+        id: String(it?.id ?? i),
+        label: (it?.label ?? `Item ${i + 1}`).toString(),
+        icon: (it?.icon ?? "FaBolt") as string,
+      }));
+
+      // instrucción corta para el encabezado (enunciado)
+      const prompt =
+        (opts.prompt ?? opts.instruction ?? "").toString().trim() ||
+        (variant === "ORDERING"
+          ? "Arrastra y ordena los elementos"
+          : "Selecciona los elementos que corresponden");
+
+      // ⬅️ Usa SOLO el contexto real; si no viene, queda vacío
+      const contexto = (opts.context ?? "").toString().trim();
+
+      // pregunta principal (lo que hoy estás viendo como título)
+      const questionText =
+        (opts.question ?? "").toString().trim() ||
+        (q.text ?? "").toString().trim();
+
+      // Evita duplicados por si prompt == pregunta
+      const pregunta =
+        questionText && prompt && questionText.trim() === prompt.trim()
+          ? questionText
+          : questionText;
 
       return {
         id: String(q.id),
         tipo: "interactiva",
-        enunciado: (q.text ?? "").toString().trim(),
-        contexto: (opts.context ?? "Completa.").toString().trim(),
-        textoPrincipal: (opts.text ?? "").toString().trim(),
-        opciones: labels,
-        // ⬇️ ahora tipado, sin any
-        pregunta: (opts.question ?? "").toString().trim() || undefined,
-        palabrasClave,
+        enunciado: prompt,      // ⬅️ antes usabas q.text
+        contexto,               // ⬅️ sin fallback “Ordena los elementos”
+        pregunta,               // ⬅️ ahora sí muestra tu pregunta real
+        opciones: items,
         respuestaCorrecta: q.answer,
       };
-    }
+      }
 
-    // --- ORDERING / ELIMINATION ---
-const items = (Array.isArray(opts.items) ? opts.items : []).map((it, i) => ({
-  id: String(it?.id ?? i),
-  label: (it?.label ?? `Item ${i + 1}`).toString(),
-  icon: (it?.icon ?? "FaBolt") as string,
-}));
-
-// instrucción corta para el encabezado (enunciado)
-const prompt =
-  (opts.prompt ?? opts.instruction ?? "").toString().trim() ||
-  (variant === "ORDERING"
-    ? "Arrastra y ordena los elementos"
-    : "Selecciona los elementos que corresponden");
-
-// ⬅️ Usa SOLO el contexto real; si no viene, queda vacío
-const contexto = (opts.context ?? "").toString().trim();
-
-// pregunta principal (lo que hoy estás viendo como título)
-const questionText =
-  (opts.question ?? "").toString().trim() ||
-  (q.text ?? "").toString().trim();
-
-// Evita duplicados por si prompt == pregunta
-const pregunta =
-  questionText && prompt && questionText.trim() === prompt.trim()
-    ? questionText
-    : questionText;
-
-return {
-  id: String(q.id),
-  tipo: "interactiva",
-  enunciado: prompt,      // ⬅️ antes usabas q.text
-  contexto,               // ⬅️ sin fallback “Ordena los elementos”
-  pregunta,               // ⬅️ ahora sí muestra tu pregunta real
-  opciones: items,
-  respuestaCorrecta: q.answer,
-};
-}
-
-  // === CASE_STUDY ============================================================
-  const opts = (q.options ?? {}) as CaseStudyOptions;
-  const choices = Array.isArray(opts.choices) ? opts.choices : [];
-  return {
-    id: String(q.id),
-    tipo: "caso",
-    contexto: opts.context ?? "",
-    pregunta: opts.question ?? q.text,
-    contextoAmpliado: opts.contextExtended,
-    opciones: choices,
-    respuestaCorrecta: q.answer,
-  };
-}
+        // === CASE_STUDY ============================================================
+        const opts = (q.options ?? {}) as CaseStudyOptions;
+        const choices = Array.isArray(opts.choices) ? opts.choices : [];
+        return {
+          id: String(q.id),
+          tipo: "caso",
+          contexto: opts.context ?? "",
+          pregunta: opts.question ?? q.text,
+          contextoAmpliado: opts.contextExtended,
+          opciones: choices,
+          respuestaCorrecta: q.answer,
+        };
+      }
