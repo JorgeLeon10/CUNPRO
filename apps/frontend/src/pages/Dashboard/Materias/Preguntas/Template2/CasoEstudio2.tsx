@@ -81,7 +81,10 @@ const FlipCard = ({
           className="absolute w-full h-full bg-gradient-to-br from-orange-500 to-amber-500 rounded-3xl flex flex-col items-center justify-center p-6 border-2 border-orange-400"
         >
           <div className="w-64 h-64 md:w-72 md:h-72">
-            <RiveCharacterAnimation src={kunjr} stateMachine={RIVE_STATE_MACHINE} />
+            <RiveCharacterAnimation
+              src={kunjr}
+              stateMachine={RIVE_STATE_MACHINE}
+            />
           </div>
         </div>
       </motion.div>
@@ -128,7 +131,7 @@ export default function CasoEstudioV2({
   };
 
   return (
-    <div className="w-full mx-auto max-w-[1400px] px-4 md:px-6 py-3 md:py-4 text-white font-inter flex flex-col">
+    <div className="w-full mx-auto max-w-[1500px] px-4 md:px-6 py-3 md:py-4 text-white font-inter flex flex-col">
       {/* Contexto principal */}
       <motion.div
         className="w-full rounded-2xl border border-white/10 bg-white/5 p-4 md:p-6 text-[13px] md:text-base leading-relaxed text-pretty text-white/90 mb-5 md:mb-6"
@@ -182,7 +185,8 @@ export default function CasoEstudioV2({
       </div>
 
       {/* Modal “Leer más” centrado con portal */}
-      {mostrarMas && contextoAmpliado &&
+      {mostrarMas &&
+        contextoAmpliado &&
         ReactDOM.createPortal(
           <AnimatePresence>
             {/* overlay */}
@@ -213,16 +217,23 @@ export default function CasoEstudioV2({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.96, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+                style={{
+                  paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+                }}
               >
                 <div className="mb-3 md:mb-4 flex items-center justify-between">
-                  <h3 className="text-base md:text-xl font-bold">Contexto ampliado</h3>
+                  <h3 className="text-base md:text-xl font-bold">
+                    Contexto ampliado
+                  </h3>
                   <button
                     onClick={() => setMostrarMas(false)}
                     className="text-white/70 hover:text-white"
                     aria-label="Cerrar"
                   >
-                    <IconRegistry name="FaTimes" className="text-xl md:text-2xl" />
+                    <IconRegistry
+                      name="FaTimes"
+                      className="text-xl md:text-2xl"
+                    />
                   </button>
                 </div>
 

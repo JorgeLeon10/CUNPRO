@@ -716,24 +716,24 @@ const ProgressAcademic = () => {
   }, [user, isAuthLoading]);
 
   const heroBanners: Announcement[] = [
-  {
-    title: "Sigue con tu siguiente racha",
-    description: "Completa tus rachas para mejorar tu puntaje.",
-    url: Banner3D,
-  },
-  {
-    title: "Explora tu progreso",
-    description: "Revisa tus materias y estadísticas del semestre.",
-    url: Banner4D,
-  },
-];
+    {
+      title: "Sigue con tu siguiente racha",
+      description: "Completa tus rachas para mejorar tu puntaje.",
+      url: Banner3D,
+    },
+    {
+      title: "Explora tu progreso",
+      description: "Revisa tus materias y estadísticas del semestre.",
+      url: Banner4D,
+    },
+  ];
 
   const renderContent = () => {
     if (isAuthLoading || loading) return <LoadingSpinner />;
     if (error) return <ErrorMessage message={error} />;
     if (!data) return null;
 
-    const { student, coursesBySemester,  performanceData } = data;
+    const { student, coursesBySemester, performanceData } = data;
     const semesters = Object.keys(coursesBySemester);
     const allCourses = semesters.flatMap((k) => coursesBySemester[k] || []);
     const hasAnyProgress = allCourses.some((c) => (c.progressValue ?? 0) > 0);
