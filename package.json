@@ -3,11 +3,13 @@
         "@nestjs/cli": "^11.0.8",
         "@types/bcryptjs": "^2.4.6",
         "@types/csv-parse": "^1.2.5",
+        "stylelint-config-tailwindcss": "^1.0.0",
         "tsx": "^4.20.5"
     },
     "dependencies": {
         "@nestjs/jwt": "^11.0.0",
         "@nestjs/passport": "^11.0.5",
+        "@tailwindcss/vite": "^4.1.14",
         "@tanstack/react-query": "^5.87.1",
         "bcryptjs": "^3.0.2",
         "class-transformer": "^0.5.1",
@@ -17,6 +19,7 @@
         "lottie-react": "^2.4.1",
         "lucide-react": "^0.544.0",
         "passport": "^0.7.0",
-        "passport-jwt": "^4.0.1"
+        "passport-jwt": "^4.0.1",
+        "tailwindcss": "^4.1.14"
     }
 }

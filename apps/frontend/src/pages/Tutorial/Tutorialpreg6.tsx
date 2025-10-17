@@ -9,8 +9,110 @@ import PersonajeInteractivo from "@/components/Interactive/Chat";
 import tutorialVideo from "@/assets/Videos/Tutorial/interactivacuatro.mp4"; // Video para esta pregunta
 import TutorialCursor from "@/assets/Animations/TutorialCursor.json";
 
-// --- Subcomponentes (Movidos aquí para ser locales al archivo) ---
+// ============================================================================
+// --- NUEVOS COMPONENTES MODULARES PARA EL PROMPT ---
+// ============================================================================
 
+const ActionButton = ({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <motion.button
+    onClick={onClick}
+    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full
+                 bg-sky-500 hover:bg-sky-400
+                 transition-all duration-300 ease-in-out
+                 shadow-[0_0_25px_rgba(56,189,248,0.3)]
+                 focus:outline-none focus:ring-4 focus:ring-sky-500/50"
+    whileHover={{
+      scale: 1.05,
+      y: -2,
+      boxShadow: "0 0 35px rgba(56,189,248,0.5)",
+    }}
+    whileTap={{ scale: 0.95, y: 0 }}
+  >
+    <span className="absolute inset-0 overflow-hidden rounded-full">
+      <span className="absolute inset-0 -translate-x-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] transition-transform duration-1000 ease-out group-hover:translate-x-full" />
+    </span>
+    <span className="relative">{children}</span>
+  </motion.button>
+);
+
+const FloatingLottie = () => (
+  <motion.div
+    animate={{ y: [-10, 10, -10], scale: [1, 1.05, 1], rotate: [-3, 3, -3] }}
+    transition={{ repeat: Infinity, duration: 8, ease: "easeInOut" }}
+    className="absolute -top-40 z-10"
+  >
+    <Lottie
+      animationData={TutorialCursor}
+      loop
+      autoplay
+      style={{ width: 200, height: 200 }}
+    />
+  </motion.div>
+);
+
+const TutorialPrompt6 = ({
+  handleStartInteraction,
+}: {
+  handleStartInteraction: () => void;
+}) => (
+  <motion.div
+    key="prompt-view-6"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <div className="absolute inset-0 bg-slate-900/50 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(56,189,248,0.2),rgba(255,255,255,0))] backdrop-blur-xl" />
+    <div className="relative flex flex-col items-center">
+      <FloatingLottie />
+      <motion.div
+        initial={{ scale: 0.95, opacity: 0, y: 20 }}
+        animate={{
+          scale: 1,
+          opacity: 1,
+          y: 0,
+          transition: {
+            type: "spring",
+            stiffness: 90,
+            damping: 20,
+            delay: 0.2,
+          },
+        }}
+        exit={{ scale: 0.95, opacity: 0, y: 20 }}
+        className="relative p-8 text-center w-full max-w-md rounded-3xl
+                       bg-slate-900/60 border border-sky-300/20
+                       shadow-2xl shadow-sky-500/10"
+      >
+        <motion.div
+          animate={{ opacity: [0, 0.6, 0] }}
+          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+          className="absolute inset-0 rounded-3xl border-2 border-sky-400/80 blur-lg pointer-events-none"
+        />
+        <div className="relative z-10 pt-8">
+          <h2 className="text-3xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-300 sm:text-4xl">
+            ¡Ahora inténtalo tú!
+          </h2>
+          <p className="mt-4 text-base font-medium text-slate-400 leading-relaxed">
+            Navega entre las opciones y envía tu respuesta.
+          </p>
+          <div className="mt-10">
+            <ActionButton onClick={handleStartInteraction}>
+              Iniciar
+            </ActionButton>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  </motion.div>
+);
+
+// --- Subcomponentes Locales (Completos y funcionales) ---
 const TypingIndicator = () => (
   <motion.div
     key="typing"
@@ -66,25 +168,21 @@ const ChatBubble = ({
   );
 };
 
-// --- Componente Principal de la Página del Tutorial ---
-
+// ============================================================================
+// --- Componente Principal ---
+// ============================================================================
 const Tutorialpreg6: React.FC = () => {
   const navigate = useNavigate();
-
-  // --- Estados de la Lógica de la Pregunta ---
   const [chatMessages, setChatMessages] = useState<
     { text: string; from: "tutor" }[]
   >([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
   const [sentAnswer, setSentAnswer] = useState<string | null>(null);
   const [isComplete, setIsComplete] = useState(false);
-
-  // --- Estado del Flujo del Tutorial ---
   const [tutorialPhase, setTutorialPhase] = useState<
     "video" | "prompt" | "interactive"
   >("video");
 
-  // --- Contenido Hardcodeado para esta Página ---
   const contexto =
     "Imagina que eres un asesor económico. El gobierno quiere fomentar el crecimiento a largo plazo.";
   const pregunta =
@@ -97,7 +195,6 @@ const Tutorialpreg6: React.FC = () => {
   ];
   const optionLetters = ["A", "B", "C", "D"];
 
-  // --- Lógica de la Pregunta (adaptada) ---
   useEffect(() => {
     if (tutorialPhase === "interactive") {
       setChatMessages([]);
@@ -109,11 +206,11 @@ const Tutorialpreg6: React.FC = () => {
       messages.forEach((msg, index) => {
         setTimeout(
           () => setChatMessages((prev) => [...prev, msg]),
-          delay * (index + 1),
+          delay * (index + 1)
         );
       });
     }
-  }, [tutorialPhase]); // El chat comienza cuando la fase interactiva inicia
+  }, [tutorialPhase]);
 
   useEffect(() => {
     setIsComplete(sentAnswer !== null);
@@ -123,19 +220,17 @@ const Tutorialpreg6: React.FC = () => {
     setCurrentOptionIndex((prev) => (prev + 1) % opciones.length);
   const handlePrevOption = () =>
     setCurrentOptionIndex(
-      (prev) => (prev - 1 + opciones.length) % opciones.length,
+      (prev) => (prev - 1 + opciones.length) % opciones.length
     );
   const handleSendAnswer = () => setSentAnswer(opciones[currentOptionIndex]);
   const handleEditAnswer = () => setSentAnswer(null);
 
-  // --- Handlers del Tutorial y Navegación ---
   const handleShowPrompt = () => setTutorialPhase("prompt");
   const handleStartInteraction = () => setTutorialPhase("interactive");
   const handleContinue = () => navigate("/PerfilUsuario");
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex flex-col items-center justify-center p-4">
-      {/* --- Lógica del Overlay y Pop-up del Tutorial --- */}
       <AnimatePresence>
         {tutorialPhase !== "interactive" && (
           <div className="fixed inset-0 z-40" />
@@ -143,10 +238,10 @@ const Tutorialpreg6: React.FC = () => {
         {tutorialPhase === "video" && (
           <motion.div
             key="video-view"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
           >
             <motion.div
-              className="relative bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-3xl text-center"
+              className="relative bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -173,41 +268,14 @@ const Tutorialpreg6: React.FC = () => {
             </motion.div>
           </motion.div>
         )}
+
+        {/* ----> INICIO DEL CAMBIO <---- */}
         {tutorialPhase === "prompt" && (
-          <motion.div
-            key="prompt-view"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1, transition: { delay: 0.2 } }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative bg-white text-black p-8 rounded-xl shadow-lg text-center w-full max-w-sm"
-            >
-              <div className="flex items-center justify-center -mt-20 mb-2">
-                <Lottie
-                  animationData={TutorialCursor}
-                  loop
-                  autoplay
-                  style={{ width: 180, height: 180 }}
-                />
-              </div>
-              <p className="text-lg font-semibold mb-1">¡Ahora inténtalo tú!</p>
-              <p className="text-base font-medium text-gray-600 mb-6">
-                Navega entre las opciones y envía tu respuesta.
-              </p>
-              <motion.button
-                onClick={handleStartInteraction}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-2 rounded-lg text-base font-semibold transition shadow"
-              >
-                Iniciar
-              </motion.button>
-            </motion.div>
-          </motion.div>
+          <TutorialPrompt6 handleStartInteraction={handleStartInteraction} />
         )}
+        {/* ----> FIN DEL CAMBIO <---- */}
       </AnimatePresence>
 
-      {/* --- Contenido de la Pregunta (Layout de OpcionMultipleV3) --- */}
       <div className="w-full max-w-7xl mx-auto text-white font-inter flex flex-col h-[calc(85vh-80px)] bg-slate-900/30 backdrop-blur-xl border border-[#00c3ff] rounded-3xl overflow-hidden">
         <div className="flex-grow flex gap-5 overflow-y-auto p-10 custom-scrollbar">
           <div className="w-60 h-60 flex-shrink-0 relative z-50">
@@ -321,7 +389,6 @@ const Tutorialpreg6: React.FC = () => {
         </motion.div>
       </div>
 
-      {/* Botón para continuar, visible solo al completar la pregunta */}
       <div className="mt-4 h-16">
         {isComplete && tutorialPhase === "interactive" && (
           <motion.button
