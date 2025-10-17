@@ -297,11 +297,11 @@ const ProgressBar: React.FC<{
   );
 };
 const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
-  const navigate = useNavigate();
-  const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
+  //const navigate = useNavigate();
+  //const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
   return (
     <div
-      onClick={handleClick}
+      //onClick={handleClick}
       className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
     >
       <div>
