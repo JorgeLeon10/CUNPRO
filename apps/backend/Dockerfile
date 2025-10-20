@@ -1,17 +1,22 @@
-FROM node:20  
+FROM node:20
+
 WORKDIR /usr/src/app
 
-# solo copia los manifests para aprovechar cache
-COPY package*.json ./
+# Habilita PNPM dentro del contenedor
+RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Instala ignorando conflictos de peer deps
-RUN npm install --legacy-peer-deps
+# Copia SOLO los manifests para aprovechar la cache
+# (asegúrate de tener pnpm-lock.yaml en apps/backend)
+COPY package.json pnpm-lock.yaml ./
 
-# instala dependencias con pnpm (más rápido y consistente)
-RUN pnpm install --frozen-lockfile --legacy-peer-deps
+# Instala deps con PNPM (sin duplicar npm install)
+RUN pnpm install --frozen-lockfile
 
-# Ahora copia el resto del código
+# Copia el resto del código
 COPY . .
 
-EXPOSE 3000
-CMD ["npm", "run", "start:dev"]
+# (Opcional) Genera Prisma Client si no lo haces en postinstall
+# RUN pnpm prisma generate
+
+EXPOSE 3000 5555
+CMD ["pnpm", "start:dev"]
