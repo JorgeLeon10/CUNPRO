@@ -62,7 +62,10 @@ export default function Opcionmultiple({
       <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-8 px-4 md:px-0 mt-1 md:mt-4">
         {/* ⬅️ Personaje más grande en móvil y sin clipping */}
         <div className="w-48 h-48 xs:w-56 xs:h-56 sm:w-60 sm:h-60 md:w-64 md:h-64 shrink-0 mx-auto md:mx-0">
-          <RiveCharacterAnimation src={Alejito} stateMachine={RIVE_STATE_MACHINE} />
+          <RiveCharacterAnimation
+            src={Alejito}
+            stateMachine={RIVE_STATE_MACHINE}
+          />
         </div>
 
         {contexto && (
@@ -81,7 +84,7 @@ export default function Opcionmultiple({
 
       {/* Enunciado */}
       <div className="flex items-center justify-center text-center px-4 py-5 md:py-6">
-        <h2 className="text-[1.45rem] sm:text-[1.65rem] md:text-2xl font-bold leading-snug tracking-tight text-white max-w-4xl text-balance">
+        <h2 className="text-[1.45rem] sm:text-[1.65rem] md:text-2xl font-bold leading-snug tracking-tight text-white max-w-6xl text-balance">
           {enunciado}
         </h2>
       </div>
@@ -133,7 +136,10 @@ export default function Opcionmultiple({
                       animate={{ scale: 1, opacity: 1 }}
                       exit={{ scale: 0, opacity: 0 }}
                     >
-                      <IconRegistry name="FaCheck" className="text-white text-sm" />
+                      <IconRegistry
+                        name="FaCheck"
+                        className="text-white text-sm"
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>

@@ -34,8 +34,11 @@ const Interactiva: React.FC<InteractivaProps> = ({
   onValidityChange,
   questionId,
 }) => {
-  const items = opciones ?? [];
-  const totalSlots = useMemo(() => slots ?? items.length, [slots, items.length]);
+  const items = useMemo(() => opciones ?? [], [opciones]);
+  const totalSlots = useMemo(
+    () => slots ?? items.length,
+    [slots, items.length]
+  );
 
   // ---------- RESOLVER ICONOS SIN REPETIR ----------
   const resolvedOptions: Opcion[] = useMemo(() => {
@@ -58,10 +61,17 @@ const Interactiva: React.FC<InteractivaProps> = ({
     }
 
     // cuántos necesitamos asignar desde el pool
-    const need = items.filter((it) => isPlaceholder(it.icon) || !it.icon).length;
+    const need = items.filter(
+      (it) => isPlaceholder(it.icon) || !it.icon
+    ).length;
 
     // genera `need` iconos únicos
-    const uniqueFromPool = deterministicUniqueIcons(seedKey, need, SAFE_BUSINESS_POOL, avoid);
+    const uniqueFromPool = deterministicUniqueIcons(
+      seedKey,
+      need,
+      SAFE_BUSINESS_POOL,
+      avoid
+    );
 
     // asigna 1 a 1 a los que no traen icono real (manteniendo orden)
     let takeIdx = 0;
@@ -101,15 +111,28 @@ const Interactiva: React.FC<InteractivaProps> = ({
     const filled = droppedItems.filter(isOpcion);
     const filledIds = filled.map((i) => i.id);
     onChange(filledIds);
-    onValidityChange(resolvedOptions.length > 0 && filledIds.length === totalSlots);
-  }, [droppedItems, resolvedOptions.length, onChange, onValidityChange, totalSlots]);
+    onValidityChange(
+      resolvedOptions.length > 0 && filledIds.length === totalSlots
+    );
+  }, [
+    droppedItems,
+    resolvedOptions.length,
+    onChange,
+    onValidityChange,
+    totalSlots,
+  ]);
 
-  const handleDragStart = useCallback((e: React.DragEvent<HTMLElement>, itemId: string) => {
-    e.dataTransfer.setData("item", itemId);
-    setDraggedItemId(itemId);
-  }, []);
+  const handleDragStart = useCallback(
+    (e: React.DragEvent<HTMLElement>, itemId: string) => {
+      e.dataTransfer.setData("item", itemId);
+      setDraggedItemId(itemId);
+    },
+    []
+  );
   const handleDragEnd = useCallback(() => setDraggedItemId(null), []);
-  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+  }, []);
 
   const handleDrop = useCallback(
     (slotIndex: number, e: React.DragEvent<HTMLDivElement>) => {
@@ -133,7 +156,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
   );
 
   const handleRemove = useCallback((itemIdToRemove: string) => {
-    setDroppedItems((prev) => prev.map((it) => (it?.id === itemIdToRemove ? null : it)));
+    setDroppedItems((prev) =>
+      prev.map((it) => (it?.id === itemIdToRemove ? null : it))
+    );
   }, []);
 
   const filledCount = droppedItems.filter(isOpcion).length;
@@ -142,13 +167,25 @@ const Interactiva: React.FC<InteractivaProps> = ({
     <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
       {/* Encabezado */}
       <div className="w-full text-center mb-6">
-        <h1 className="text-2xl md:text-ms font-bold leading-tight">{enunciado}</h1>
-        {contexto && <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">{contexto}</p>}
-        {pregunta && <p className="text-base md:text-md font-light text-white mt-8 leading-snug">{pregunta}</p>}
+        <h1 className="text-2xl md:text-ms font-bold leading-tight">
+          {enunciado}
+        </h1>
+        {contexto && (
+          <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
+            {contexto}
+          </p>
+        )}
+        {pregunta && (
+          <p className="text-base md:text-md font-light text-white mt-8 leading-snug">
+            {pregunta}
+          </p>
+        )}
         {totalSlots > 0 && (
           <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
             <span className="text-white/80">Completado</span>
-            <span className="font-semibold text-white">{filledCount}/{totalSlots}</span>
+            <span className="font-semibold text-white">
+              {filledCount}/{totalSlots}
+            </span>
           </div>
         )}
       </div>
@@ -157,8 +194,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
       {resolvedOptions.length === 0 ? (
         <div className="w-full max-w-xl text-center bg-white/10 border border-white/15 p-5 rounded-xl">
           <p className="text-white/90">
-            Esta pregunta interactiva aún no tiene elementos configurados desde el backend.
-            Revisa la semilla o el payload de <code>options.items</code>.
+            Esta pregunta interactiva aún no tiene elementos configurados desde
+            el backend. Revisa la semilla o el payload de{" "}
+            <code>options.items</code>.
           </p>
         </div>
       ) : (
@@ -174,7 +212,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
                     onDrop={(e) => handleDrop(idx, e)}
                     onDragOver={handleDragOver}
                     className={`w-32 h-32 md:w-36 md:h-35 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 relative ${
-                      isDraggingOver ? "border-blue-500 bg-blue-500/10 scale-105" : "border-white/20"
+                      isDraggingOver
+                        ? "border-blue-500 bg-blue-500/10 scale-105"
+                        : "border-white/20"
                     }`}
                   >
                     {!item && (
@@ -191,14 +231,19 @@ const Interactiva: React.FC<InteractivaProps> = ({
                         title="Clic para quitar"
                         className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 bg-white rounded-full flex flex-col items-center justify-center text-center p-2 shadow-lg cursor-pointer transition-transform hover:scale-105"
                       >
-                        <IconRegistry name={item.icon} className="text-4xl lg:text-5xl text-indigo-900" />
+                        <IconRegistry
+                          name={item.icon}
+                          className="text-4xl lg:text-5xl text-indigo-900"
+                        />
                         <span className="text-xs md:text-sm font-bold text-indigo-900 mt-2 px-1">
                           {item.label}
                         </span>
                       </div>
                     )}
                   </div>
-                  {idx < totalSlots - 1 && <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />}
+                  {idx < totalSlots - 1 && (
+                    <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />
+                  )}
                 </React.Fragment>
               );
             })}
@@ -206,7 +251,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
 
           {/* Pool de opciones */}
           <div className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
-            <p className="text-center text-white/80 mb-4 font-semibold">Arrastra los conceptos a la secuencia</p>
+            <p className="text-center text-white/80 mb-4 font-semibold">
+              Arrastra los conceptos a la secuencia
+            </p>
             <div className="flex flex-wrap justify-center items-center gap-4 md:gap-6">
               {resolvedOptions
                 .filter((op) => !isInDropzone(op.id))
@@ -218,8 +265,13 @@ const Interactiva: React.FC<InteractivaProps> = ({
                     onDragEnd={handleDragEnd}
                     className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
                   >
-                    <IconRegistry name={op.icon} className="text-3xl md:text-4xl text-white" />
-                    <span className="text-xs md:text-sm font-semibold text-white mt-2">{op.label}</span>
+                    <IconRegistry
+                      name={op.icon}
+                      className="text-3xl md:text-4xl text-white"
+                    />
+                    <span className="text-xs md:text-sm font-semibold text-white mt-2">
+                      {op.label}
+                    </span>
                   </div>
                 ))}
             </div>

@@ -119,22 +119,22 @@ const CentroMensajes: React.FC = () => {
   const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
 
   return (
-    <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter flex flex-col p-4 sm:p-6 lg:p-10 relative overflow-hidden">
+    <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter flex flex-col pt-16 px-4 sm:px-6 lg:px-10 relative overflow-hidden">
       <div className="pointer-events-none absolute -top-32 -left-32 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-blue-600/20 blur-3xl" />
 
       {/* Se mantiene la estructura original del header, solo se cambia el estilo del botón */}
       <header className="flex justify-between items-center w-full mb-8">
         <motion.button
-        onClick={() => navigate("/dashboard")}
-        className="hidden md:inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-      >
-        <FiArrowLeft className="text-lg" />
-        <span className="font-medium">Volver</span>
-      </motion.button>
+          onClick={() => navigate("/dashboard")}
+          className="hidden md:inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors"
+          initial={{ opacity: 0, x: -20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+        >
+          <FiArrowLeft className="text-lg" />
+          <span className="font-medium">Volver</span>
+        </motion.button>
 
         {/* --- ÚNICO CAMBIO REALIZADO AQUÍ --- */}
         {/* Se actualizó el className y el tamaño del ícono para que coincida con el otro archivo. */}
@@ -177,15 +177,15 @@ const CentroMensajes: React.FC = () => {
           </div>
 
           <motion.div
-          className="mx-auto mt-8 drop-shadow-xl
-                    w-[280px] h-[280px]
-                    sm:w-[340px] sm:h-[340px]
-                    lg:w-[400px] lg:h-[400px]"
-          animate={{ y: [0, -6, 0] }}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <CharacterRiveAnimation />
-        </motion.div>
+            className="mx-auto mt-8 drop-shadow-xl
+                        w-[280px] h-[280px]
+                        sm:w-[340px] sm:h-[340px]
+                        lg:w-[400px] lg:h-[400px]"
+            animate={{ y: [0, -6, 0] }}
+            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+          >
+            <CharacterRiveAnimation />
+          </motion.div>
         </motion.div>
 
         <motion.div

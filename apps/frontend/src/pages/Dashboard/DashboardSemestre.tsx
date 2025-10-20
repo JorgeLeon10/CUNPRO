@@ -12,9 +12,9 @@ import {
 import { FaArrowLeft, FaClock } from "react-icons/fa";
 import { motion } from "framer-motion";
 // Banners
-import B1 from "@/assets/images/Banner1.jpg";
-import B2 from "@/assets/images/Banner2.jpg";
-import B3 from "@/assets/images/Banner3.jpg";
+import B1 from "@/assets/images/Banner1.png";
+import B2 from "@/assets/images/Banner2.png";
+
 
 // Contextos / hooks propios
 import { useAuth } from "@/context/useAuth";
@@ -269,7 +269,6 @@ const DashboardSemestre: React.FC = () => {
   const imageItems: ImageItem[] = [
     { src: B1, alt: "Bienvenida" },
     { src: B2, alt: "Anuncio" },
-    { src: B3, alt: "Recordatorio" },
   ];
 
   return (
@@ -360,7 +359,7 @@ const DashboardSemestre: React.FC = () => {
         </motion.div>
 
         {/* Slider de imágenes */}
-        <ImageSlider items={imageItems} heightClass="h-60 md:h-72 xl:h-80" />
+        <ImageSlider items={imageItems} heightClass="h-60 md:h-72 xl:h-150" />
       </motion.div>
 
       {/* Tarjetas de materias */}
