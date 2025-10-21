@@ -1,17 +1,16 @@
-// src/pages/Dashboard/Materias/Preguntas/Plantilla3/OpcionMultipleV3.tsx
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import PersonajeInteractivo from "@/components/Interactive/Chat";
 
-type OpcionObj = { id: string; text: string; letter?: string };
+type OpcionObj = { id?: string; text: string };
 
 type Props = {
   contexto: string;
   pregunta: string;
-  /** Compatible: string[] o { id, text, letter? }[] */
+  /** Compatible: string[] o { id?, text }[] */
   opciones: Array<string | OpcionObj>;
-  /** Enviamos id si existe; si no, texto (compat) */
+  /** Enviamos SIEMPRE el TEXTO plano */
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
@@ -32,21 +31,17 @@ const TypingIndicator = () => (
         transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
       />
     ))}
-    <span className="text-[clamp(11px,0.9vw,14px)] text-white/50">
-      Escribiendo...
-    </span>
+    <span className="text-[clamp(11px,0.9vw,14px)] text-white/50">Escribiendo...</span>
   </motion.div>
 );
 
-/* ---------- Bubble ---------- */
+/* ---------- Bubble (sin letras) ---------- */
 const ChatBubble = ({
   text,
   from,
-  letter,
 }: {
   text: string;
   from: "tutor" | "user";
-  letter?: string;
 }) => {
   const isTutor = from === "tutor";
   return (
@@ -55,9 +50,7 @@ const ChatBubble = ({
       initial={{ opacity: 0, y: 20, x: isTutor ? -20 : 20 }}
       animate={{ opacity: 1, y: 0, x: 0 }}
       exit={{ opacity: 0, transition: { duration: 0.2 } }}
-      className={`flex items-end gap-3 w-full ${
-        isTutor ? "justify-start" : "justify-end"
-      }`}
+      className={`flex items-end gap-3 w-full ${isTutor ? "justify-start" : "justify-end"}`}
     >
       <div
         className={`w-fit max-w-[min(92vw,900px)] xl:max-w-[900px]
@@ -70,30 +63,23 @@ const ChatBubble = ({
                         : "bg-orange-500/70 backdrop-blur-md border-orange-400/50 rounded-br-none"
                     }`}
       >
-        <p className="text-pretty">
-          {letter && (
-            <span className="font-bold mr-[clamp(6px,0.6vw,10px)]">
-              {letter}.
-            </span>
-          )}
-          {text}
-        </p>
+        <p className="text-pretty">{text}</p>
       </div>
     </motion.div>
   );
 };
 
-/* ---------- Normalizador: siempre a [{id,text,letter}] ---------- */
+/* ---------- Normalizador: siempre a [{id,text}] con id interno simple ---------- */
 function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
-  return useMemo<OpcionObj[]>(() => {
-    const objs = opciones.map((op, i) =>
-      typeof op === "string" ? { id: `opt-${i}-${op}`, text: op } : op
-    );
-    return objs.map((o, i) => ({
-      ...o,
-      letter: o.letter ?? String.fromCharCode(65 + i), // A,B,C,D...
-    }));
-  }, [opciones]);
+  return useMemo<{ id: string; text: string }[]>(
+    () =>
+      opciones.map((op, i) =>
+        typeof op === "string"
+          ? { id: String(i), text: op } // id interno simple
+          : { id: op.id ?? String(i), text: op.text }
+      ),
+    [opciones]
+  );
 }
 
 export default function OpcionMultipleV3({
@@ -105,19 +91,30 @@ export default function OpcionMultipleV3({
 }: Props) {
   const items = useNormalizedOptions(opciones);
 
-  const [chatMessages, setChatMessages] = useState<
-    { text: string; from: "tutor" }[]
-  >([]);
+  // modo de visualización en desktop: 'carousel' | 'grid'
+  const [desktopMode, setDesktopMode] = useState<"carousel" | "grid">(() => {
+    if (typeof window === "undefined") return "carousel";
+    const saved = window.localStorage.getItem("opv3_desktop_mode");
+    if (!saved) window.localStorage.setItem("opv3_desktop_mode", "carousel");
+    return saved === "carousel" || saved === "grid" ? (saved as "carousel" | "grid") : "grid";
+  });
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("opv3_desktop_mode", desktopMode);
+      }
+    } catch {
+      /* noop */
+    }
+  }, [desktopMode]);
+
+  const [chatMessages, setChatMessages] = useState<{ text: string; from: "tutor" }[]>([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
 
-  // guardamos la respuesta enviada como ID (preferimos id sobre texto)
-  const [sentId, setSentId] = useState<string | null>(null);
+  // 👉 Guardamos la respuesta enviada como TEXTO (no id)
+  const [sentText, setSentText] = useState<string | null>(null);
 
   const currentItem = items[currentOptionIndex] ?? null;
-  const sentItem = useMemo(
-    () => (sentId ? items.find((o) => o.id === sentId) ?? null : null),
-    [sentId, items]
-  );
 
   /* mensajes “tipo chat” */
   useEffect(() => {
@@ -128,39 +125,34 @@ export default function OpcionMultipleV3({
     ];
     const delay = 700;
     messages.forEach((msg, index) => {
-      setTimeout(
-        () => setChatMessages((prev) => [...prev, msg]),
-        delay * (index + 1)
-      );
+      setTimeout(() => setChatMessages((prev) => [...prev, msg]), delay * (index + 1));
     });
   }, [contexto, pregunta]);
 
-  /* validez: enviamos id si existe; si no, texto (compat) */
+  /* validez: enviamos SIEMPRE texto plano */
   useEffect(() => {
-    onChange(sentItem ? sentItem.id || sentItem.text : null);
-    onValidityChange(!!sentItem);
-  }, [sentItem, onChange, onValidityChange]);
+    onChange(sentText ?? null);
+    onValidityChange(!!sentText);
+  }, [sentText, onChange, onValidityChange]);
 
   /* handlers desktop */
   const handleNextOption = () =>
     setCurrentOptionIndex((p) => (items.length ? (p + 1) % items.length : 0));
   const handlePrevOption = () =>
-    setCurrentOptionIndex((p) =>
-      items.length ? (p - 1 + items.length) % items.length : 0
-    );
+    setCurrentOptionIndex((p) => (items.length ? (p - 1 + items.length) % items.length : 0));
   const handleSendAnswer = () => {
-    if (currentItem) setSentId(currentItem.id);
+    if (currentItem) setSentText(currentItem.text);
   };
 
-  /* móvil: tap envía (por id) */
-  const handlePickOnMobile = (id: string) => setSentId(id);
+  /* móvil: tap envía (por TEXTO) */
+  const handlePickOnMobile = (text: string) => setSentText(text);
 
   return (
     <div className="w-full mx-auto p-3 md:p-6 text-white font-inter">
       <div
         className="w-full max-w-[min(92vw,1280px)] mx-auto flex flex-col
-                      bg-slate-900/30 backdrop-blur-xl border border-[#00c3ff]
-                      rounded-2xl md:rounded-3xl z-0"
+                   bg-slate-900/30 backdrop-blur-xl border border-[#00c3ff]
+                   rounded-2xl md:rounded-3xl z-0"
       >
         {/* ZONA DE CONTENIDO */}
         <div
@@ -190,21 +182,16 @@ export default function OpcionMultipleV3({
 
             {chatMessages.length >= 2 && (
               <AnimatePresence>
-                {sentItem ? (
-                  <ChatBubble
-                    key="sent"
-                    text={sentItem.text}
-                    from="user"
-                    letter={sentItem.letter}
-                  />
+                {sentText ? (
+                  <ChatBubble key="sent" text={sentText} from="user" />
                 ) : (
                   <motion.div key="typing" className="flex justify-end">
                     <div
                       className="w-fit rounded-2xl
-                                    px-[clamp(12px,1.2vw,16px)]
-                                    py-[clamp(10px,1vw,16px)]
-                                    bg-slate-700/50 backdrop-blur-md
-                                    border border-slate-600/50 rounded-br-none"
+                                 px-[clamp(12px,1.2vw,16px)]
+                                 py-[clamp(10px,1vw,16px)]
+                                 bg-slate-700/50 backdrop-blur-md
+                                 border border-slate-600/50 rounded-br-none"
                     >
                       <TypingIndicator />
                     </div>
@@ -230,7 +217,7 @@ export default function OpcionMultipleV3({
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 md:w-1/2 h-[1px] bg-indigo-400/40 blur-lg z-[1]" />
 
           <AnimatePresence mode="wait">
-            {sentItem ? (
+            {sentText ? (
               <motion.div
                 key="sent-view"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -242,7 +229,7 @@ export default function OpcionMultipleV3({
                   <IconRegistry name="FaCheck" /> Respuesta enviada
                 </p>
                 <button
-                  onClick={() => setSentId(null)}
+                  onClick={() => setSentText(null)}
                   className="font-bold text-[clamp(11px,1vw,14px)] text-[#cfcfcf] hover:text-amber-300 transition-colors"
                 >
                   Eliminar Mensaje
@@ -250,13 +237,13 @@ export default function OpcionMultipleV3({
               </motion.div>
             ) : (
               <>
-                {/* === MÓVIL: LISTA === */}
+                {/* === MÓVIL: LISTA (sin letras) === */}
                 <div className="md:hidden">
                   <div className="max-h-56 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
                     {items.map((opt, i) => (
                       <motion.button
                         key={opt.id}
-                        onClick={() => handlePickOnMobile(opt.id)}
+                        onClick={() => handlePickOnMobile(opt.text)}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.15, delay: i * 0.05 }}
@@ -265,22 +252,9 @@ export default function OpcionMultipleV3({
                                    active:scale-[0.99] transition-all
                                    hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
                       >
-                        <div className="flex items-start gap-[clamp(10px,1vw,14px)]">
-                          <span
-                            className="
-                              shrink-0 mt-[2px] inline-flex
-                              h-[clamp(28px,2.5vw,32px)] w-[clamp(28px,2.5vw,32px)]
-                              items-center justify-center rounded-full
-                              bg-indigo-500/35 border border-indigo-400/50 font-extrabold
-                              text-[clamp(12px,1vw,14px)]
-                            "
-                          >
-                            {opt.letter}
-                          </span>
-                          <p className="text-[clamp(14px,1.2vw,16px)] leading-snug text-pretty">
-                            {opt.text}
-                          </p>
-                        </div>
+                        <p className="text-[clamp(14px,1.2vw,16px)] leading-snug text-pretty">
+                          {opt.text}
+                        </p>
                       </motion.button>
                     ))}
                   </div>
@@ -289,79 +263,125 @@ export default function OpcionMultipleV3({
                   </p>
                 </div>
 
-                {/* === DESKTOP: CARRUSEL === */}
-                <motion.div
-                  key="select-view-desktop"
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="hidden md:flex items-center justify-between gap-[clamp(10px,1.2vw,18px)]
-                             min-h-[clamp(84px,7.5vw,120px)]"
-                >
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
-                    onClick={handlePrevOption}
-                    className="rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors
-                               p-[clamp(10px,1vw,14px)]"
-                  >
-                    <IconRegistry
-                      name="FaChevronLeft"
-                      className="text-[clamp(18px,1.6vw,24px)]"
-                    />
-                  </motion.button>
-
-                  <div
-                    className="relative flex-grow h-full bg-[#1900ff2a] rounded-lg
-                               p-[clamp(8px,0.9vw,12px)] overflow-hidden"
-                  >
-                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-b from-white/5 to-transparent" />
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={currentOptionIndex}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2 }}
-                        className="h-full flex items-center justify-center text-center text-pretty
-                                   px-[clamp(12px,1.2vw,20px)]"
-                      >
-                        <span className="font-bold text-[clamp(18px,1.6vw,22px)] text-white mr-[clamp(8px,0.8vw,12px)]">
-                          {currentItem?.letter}
-                        </span>
-                        <span className="font-semibold text-[clamp(15px,1.3vw,18px)] text-white">
-                          {currentItem?.text}
-                        </span>
-                      </motion.div>
-                    </AnimatePresence>
+                {/* === TOGGLE SOLO DESKTOP === */}
+                <div className="hidden md:flex items-center justify-end gap-2 mb-[clamp(10px,1vw,14px)]">
+                  <span className="text-xs text-white/60 mr-2">Vista:</span>
+                  <div className="inline-flex overflow-hidden rounded-full border border-white/10 bg-white/5">
+                    <button
+                      onClick={() => setDesktopMode("carousel")}
+                      className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        desktopMode === "carousel" ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                      }`}
+                      title="Carrusel"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <IconRegistry name="FaExchangeAlt" /> Carrusel
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => setDesktopMode("grid")}
+                      className={`px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        desktopMode === "grid" ? "bg-white/10 text-white" : "text-white/70 hover:text-white"
+                      }`}
+                      title="Lista completa"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <IconRegistry name="FaList" /> Lista
+                      </span>
+                    </button>
                   </div>
+                </div>
 
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
-                    onClick={handleNextOption}
-                    className="rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors
-                               p-[clamp(10px,1vw,14px)]"
-                  >
-                    <IconRegistry
-                      name="FaChevronRight"
-                      className="text-[clamp(18px,1.6vw,24px)]"
-                    />
-                  </motion.button>
+                {/* === DESKTOP: RENDER SEGÚN MODO === */}
+                <AnimatePresence mode="wait">
+                  {desktopMode === "grid" ? (
+                    /* ====== LISTA COMPLETA (GRID) ====== */
+                    <motion.div
+                      key="grid-desktop"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-[clamp(10px,1.2vw,18px)]"
+                    >
+                      {items.map((opt, i) => (
+                        <motion.button
+                          key={opt.id}
+                          onClick={() => setSentText(opt.text)}
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.15, delay: i * 0.04 }}
+                          className="group text-left rounded-2xl border border-white/10 bg-white/5
+                                     px-[clamp(12px,1.2vw,16px)] py-[clamp(12px,1.2vw,16px)]
+                                     hover:bg-white/10 active:scale-[0.99] transition-all
+                                     focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                        >
+                          <p className="text-[clamp(14px,1.1vw,16px)] leading-snug text-pretty">
+                            {opt.text}
+                          </p>
+                        </motion.button>
+                      ))}
+                    </motion.div>
+                  ) : (
+                    /* ====== CARRUSEL (sin letras) ====== */
+                    <motion.div
+                      key="carousel-desktop"
+                      initial={{ opacity: 0, scale: 0.95 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      className="hidden md:flex items-center justify-between gap-[clamp(10px,1.2vw,18px)]
+                                 min-h-[clamp(84px,7.5vw,120px)]"
+                    >
+                      <motion.button
+                        whileTap={{ scale: 0.92 }}
+                        onClick={handlePrevOption}
+                        className="rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors
+                                   p-[clamp(10px,1vw,14px)]"
+                      >
+                        <IconRegistry name="FaChevronLeft" className="text-[clamp(18px,1.6vw,24px)]" />
+                      </motion.button>
 
-                  <motion.button
-                    whileTap={{ scale: 0.92 }}
-                    whileHover={{ scale: 1.03 }}
-                    onClick={handleSendAnswer}
-                    className="ml-[clamp(10px,1vw,16px)]
-                               rounded-full shadow-lg shadow-orange-500/30
-                               bg-gradient-to-br from-orange-500 to-amber-600 hover:from-orange-400
-                               p-[clamp(12px,1.2vw,16px)]"
-                  >
-                    <IconRegistry
-                      name="FaPaperPlane"
-                      className="text-[clamp(18px,1.6vw,24px)]"
-                    />
-                  </motion.button>
-                </motion.div>
+                      <div className="relative flex-grow h-full bg-[#1900ff2a] rounded-lg p-[clamp(8px,0.9vw,12px)] overflow-hidden">
+                        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-b from-white/5 to-transparent" />
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={currentOptionIndex}
+                            initial={{ opacity: 0, y: 10 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -10 }}
+                            transition={{ duration: 0.2 }}
+                            className="h-full flex items-center justify-center text-center text-pretty
+                                       px-[clamp(12px,1.2vw,20px)]"
+                          >
+                            <span className="font-semibold text-[clamp(15px,1.3vw,18px)] text-white">
+                              {currentItem?.text}
+                            </span>
+                          </motion.div>
+                        </AnimatePresence>
+                      </div>
+
+                      <motion.button
+                        whileTap={{ scale: 0.92 }}
+                        onClick={handleNextOption}
+                        className="rounded-full border border-white/10 bg-white/5 hover:bg-white/10 transition-colors
+                                   p-[clamp(10px,1vw,14px)]"
+                      >
+                        <IconRegistry name="FaChevronRight" className="text-[clamp(18px,1.6vw,24px)]" />
+                      </motion.button>
+
+                      <motion.button
+                        whileTap={{ scale: 0.92 }}
+                        whileHover={{ scale: 1.03 }}
+                        onClick={handleSendAnswer}
+                        className="ml-[clamp(10px,1vw,16px)]
+                                   rounded-full shadow-lg shadow-orange-500/30
+                                   bg-gradient-to-br from-orange-500 to-amber-600 hover:from-orange-400
+                                   p-[clamp(12px,1.2vw,16px)]"
+                      >
+                        <IconRegistry name="FaPaperPlane" className="text-[clamp(18px,1.6vw,24px)]" />
+                      </motion.button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </>
             )}
           </AnimatePresence>

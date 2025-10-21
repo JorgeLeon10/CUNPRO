@@ -69,41 +69,42 @@ export default function ExamRunner() {
 
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function normalizeAnswer(q: any | null, raw: any) {
-    if (!q) return raw;
+  // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeAnswer(q: any | null, raw: any) {
+  if (!q) return raw;
 
-    // MULTIPLE CHOICE (opción única)
-    // - Si viene texto, mapeamos a id via __meta.textToId
-    if (q.tipo === "multiple") {
-      if (typeof raw === "string" && q.__meta?.textToId) {
-        return q.__meta.textToId[raw] ?? raw;
-      }
-      return raw; // ya podría venir como id si tu componente lo emite así
+  // MULTIPLE CHOICE → devolver SIEMPRE TEXTO (sin mapear a id)
+  if (q.tipo === "multiple") {
+    if (typeof raw === "string") {
+      // Si alguna plantilla manda un id local tipo "opt-2-<texto>", recuperamos el texto
+      const text = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
+      return text;
     }
-
-    // FILL_IN_BLANKS (array de palabras colocadas)
-    // - Si viene array de textos, mapeamos cada uno a id via __meta.labelToId
-    if (q.tipo === "interactiva" && q.__meta?.variant === "FILL_IN_BLANKS") {
-      if (Array.isArray(raw) && q.__meta?.labelToId) {
-        return raw.map((t) => q.__meta.labelToId[t] ?? t);
-      }
-      return raw;
-    }
-
-    // ORDERING / ELIMINATION
-    // - Si ya emites ids desde el componente, pasa directo
-    // - Si emites textos, traduce vía __meta.labelToId
-    if (q.tipo === "interactiva" && q.__meta?.labelToId) {
-      if (Array.isArray(raw)) {
-        return raw.map((t) => q.__meta.labelToId[t] ?? t);
-      }
-      if (typeof raw === "string") {
-        return q.__meta.labelToId[raw] ?? raw;
-      }
-    }
-
     return raw;
   }
+
+  // FILL_IN_BLANKS → mantener mapeo texto→id (array)
+  if (q.tipo === "interactiva" && q.__meta?.variant === "FILL_IN_BLANKS") {
+    if (Array.isArray(raw) && q.__meta?.labelToId) {
+      return raw.map((t) => q.__meta.labelToId[t] ?? t);
+    }
+    return raw;
+  }
+
+  // ORDERING / ELIMINATION → mantener mapeo texto→id
+  if (q.tipo === "interactiva" && q.__meta?.labelToId) {
+    if (Array.isArray(raw)) {
+      return raw.map((t) => q.__meta.labelToId[t] ?? t);
+    }
+    if (typeof raw === "string") {
+      return q.__meta.labelToId[raw] ?? raw;
+    }
+  }
+
+  return raw;
+}
+
 
   // Carga/rehidratación inicial
   useEffect(() => {

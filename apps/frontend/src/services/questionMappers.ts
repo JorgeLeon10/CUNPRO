@@ -76,55 +76,50 @@ export function mapQuestionBE(
 ): PreguntaConfig {
   const seedKey = `${attemptId}:${q.id}`;
 
-  // === MULTIPLE CHOICE =======================================================
-  if (q.type === "MULTIPLE_CHOICE") {
-    const opts = (q.options ?? {}) as MCQOptions;
+// === MULTIPLE CHOICE =======================================================
+if (q.type === "MULTIPLE_CHOICE") {
+  const opts = (q.options ?? {}) as MCQOptions;
 
-    const enunciado = (opts.question ?? q.text ?? "").toString().trim();
-    const contexto  = (opts.context  ?? "").toString().trim();
+  const enunciado = (opts.question ?? q.text ?? "").toString().trim();
+  const contexto  = (opts.context  ?? "").toString().trim();
 
-    // En tus datos actuales TODAS las correctas están como "A" → índice 0.
-    const original = [opts.a, opts.b, opts.c, opts.d].filter(
-      (v): v is string => typeof v === "string" && v.trim().length > 0
-    );
+  const original = [opts.a, opts.b, opts.c, opts.d].filter(
+    (v): v is string => typeof v === "string" && v.trim().length > 0
+  );
 
-    // Generamos objetos con id estable y flag de correcto antes de barajar
-    const base = original.map((text, idx) => ({
-      id: makeStableId([q.id, "mcq", idx, text]),
-      text,
-      originalIndex: idx,
-      isCorrect: idx === 0, // <-- A es la correcta en tu CSV actual
-    }));
+  // ⬅️ ID incluye el texto (no afecta UI; solo sirve para corrección por id)
+  const base = original.map((text, idx) => ({
+    id: makeStableId([q.id, "mcq", idx, text]),
+    text,
+    originalIndex: idx,
+    isCorrect: idx === 0, // A es la correcta en tu CSV actual
+  }));
 
-    // Barajamos SOLO para UI, determinista por intento+pregunta
-    const shuffled = seededShuffle(base, seedKey).map((o, i) => ({
-      ...o,
-      letter: String.fromCharCode(65 + i), // A,B,C,D decorativo según orden visible
-    }));
+  // ⬅️ Barajado determinista (UI verá las opciones en orden aleatorio estable)
+  const shuffled = seededShuffle(base, seedKey).map((o, i) => ({
+    ...o,
+    letter: String.fromCharCode(65 + i),
+  }));
 
-    // Mantengo compatibilidad: `opciones` sigue siendo string[]
-    // y agrego metadatos no disruptivos en `__meta`
-    const correctOptionId = base.find(o => o.isCorrect)!.id;
+  const correctOptionId = base.find(o => o.isCorrect)!.id;
 
-    return {
-      id: String(q.id),
-      tipo: "multiple",
-      enunciado,
-      contexto,
-      pregunta: enunciado,
-      opciones: shuffled.map(o => o.text), // lo que tus componentes esperan hoy
-      respuestaCorrecta: q.answer,         // si hoy validas por “A/B/C/D” o texto
-      __meta: {
-        // datos útiles para nueva corrección por id
-        options: shuffled,                 // [{id,text,letter,isCorrect?}]
-        correctOptionId,
-        seedKey,
-        // helper: mapa text->id por si aún reportas texto desde UI
-        textToId: Object.fromEntries(shuffled.map(o => [o.text, o.id])),
-      },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any;
-  }
+  return {
+    id: String(q.id),
+    tipo: "multiple",
+    enunciado,
+    contexto,
+    pregunta: enunciado,
+    opciones: shuffled.map(o => o.text), // ⬅️ la UI recibe SOLO texto (como antes)
+    respuestaCorrecta: q.answer,
+    __meta: {
+      options: shuffled,                 // [{id,text,letter,isCorrect?}]
+      correctOptionId,
+      seedKey,
+      textToId: Object.fromEntries(shuffled.map(o => [o.text, o.id])),
+    },
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } as any;
+}
 
   // === INTERACTIVE ===========================================================
   if (q.type === "INTERACTIVE") {

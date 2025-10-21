@@ -151,8 +151,8 @@ export default function CasoEstudioV2({
 
   return (
     <div className="w-full mx-auto max-w-[1500px] px-4 md:px-6 py-3 md:py-4 text-white font-inter flex flex-col">
-      {/* ===== Contexto (expandible, sin modal, SOLO un campo) ===== */}
-      <div className="w-full rounded-2xl border border-white/10 bg-white/5 mb-5 md:mb-6 overflow-hidden">
+      {/* ===== Contexto  ===== */}
+      <div className="w-full rounded-2xl border border-white/10  mb-5 md:mb-6 overflow-hidden">
         {/* Cabecera + botón */}
         <div className="flex items-center justify-between gap-3 p-3 md:p-4">
           <h3 className="text-sm md:text-base font-bold text-blue-100">Contexto</h3>
@@ -168,7 +168,7 @@ export default function CasoEstudioV2({
               transition={{ duration: 0.25 }}
               className="inline-flex"
             >
-              <IconRegistry name="FiChevronDown" className="text-base md:text-lg" />
+              <IconRegistry name="FaChevronDown" className="text-base md:text-lg" />
             </motion.span>
           </button>
         </div>
@@ -192,7 +192,7 @@ export default function CasoEstudioV2({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#0b1225]"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-b from-transparent to-[#0000007a]"
               />
             )}
           </AnimatePresence>
