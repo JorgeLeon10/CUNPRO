@@ -13,6 +13,8 @@ type Props = {
   opciones: Array<string | OpcionObj>;
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
+  /** SUGERIDO: id único de la pregunta para resetear estado correctamente */
+  questionKey?: string | number;
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
@@ -38,6 +40,7 @@ export default function CasoEstudioV3({
   opciones,
   onChange,
   onValidityChange,
+  questionKey,
 }: Props) {
   const items = useNormalizedOptions(opciones);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -78,6 +81,22 @@ export default function CasoEstudioV3({
     ro.observe(el);
     return () => ro.disconnect();
   }, [contexto]);
+
+  /* ===== FIX 1: Reset al cambiar de pregunta/opciones =====
+     - Si recibes questionKey, usamos eso (mejor).
+     - Si no, usamos como fallback: pregunta y la referencia de opciones.
+  */
+  useEffect(() => {
+    setSelectedId(null);
+    setExpanded(false);
+  }, [questionKey, pregunta, opciones]);
+
+  /* ===== FIX 2: Si la opción seleccionada ya no existe, limpiar ===== */
+  useEffect(() => {
+    if (selectedId && !items.some((o) => o.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [items, selectedId]);
 
   return (
     <div className="w-full max-w-full mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
@@ -174,7 +193,7 @@ export default function CasoEstudioV3({
               const isSelected = selectedId === op.id;
               return (
                 <motion.button
-                  key={op.id}
+                  key={`${questionKey ?? ""}-${op.id}`}
                   onClick={() => setSelectedId(op.id)}
                   className={`relative rounded-lg text-left font-semibold border-2 transition-all duration-300 w-full
                               px-4 py-3 md:p-6 text-[0.9rem] md:text-sm
@@ -189,7 +208,6 @@ export default function CasoEstudioV3({
                   whileHover={{ scale: isSelected ? 1 : 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  {/* Antes había badge con letra; se eliminó */}
                   <span className="text-pretty">{op.text}</span>
                 </motion.button>
               );
