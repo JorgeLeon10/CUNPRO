@@ -77,7 +77,9 @@ function MateriaViewInner() {
             const raw = Array.isArray(data?.items)
               ? (data.items as unknown as QuestionBE[])
               : [];
-            const preguntas: PreguntaConfig[] = raw.map(mapQuestionBE).filter(Boolean);
+            const preguntas: PreguntaConfig[] = raw
+            .map((q) => mapQuestionBE(q)) // <- evita que se pase el index
+            .filter(Boolean);
             return { id: b, preguntas };
           }),
         );

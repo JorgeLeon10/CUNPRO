@@ -66,9 +66,6 @@ export default function ExamRunner() {
   // Hook persistente de tiempo (rehidrata en F5 y cambia al cambiar questionId)
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
-
-  // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeAnswer(q: any | null, raw: any) {
