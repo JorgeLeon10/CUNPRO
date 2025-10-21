@@ -135,7 +135,8 @@ export default function CasoEstudioV3({
       </div>
 
       {/* Modal “Leer más” centrado (portal) */}
-      {mostrarMas && contextoAmpliado &&
+      {mostrarMas &&
+        contextoAmpliado &&
         ReactDOM.createPortal(
           <AnimatePresence>
             {/* overlay */}
@@ -166,16 +167,23 @@ export default function CasoEstudioV3({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.96, opacity: 0 }}
                 onClick={(e) => e.stopPropagation()}
-                style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+                style={{
+                  paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+                }}
               >
                 <div className="mb-3 md:mb-4 flex items-center justify-between">
-                  <h3 className="text-base md:text-xl font-bold">Contexto ampliado</h3>
+                  <h3 className="text-base md:text-xl font-bold">
+                    Contexto ampliado
+                  </h3>
                   <button
                     onClick={() => setMostrarMas(false)}
                     className="text-white/70 hover:text-white"
                     aria-label="Cerrar"
                   >
-                    <IconRegistry name="FaTimes" className="text-xl md:text-2xl" />
+                    <IconRegistry
+                      name="FaTimes"
+                      className="text-xl md:text-2xl"
+                    />
                   </button>
                 </div>
 
