@@ -341,7 +341,7 @@ const TutorialIntro: React.FC = () => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4"
           >
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-lg" />
             <motion.div
               className="relative z-10 bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"
               initial={{ scale: 0.9, opacity: 0 }}

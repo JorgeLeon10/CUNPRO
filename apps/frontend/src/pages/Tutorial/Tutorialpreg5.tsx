@@ -225,7 +225,7 @@ const Tutorialpreg5: React.FC = () => {
         {tutorialPhase === "video" && (
           <motion.div
             key="video-view"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/50 backdrop-blur-lg"
           >
             <motion.div
               className="relative bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"

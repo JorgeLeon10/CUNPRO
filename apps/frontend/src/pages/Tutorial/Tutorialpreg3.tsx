@@ -266,7 +266,7 @@ const Tutorialpreg3: React.FC = () => {
             className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4"
           >
             <div
-              className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50 backdrop-blur-lg"
               onClick={handleShowPrompt}
             />
             <motion.div
