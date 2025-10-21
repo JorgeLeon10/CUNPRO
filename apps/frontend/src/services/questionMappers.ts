@@ -35,15 +35,17 @@ function seededShuffle<T>(arr: readonly T[], seedKey: string): T[] {
   return a;
 }
 function makeStableId(parts: (string | number)[]) {
-  return hash32(parts.join("::")).toString(36);
+  return hash32(parts.join("::")).toString(36); // ID corto/ opaco
 }
+
+/** BLANKs compatibles en FIB */
+const BLANK_REGEX = /(?:__BLANK__|_BLANK_)/g;
 function countBlanks(text: string) {
-  // cuenta ocurrencias de _BLANK_ en el texto
-  return (text.match(/_BLANK_/g) ?? []).length;
+  return (text.match(BLANK_REGEX) ?? []).length;
 }
 
 /* ===========================================================
-   1) Tipos locales (igual a los tuyos, sin romper nada)
+   1) Tipos locales
    =========================================================== */
 type MCQOptions = {
   a?: string; b?: string; c?: string; d?: string;
@@ -83,27 +85,23 @@ export function mapQuestionBE(
     const enunciado = (opts.question ?? q.text ?? "").toString().trim();
     const contexto  = (opts.context  ?? "").toString().trim();
 
-    // En tus datos actuales TODAS las correctas están como "A" → índice 0.
     const original = [opts.a, opts.b, opts.c, opts.d].filter(
       (v): v is string => typeof v === "string" && v.trim().length > 0
     );
 
-    // Generamos objetos con id estable y flag de correcto antes de barajar
+    // IDs opacos (sin texto)
     const base = original.map((text, idx) => ({
-      id: makeStableId([q.id, "mcq", idx, text]),
+      id: makeStableId([q.id, "mcq", idx]),
       text,
       originalIndex: idx,
-      isCorrect: idx === 0, // <-- A es la correcta en tu CSV actual
+      isCorrect: idx === 0, // A es la correcta en tu CSV actual
     }));
 
-    // Barajamos SOLO para UI, determinista por intento+pregunta
     const shuffled = seededShuffle(base, seedKey).map((o, i) => ({
       ...o,
-      letter: String.fromCharCode(65 + i), // A,B,C,D decorativo según orden visible
+      letter: String.fromCharCode(65 + i),
     }));
 
-    // Mantengo compatibilidad: `opciones` sigue siendo string[]
-    // y agrego metadatos no disruptivos en `__meta`
     const correctOptionId = base.find(o => o.isCorrect)!.id;
 
     return {
@@ -112,17 +110,15 @@ export function mapQuestionBE(
       enunciado,
       contexto,
       pregunta: enunciado,
-      opciones: shuffled.map(o => o.text), // lo que tus componentes esperan hoy
-      respuestaCorrecta: q.answer,         // si hoy validas por “A/B/C/D” o texto
+      opciones: shuffled.map(o => o.text),
+      respuestaCorrecta: q.answer,
       __meta: {
-        // datos útiles para nueva corrección por id
         options: shuffled,                 // [{id,text,letter,isCorrect?}]
         correctOptionId,
         seedKey,
-        // helper: mapa text->id por si aún reportas texto desde UI
         textToId: Object.fromEntries(shuffled.map(o => [o.text, o.id])),
       },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
   }
 
@@ -135,57 +131,52 @@ export function mapQuestionBE(
     if (variant === "FILL_IN_BLANKS") {
       const text = (opts.text ?? "").toString().trim();
       const rawChoices = Array.isArray(opts.choices) ? opts.choices : [];
-      // Si en tus CSV las primeras N opciones son la secuencia correcta:
       const nBlanks = countBlanks(text);
 
-      // Construimos banco con ids estables (si ya viene id, lo respetamos)
       const bank = rawChoices
         .map((c, idx) => {
           const label = (c?.label ?? "").toString().trim();
           if (!label) return null;
-          const id = (c?.id ?? makeStableId([q.id, "fib", idx, label])).toString();
+          // si viene id lo respetamos; si no, ID opaco sin texto
+          const id = (c?.id ?? makeStableId([q.id, "fib", idx])).toString();
           return { id, label, originalIndex: idx };
         })
         .filter(Boolean) as { id: string; label: string; originalIndex: number }[];
 
-      // Secuencia correcta = primeros N del arreglo original (tu caso actual)
       const correctSequenceIds = bank.slice(0, nBlanks).map(b => b.id);
-
-      // Banco visible barajado de forma determinista
       const shuffledBank = seededShuffle(bank, seedKey);
 
       return {
         id: String(q.id),
         tipo: "interactiva",
-        enunciado: (q.text ?? "").toString().trim(), // header fijo de tu UI
+        enunciado: (q.text ?? "").toString().trim(),
         contexto: "",
-        textoPrincipal: text,                         // párrafo con _BLANK_
-        opciones: shuffledBank.map(b => b.label),     // si hoy tu UI espera string[]
+        textoPrincipal: text,
+        opciones: shuffledBank.map(b => b.label),
         pregunta: (opts.question ?? "").toString().trim() || undefined,
-        palabrasClave: shuffledBank.map(b => ({ id: b.id, texto: b.label })), // ids + labels
-        respuestaCorrecta: q.answer, // (puede ignorarse si validarás por ids)
+        palabrasClave: shuffledBank.map(b => ({ id: b.id, texto: b.label })),
+        respuestaCorrecta: q.answer,
         __meta: {
           variant: "FILL_IN_BLANKS",
-          bank: shuffledBank,           // [{id,label}]
-          correctSequenceIds,           // orden correcto por ids
+          bank: shuffledBank,
+          correctSequenceIds,
           numBlanks: nBlanks,
           seedKey,
-          // Mapa label->id por si la UI aún devuelve texto
           labelToId: Object.fromEntries(shuffledBank.map(b => [b.label, b.id])),
         },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } as any;
     }
 
     // --- ORDERING / ELIMINATION ----------------------------------------------
     const items = (Array.isArray(opts.items) ? opts.items : []).map((it, i) => ({
-      id: String(it?.id ?? makeStableId([q.id, "it", i, it?.label ?? ""])),
+      // si viene id lo respetamos; si no, ID opaco sin texto
+      id: String(it?.id ?? makeStableId([q.id, "it", i])),
       label: (it?.label ?? `Item ${i + 1}`).toString(),
       icon: (it?.icon ?? "FaBolt") as string,
       originalIndex: i,
     }));
 
-    // Baraja determinista para UI
     const shuffledItems = seededShuffle(items, seedKey);
 
     const prompt =
@@ -207,26 +198,24 @@ export function mapQuestionBE(
       enunciado: prompt,
       contexto,
       pregunta,
-      opciones: shuffledItems,      // ya barajados, con ids estables
+      opciones: shuffledItems,
       respuestaCorrecta: q.answer,
       __meta: {
         variant,
         seedKey,
-        // Si ORDERING: el orden correcto suele ser 0..n en items originales
-        // Si ELIMINATION: q.answer puede traer ids/labels; aquí tienes el puente
         originalItems: items,
         labelToId: Object.fromEntries(items.map(b => [b.label, b.id])),
       },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } as any;
   }
 
   // === CASE_STUDY ============================================================
   const opts = (q.options ?? {}) as CaseStudyOptions;
   const choices = Array.isArray(opts.choices) ? opts.choices : [];
-  // Barajamos también si quieres evitar patrón (opcional):
+
   const shuffledChoices = seededShuffle(
-    choices.map((t, i) => ({ id: makeStableId([q.id, "case", i, t]), text: t })),
+    choices.map((t, i) => ({ id: makeStableId([q.id, "case", i]), text: t })),
     seedKey
   );
 
@@ -236,13 +225,13 @@ export function mapQuestionBE(
     contexto: opts.context ?? "",
     pregunta: opts.question ?? q.text,
     contextoAmpliado: opts.contextExtended,
-    opciones: shuffledChoices.map(o => o.text), // compat: string[]
+    opciones: shuffledChoices.map(o => o.text),
     respuestaCorrecta: q.answer,
     __meta: {
       options: shuffledChoices, // [{id,text}]
       seedKey,
       textToId: Object.fromEntries(shuffledChoices.map(o => [o.text, o.id])),
     },
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } as any;
 }

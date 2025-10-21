@@ -4,15 +4,30 @@ import { motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import alejito from "@/assets/Rive/RiveTransversal/09_alejito_template2_pc.riv"; // ojo: una sola .riv
 
+type OpcionObj = { id: string; text: string; letter?: string };
+
 type Props = {
   enunciado?: string;         // ahora opcional
   contexto?: string;          // puede no venir
   pregunta?: string;          // puede no venir si el mapeo está mal
-  opciones: string[];
+  /** Compatible: string[] o { id, text, letter? }[] */
+  opciones: Array<string | OpcionObj>;
+  /** Enviamos id si existe; si no, el texto (compat) */
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
   showTitle?: boolean;        // NUEVO: default false
 };
+
+/* Normalizador: siempre a [{id,text,letter?}] */
+function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
+  return useMemo<OpcionObj[]>(() => {
+    const asObjs = opciones.map((op, i) =>
+      typeof op === "string" ? { id: `opt-${i}-${op}`, text: op } : op
+    );
+    // Si no viene la letter desde el mapper, asignamos A,B,C,D… según el orden (ya barajado)
+    return asObjs.map((o, i) => ({ ...o, letter: o.letter ?? String.fromCharCode(65 + i) }));
+  }, [opciones]);
+}
 
 export default function OpcionMultipleV2({
   enunciado,
@@ -23,7 +38,7 @@ export default function OpcionMultipleV2({
   onValidityChange,
   showTitle = false,
 }: Props) {
-  const [seleccion, setSeleccion] = useState<string | null>(null);
+  const items = useNormalizedOptions(opciones);
 
   // Personaje Rive
   const { RiveComponent: RivePersonaje, rive: rivePersonajeInstance } = useRive({
@@ -33,19 +48,22 @@ export default function OpcionMultipleV2({
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  const handleClickPersonaje = () => {
-    const inputs = rivePersonajeInstance?.stateMachineInputs("State Machine 1");
-    const trigger = inputs?.find((i) => i.name === "Click");
-    trigger?.fire();
-  };
+
+  // Guardamos selección por ID (preferimos id sobre texto)
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedText = useMemo(
+    () => items.find((o) => o.id === selectedId)?.text ?? null,
+    [items, selectedId]
+  );
 
   useEffect(() => {
-    onChange(seleccion);
-    onValidityChange(!!seleccion);
-  }, [seleccion, onChange, onValidityChange]);
+    // Enviamos el id si existe; si no, el texto (ExamRunner ya normaliza a id)
+    onChange(selectedId ?? selectedText);
+    onValidityChange(!!selectedId);
+  }, [selectedId, selectedText, onChange, onValidityChange]);
 
-  const opcionesIzquierda = useMemo(() => opciones.slice(0, 2), [opciones]);
-  const opcionesDerecha = useMemo(() => opciones.slice(2, 4), [opciones]);
+  const opcionesIzquierda = useMemo(() => items.slice(0, 2), [items]);
+  const opcionesDerecha   = useMemo(() => items.slice(2, 4), [items]);
 
   // --- Dev helper: avisar si no llega 'pregunta' ---
   if (import.meta.env.DEV && !pregunta) {
@@ -98,11 +116,11 @@ export default function OpcionMultipleV2({
         {/* Columna izquierda */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesIzquierda.map((op, i) => {
-            const isSelected = seleccion === op;
+            const isSelected = selectedId === op.id;
             return (
               <motion.button
-                key={`op-izq-${i}`}
-                onClick={() => setSeleccion(op)}
+                key={op.id}
+                onClick={() => setSelectedId(op.id)}
                 className={`relative flex-1 flex items-center justify-center rounded-xl p-4 text-center font-semibold border-2 transition-all duration-300 w-full text-sm ${
                   isSelected
                     ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
@@ -114,7 +132,13 @@ export default function OpcionMultipleV2({
                 whileHover={{ scale: isSelected ? 1 : 1.03 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <span className="text-pretty">{op}</span>
+                {/* letra decorativa si existe */}
+                {op.letter && (
+                  <span className="absolute left-3 top-3 w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
+                    {op.letter}
+                  </span>
+                )}
+                <span className="text-pretty">{op.text}</span>
               </motion.button>
             );
           })}
@@ -122,7 +146,11 @@ export default function OpcionMultipleV2({
 
         {/* Personaje central */}
         <motion.div>
-          <div className="w-60 h-80 cursor-pointer" onClick={handleClickPersonaje}>
+          <div className="w-60 h-80 cursor-pointer" onClick={() => {
+            const inputs = rivePersonajeInstance?.stateMachineInputs("State Machine 1");
+            const trigger = inputs?.find((inp) => inp.name === "Click");
+            trigger?.fire();
+          }}>
             <RivePersonaje />
           </div>
         </motion.div>
@@ -130,11 +158,11 @@ export default function OpcionMultipleV2({
         {/* Columna derecha */}
         <div className="flex flex-col gap-5 w-full">
           {opcionesDerecha.map((op, i) => {
-            const isSelected = seleccion === op;
+            const isSelected = selectedId === op.id;
             return (
               <motion.button
-                key={`op-der-${i}`}
-                onClick={() => setSeleccion(op)}
+                key={op.id}
+                onClick={() => setSelectedId(op.id)}
                 className={`relative flex-1 flex items-center justify-center rounded-xl p-4 text-center font-semibold border-2 transition-all duration-300 w-full text-sm ${
                   isSelected
                     ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
@@ -146,7 +174,12 @@ export default function OpcionMultipleV2({
                 whileHover={{ scale: isSelected ? 1 : 1.03 }}
                 whileTap={{ scale: 0.98 }}
               >
-                <span className="text-pretty">{op}</span>
+                {op.letter && (
+                  <span className="absolute left-3 top-3 w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
+                    {op.letter}
+                  </span>
+                )}
+                <span className="text-pretty">{op.text}</span>
               </motion.button>
             );
           })}

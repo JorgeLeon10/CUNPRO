@@ -1,22 +1,37 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla3/CasoEstudioV3.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactDOM from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import Alejito from "@/assets/Rive/RiveTransversal/05_alejito_animation_casoestudio.riv";
 
+type OpcionObj = { id: string; text: string; letter?: string };
+
 type Props = {
   enunciado: string;
   contexto: string;
   pregunta: string;
   contextoAmpliado?: string;
-  opciones: string[];
+  /** Compatible: string[] o { id, text, letter? }[] */
+  opciones: Array<string | OpcionObj>;
+  /** Enviamos id si existe; si no, texto (compat) */
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
+
+/* Normalizador: siempre a [{id,text,letter?}] */
+function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
+  return useMemo<OpcionObj[]>(() => {
+    const asObjs = opciones.map((op, i) =>
+      typeof op === "string" ? { id: `opt-${i}-${op}`, text: op } : op
+    );
+    // si no viene letter del mapper, asignamos A,B,C… según orden (ya barajado)
+    return asObjs.map((o, i) => ({ ...o, letter: o.letter ?? String.fromCharCode(65 + i) }));
+  }, [opciones]);
+}
 
 export default function CasoEstudioV3({
   enunciado,
@@ -27,8 +42,17 @@ export default function CasoEstudioV3({
   onChange,
   onValidityChange,
 }: Props) {
-  const [seleccion, setSeleccion] = useState<string | null>(null);
+  const items = useNormalizedOptions(opciones);
+
+  // selección por ID (preferimos id sobre texto)
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mostrarMas, setMostrarMas] = useState(false);
+
+  // texto seleccionado (por compat si hiciera falta)
+  const selectedText = useMemo(
+    () => items.find((o) => o.id === selectedId)?.text ?? null,
+    [items, selectedId]
+  );
 
   // Animación Rive
   const RiveCharacterAnimation = () => {
@@ -42,9 +66,10 @@ export default function CasoEstudioV3({
   };
 
   useEffect(() => {
-    onChange(seleccion);
-    onValidityChange(!!seleccion);
-  }, [seleccion, onChange, onValidityChange]);
+    // enviamos id si existe; si no, texto (ExamRunner ya normaliza a id si llega texto)
+    onChange(selectedId ?? selectedText);
+    onValidityChange(!!selectedId);
+  }, [selectedId, selectedText, onChange, onValidityChange]);
 
   return (
     <div className="w-full max-w-full mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
@@ -107,12 +132,12 @@ export default function CasoEstudioV3({
 
           {/* Opciones */}
           <div className="flex-grow flex flex-col gap-2.5 md:gap-3 justify-center">
-            {opciones.map((op, i) => {
-              const isSelected = seleccion === op;
+            {items.map((op) => {
+              const isSelected = selectedId === op.id;
               return (
                 <motion.button
-                  key={i}
-                  onClick={() => setSeleccion(op)}
+                  key={op.id}
+                  onClick={() => setSelectedId(op.id)}
                   className={`relative rounded-lg text-left font-semibold border-2 transition-all duration-300 w-full
                               px-4 py-3 md:p-6 text-[0.9rem] md:text-sm
                     ${
@@ -122,11 +147,17 @@ export default function CasoEstudioV3({
                     }`}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.2, delay: 0.1 + i * 0.1 }}
+                  transition={{ duration: 0.2 }}
                   whileHover={{ scale: isSelected ? 1 : 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  <span className="text-pretty">{op}</span>
+                  {/* letra decorativa si llega */}
+                  {op.letter && (
+                    <span className="absolute left-3 top-3 w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
+                      {op.letter}
+                    </span>
+                  )}
+                  <span className="text-pretty pl-9">{op.text}</span>
                 </motion.button>
               );
             })}

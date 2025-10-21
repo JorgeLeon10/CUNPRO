@@ -1,18 +1,22 @@
 // src/pages/Dashboard/Materias/Preguntas/Plantilla3/OpcionMultipleV3.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import PersonajeInteractivo from "@/components/Interactive/Chat";
 
+type OpcionObj = { id: string; text: string; letter?: string };
+
 type Props = {
   contexto: string;
   pregunta: string;
-  opciones: string[];
+  /** Compatible: string[] o { id, text, letter? }[] */
+  opciones: Array<string | OpcionObj>;
+  /** Enviamos id si existe; si no, texto (compat) */
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
 };
 
-/* ---------- Tiping ---------- */
+/* ---------- Typing ---------- */
 const TypingIndicator = () => (
   <motion.div
     key="typing"
@@ -79,6 +83,19 @@ const ChatBubble = ({
   );
 };
 
+/* ---------- Normalizador: siempre a [{id,text,letter}] ---------- */
+function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
+  return useMemo<OpcionObj[]>(() => {
+    const objs = opciones.map((op, i) =>
+      typeof op === "string" ? { id: `opt-${i}-${op}`, text: op } : op
+    );
+    return objs.map((o, i) => ({
+      ...o,
+      letter: o.letter ?? String.fromCharCode(65 + i), // A,B,C,D...
+    }));
+  }, [opciones]);
+}
+
 export default function OpcionMultipleV3({
   contexto,
   pregunta,
@@ -86,13 +103,21 @@ export default function OpcionMultipleV3({
   onChange,
   onValidityChange,
 }: Props) {
+  const items = useNormalizedOptions(opciones);
+
   const [chatMessages, setChatMessages] = useState<
     { text: string; from: "tutor" }[]
   >([]);
   const [currentOptionIndex, setCurrentOptionIndex] = useState(0);
-  const [sentAnswer, setSentAnswer] = useState<string | null>(null);
 
-  const optionLetters = ["A", "B", "C", "D"];
+  // guardamos la respuesta enviada como ID (preferimos id sobre texto)
+  const [sentId, setSentId] = useState<string | null>(null);
+
+  const currentItem = items[currentOptionIndex] ?? null;
+  const sentItem = useMemo(
+    () => (sentId ? items.find((o) => o.id === sentId) ?? null : null),
+    [sentId, items]
+  );
 
   /* mensajes “tipo chat” */
   useEffect(() => {
@@ -110,21 +135,25 @@ export default function OpcionMultipleV3({
     });
   }, [contexto, pregunta]);
 
-  /* validez */
+  /* validez: enviamos id si existe; si no, texto (compat) */
   useEffect(() => {
-    onChange(sentAnswer);
-    onValidityChange(sentAnswer !== null);
-  }, [sentAnswer, onChange, onValidityChange]);
+    onChange(sentItem ? sentItem.id || sentItem.text : null);
+    onValidityChange(!!sentItem);
+  }, [sentItem, onChange, onValidityChange]);
 
   /* handlers desktop */
   const handleNextOption = () =>
-    setCurrentOptionIndex((p) => (p + 1) % opciones.length);
+    setCurrentOptionIndex((p) => (items.length ? (p + 1) % items.length : 0));
   const handlePrevOption = () =>
-    setCurrentOptionIndex((p) => (p - 1 + opciones.length) % opciones.length);
-  const handleSendAnswer = () => setSentAnswer(opciones[currentOptionIndex]);
+    setCurrentOptionIndex((p) =>
+      items.length ? (p - 1 + items.length) % items.length : 0
+    );
+  const handleSendAnswer = () => {
+    if (currentItem) setSentId(currentItem.id);
+  };
 
-  /* móvil: tap envía */
-  const handlePickOnMobile = (opt: string) => setSentAnswer(opt);
+  /* móvil: tap envía (por id) */
+  const handlePickOnMobile = (id: string) => setSentId(id);
 
   return (
     <div className="w-full mx-auto p-3 md:p-6 text-white font-inter">
@@ -161,12 +190,12 @@ export default function OpcionMultipleV3({
 
             {chatMessages.length >= 2 && (
               <AnimatePresence>
-                {sentAnswer ? (
+                {sentItem ? (
                   <ChatBubble
                     key="sent"
-                    text={sentAnswer}
+                    text={sentItem.text}
                     from="user"
-                    letter={optionLetters[opciones.indexOf(sentAnswer)]}
+                    letter={sentItem.letter}
                   />
                 ) : (
                   <motion.div key="typing" className="flex justify-end">
@@ -201,7 +230,7 @@ export default function OpcionMultipleV3({
           <div className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-2/3 md:w-1/2 h-[1px] bg-indigo-400/40 blur-lg z-[1]" />
 
           <AnimatePresence mode="wait">
-            {sentAnswer ? (
+            {sentItem ? (
               <motion.div
                 key="sent-view"
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -213,7 +242,7 @@ export default function OpcionMultipleV3({
                   <IconRegistry name="FaCheck" /> Respuesta enviada
                 </p>
                 <button
-                  onClick={() => setSentAnswer(null)}
+                  onClick={() => setSentId(null)}
                   className="font-bold text-[clamp(11px,1vw,14px)] text-[#cfcfcf] hover:text-amber-300 transition-colors"
                 >
                   Eliminar Mensaje
@@ -224,10 +253,10 @@ export default function OpcionMultipleV3({
                 {/* === MÓVIL: LISTA === */}
                 <div className="md:hidden">
                   <div className="max-h-56 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
-                    {opciones.map((opt, i) => (
+                    {items.map((opt, i) => (
                       <motion.button
-                        key={i}
-                        onClick={() => handlePickOnMobile(opt)}
+                        key={opt.id}
+                        onClick={() => handlePickOnMobile(opt.id)}
                         initial={{ opacity: 0, y: 8 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.15, delay: i * 0.05 }}
@@ -246,10 +275,10 @@ export default function OpcionMultipleV3({
                               text-[clamp(12px,1vw,14px)]
                             "
                           >
-                            {optionLetters[i] || String.fromCharCode(65 + i)}
+                            {opt.letter}
                           </span>
                           <p className="text-[clamp(14px,1.2vw,16px)] leading-snug text-pretty">
-                            {opt}
+                            {opt.text}
                           </p>
                         </div>
                       </motion.button>
@@ -297,10 +326,10 @@ export default function OpcionMultipleV3({
                                    px-[clamp(12px,1.2vw,20px)]"
                       >
                         <span className="font-bold text-[clamp(18px,1.6vw,22px)] text-white mr-[clamp(8px,0.8vw,12px)]">
-                          {optionLetters[currentOptionIndex]}.
+                          {currentItem?.letter}
                         </span>
                         <span className="font-semibold text-[clamp(15px,1.3vw,18px)] text-white">
-                          {opciones[currentOptionIndex]}
+                          {currentItem?.text}
                         </span>
                       </motion.div>
                     </AnimatePresence>

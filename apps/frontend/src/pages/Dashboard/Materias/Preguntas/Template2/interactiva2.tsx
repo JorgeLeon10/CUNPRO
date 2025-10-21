@@ -15,11 +15,13 @@ type Opcion = { id: string; label: string; icon?: IconName };
 type Props = {
   enunciado: string;
   contexto: string;
-  opciones: Opcion[];
-  onChange: (value: string | null) => void;
+  opciones: Opcion[];                        // ← ya recibes ids
+  onChange: (value: string | null) => void;  // ← devolvemos SIEMPRE el id seleccionado
   onValidityChange: (ok: boolean) => void;
   /** Pásalo desde el mapper si lo tienes (recomendado) */
   questionId?: number | string;
+  /** Opcional: si lo pasas, queda todo 100% estable por intento */
+  attemptId?: string | number;
 };
 
 export default function InteractivaV2({
@@ -29,6 +31,7 @@ export default function InteractivaV2({
   onChange,
   onValidityChange,
   questionId,
+  attemptId,
 }: Props) {
   /* ---------- Resolver iconos únicos por pregunta ---------- */
   const resolvedOptions: Opcion[] = useMemo(() => {
@@ -59,12 +62,18 @@ export default function InteractivaV2({
       if (explicit) return { ...op, icon: explicit };
       return { ...op, icon: uniqueFromPool[take++] };
     });
-  }, [opciones, enunciado, contexto, questionId]);
+  }, [opciones, enunciado, contexto, questionId, attemptId]);
 
   /* ---------- Estado de selección/eliminación ---------- */
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [eliminatedIds, setEliminatedIds] = useState<string[]>([]);
   const MAX_ELIMINATED = 3;
+
+  // 🔁 Reset seguro si cambia la pregunta u opciones
+  useEffect(() => {
+    setSelectedId(null);
+    setEliminatedIds([]);
+  }, [questionId, attemptId, opciones]);
 
   const remaining = useMemo(
     () => Math.max(0, MAX_ELIMINATED - eliminatedIds.length),
@@ -75,16 +84,19 @@ export default function InteractivaV2({
     if (eliminatedIds.includes(id)) {
       setEliminatedIds((prev) => prev.filter((elimId) => elimId !== id));
     }
-    setSelectedId(id);
+    setSelectedId((prev) => (prev === id ? null : id));
   };
 
   const handleEliminate = (id: string) => {
     if (selectedId === id) setSelectedId(null);
-    if (eliminatedIds.length < MAX_ELIMINATED && !eliminatedIds.includes(id)) {
-      setEliminatedIds((prev) => [...prev, id]);
-    }
+    setEliminatedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id); // toggle off
+      if (prev.length >= MAX_ELIMINATED) return prev;             // límite
+      return [...prev, id];
+    });
   };
 
+  // 🔔 Comunicar al runner (id seleccionado + validez)
   useEffect(() => {
     onChange(selectedId);
     onValidityChange(selectedId !== null && eliminatedIds.length === MAX_ELIMINATED);
@@ -167,6 +179,8 @@ export default function InteractivaV2({
                       isSelected ? "bg-green-500 border-green-400" : "bg-white/10 border-white/20 hover:bg-green-500/50"
                     }`}
                     whileTap={{ scale: 0.9 }}
+                    aria-pressed={isSelected}
+                    aria-label={`Seleccionar ${op.label}`}
                   >
                     <IconRegistry name="FaCheck" className="text-2xl text-white" />
                   </motion.button>
@@ -180,6 +194,8 @@ export default function InteractivaV2({
                         : "bg-white/10 border-white/20 hover:bg-red-500/50 disabled:opacity-30 disabled:hover:bg-white/10"
                     }`}
                     whileTap={{ scale: 0.9 }}
+                    aria-pressed={isEliminated}
+                    aria-label={`Eliminar ${op.label}`}
                   >
                     <IconRegistry name="FaTimes" className="text-2xl text-white" />
                   </motion.button>

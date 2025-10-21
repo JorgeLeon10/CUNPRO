@@ -67,28 +67,42 @@ export default function ExamRunner() {
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
 
+
+    // ⬇️ NUEVO: guarda SIEMPRE lo último que el usuario dejó (parcial o completo)
+  const latestAnswerRef = useRef<string | string[] | null>(null);
+
+  function latestAnswerHasContent(ans: unknown) {
+    if (Array.isArray(ans)) {
+      return ans.some((x) => typeof x === "string" && x.trim() !== "");
+    }
+    if (typeof ans === "string") {
+      return ans.trim() !== "";
+    }
+    return ans != null;
+  }
+
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function normalizeAnswer(q: any | null, raw: any) {
     if (!q) return raw;
 
-    // MULTIPLE CHOICE (opción única)
-    // - Si viene texto, mapeamos a id via __meta.textToId
-    if (q.tipo === "multiple") {
-      if (typeof raw === "string" && q.__meta?.textToId) {
-        return q.__meta.textToId[raw] ?? raw;
-      }
-      return raw; // ya podría venir como id si tu componente lo emite así
-    }
+    // MULTIPLE CHOICE y CASO DE ESTUDIO (opción única)
+      if ((q.tipo === "multiple" || q.tipo === "caso")) {
+        if (typeof raw === "string") {
+          // 1) Si viene el texto directo → mapear por texto
+          const direct = q.__meta?.textToId?.[raw];
+          if (direct) return direct;
 
-    // FILL_IN_BLANKS (array de palabras colocadas)
-    // - Si viene array de textos, mapeamos cada uno a id via __meta.labelToId
-    if (q.tipo === "interactiva" && q.__meta?.variant === "FILL_IN_BLANKS") {
-      if (Array.isArray(raw) && q.__meta?.labelToId) {
-        return raw.map((t) => q.__meta.labelToId[t] ?? t);
+          // 2) Si viene un id local del UI (opt-<idx>-<texto>) → limpiar y mapear
+          const cleaned = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
+          const byCleaned = q.__meta?.textToId?.[cleaned];
+          if (byCleaned) return byCleaned;
+
+          // 3) Fallback
+          return raw;
+        }
+        return raw;
       }
-      return raw;
-    }
 
     // ORDERING / ELIMINATION
     // - Si ya emites ids desde el componente, pasa directo
@@ -144,8 +158,8 @@ export default function ExamRunner() {
   }, [aId, nav, attemptIdStr]);
 
   // Autoadelantar si se agota el tiempo
-  useEffect(() => {
-    if (remaining === 0) void onResponder("");
+    useEffect(() => {
+    if (remaining === 0) void persistIfAnyAndNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
@@ -174,6 +188,18 @@ export default function ExamRunner() {
       return false;
     }
   }
+
+  // ⬇️ NUEVO: si hay algo, lo envía; si no, manda vacío (como antes)
+  async function persistIfAnyAndNext() {
+    const ans = latestAnswerHasContent(latestAnswerRef.current)
+      ? latestAnswerRef.current
+      : ""; // sin contenido → vacío, conservas tu comportamiento histórico
+
+    await onResponder(ans);
+    // opcional: limpiar el ref si quieres evitar reenvíos accidentales
+    latestAnswerRef.current = null;
+  }
+
 
   // Responder/avanzar
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -284,8 +310,15 @@ export default function ExamRunner() {
       {(() => {
         const P = Plantilla;
         return P && qFE ? (
+          <P
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          <P {...(qFE as any)} onChange={setRespuestaActual} onValidityChange={setPuedeContinuar} />
+            {...(qFE as any)}
+            onChange={(val: string | string[] | null) => {
+              setRespuestaActual(val);          // sigue igual
+              latestAnswerRef.current = val;    // ⬅️ NUEVO: guarda lo último
+            }}
+            onValidityChange={setPuedeContinuar}
+          />
         ) : (
           <p className="text-white text-center">Cargando pregunta…</p>
         );
