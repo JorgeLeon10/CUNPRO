@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
-// Servicios y utilidades
 import {
   getAttemptState,
   answerAttemptQuestion,
@@ -40,6 +39,7 @@ export default function ExamRunner() {
   const { attemptId } = useParams();
   const nav = useNavigate();
   const aId = Number(attemptId);
+  const attemptIdStr = attemptId ?? String(aId);
 
   const [state, setState] = useState<{
     attemptId: number;
@@ -67,6 +67,58 @@ export default function ExamRunner() {
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
 
+
+    // ⬇️ NUEVO: guarda SIEMPRE lo último que el usuario dejó (parcial o completo)
+  const latestAnswerRef = useRef<string | string[] | null>(null);
+
+  function latestAnswerHasContent(ans: unknown) {
+    if (Array.isArray(ans)) {
+      return ans.some((x) => typeof x === "string" && x.trim() !== "");
+    }
+    if (typeof ans === "string") {
+      return ans.trim() !== "";
+    }
+    return ans != null;
+  }
+
+  // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function normalizeAnswer(q: any | null, raw: any) {
+    if (!q) return raw;
+
+    // MULTIPLE CHOICE y CASO DE ESTUDIO (opción única)
+      if ((q.tipo === "multiple" || q.tipo === "caso")) {
+        if (typeof raw === "string") {
+          // 1) Si viene el texto directo → mapear por texto
+          const direct = q.__meta?.textToId?.[raw];
+          if (direct) return direct;
+
+          // 2) Si viene un id local del UI (opt-<idx>-<texto>) → limpiar y mapear
+          const cleaned = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
+          const byCleaned = q.__meta?.textToId?.[cleaned];
+          if (byCleaned) return byCleaned;
+
+          // 3) Fallback
+          return raw;
+        }
+        return raw;
+      }
+
+    // ORDERING / ELIMINATION
+    // - Si ya emites ids desde el componente, pasa directo
+    // - Si emites textos, traduce vía __meta.labelToId
+    if (q.tipo === "interactiva" && q.__meta?.labelToId) {
+      if (Array.isArray(raw)) {
+        return raw.map((t) => q.__meta.labelToId[t] ?? t);
+      }
+      if (typeof raw === "string") {
+        return q.__meta.labelToId[raw] ?? raw;
+      }
+    }
+
+    return raw;
+  }
+
   // Carga/rehidratación inicial
   useEffect(() => {
     let mounted = true;
@@ -86,7 +138,8 @@ export default function ExamRunner() {
         }
 
         setState(st);
-        const mapped0 = st.question ? mapQuestionBE(st.question) : null;
+        // ✅ PASAR attemptIdStr al mapper (error ts2554 resuelto)
+        const mapped0 = st.question ? mapQuestionBE(st.question, attemptIdStr) : null;
         const mapped = mapped0 ? deepStripHash(mapped0) : null;
         setQFE(mapped);
         setRespuestaActual(null);
@@ -102,11 +155,11 @@ export default function ExamRunner() {
     return () => {
       mounted = false;
     };
-  }, [aId, nav]);
+  }, [aId, nav, attemptIdStr]);
 
   // Autoadelantar si se agota el tiempo
-  useEffect(() => {
-    if (remaining === 0) void onResponder("");
+    useEffect(() => {
+    if (remaining === 0) void persistIfAnyAndNext();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
@@ -136,25 +189,37 @@ export default function ExamRunner() {
     }
   }
 
+  // ⬇️ NUEVO: si hay algo, lo envía; si no, manda vacío (como antes)
+  async function persistIfAnyAndNext() {
+    const ans = latestAnswerHasContent(latestAnswerRef.current)
+      ? latestAnswerRef.current
+      : ""; // sin contenido → vacío, conservas tu comportamiento histórico
+
+    await onResponder(ans);
+    // opcional: limpiar el ref si quieres evitar reenvíos accidentales
+    latestAnswerRef.current = null;
+  }
+
+
   // Responder/avanzar
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   async function onResponder(answerGiven: any) {
     if (!state?.questionId || advancingRef.current) return;
     advancingRef.current = true;
     try {
-      // tiempo transcurrido = (total - remaining) * 1000
       const elapsed = Math.max(0, (LIMIT_SEC - remaining) * 1000);
+
+      // ✅ Normalizamos respuesta a IDs antes de enviar al backend
+      const finalAnswer = normalizeAnswer(qFE, answerGiven);
 
       const st = await answerAttemptQuestion(aId, {
         questionId: state.questionId,
-        answerGiven: answerGiven ?? "",
+        answerGiven: finalAnswer ?? "",
         timeMs: elapsed,
       });
 
       if (st.status !== "IN_PROGRESS") {
-        // limpiar timer de la última pregunta
         clearFor();
-
         sessionStorage.removeItem("EXAM_ATTEMPT_ID");
         const isFinal = await isFinalBlock(st, state.block);
 
@@ -171,20 +236,17 @@ export default function ExamRunner() {
         return;
       }
 
-      // Aún hay preguntas → avanzar normal
       setState(st);
-
-      // limpiar timer de la pregunta que acabas de responder (deja storage limpio)
       clearFor();
 
-      const mapped0 = st.question ? mapQuestionBE(st.question) : null;
+      // ✅ PASAR attemptIdStr al mapper (segunda vez)
+      const mapped0 = st.question ? mapQuestionBE(st.question, attemptIdStr) : null;
       const mapped = mapped0 ? deepStripHash(mapped0) : null;
       setQFE(mapped);
 
       setRespuestaActual(null);
       setPuedeContinuar(false);
-      // ❗ No reinicies timer manualmente: el hook lo hará al cambiar state.questionId
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       console.error(e?.response?.data || e);
       alert(
@@ -248,8 +310,15 @@ export default function ExamRunner() {
       {(() => {
         const P = Plantilla;
         return P && qFE ? (
+          <P
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          <P {...(qFE as any)} onChange={setRespuestaActual} onValidityChange={setPuedeContinuar} />
+            {...(qFE as any)}
+            onChange={(val: string | string[] | null) => {
+              setRespuestaActual(val);          // sigue igual
+              latestAnswerRef.current = val;    // ⬅️ NUEVO: guarda lo último
+            }}
+            onValidityChange={setPuedeContinuar}
+          />
         ) : (
           <p className="text-white text-center">Cargando pregunta…</p>
         );

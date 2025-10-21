@@ -16,13 +16,20 @@ type InteractivaProps = {
   enunciado: string;
   contexto?: string;
   pregunta?: string;
-  opciones?: Opcion[];
+  opciones?: Opcion[]; // <- desde el mapper ya vienen barajadas y con id
   slots?: number;
-  onChange: (value: string[]) => void;
+  onChange: (value: string[]) => void; // <- devolvemos SIEMPRE ids en orden
   onValidityChange: (ok: boolean) => void;
-  /** (opcional) si lo tienes, úsalo para que el seed sea 100% estable por pregunta */
+  /** para seed de íconos; si lo tienes úsalo (attemptId) + questionId */
   questionId?: number | string;
+  attemptId?: string | number;
 };
+
+/** Fallback para id local estable si llegara una opción sin id */
+function ensureId(op: Opcion, i: number, qKey: string): Opcion {
+  if (op.id && String(op.id).trim() !== "") return op;
+  return { ...op, id: `op-${i}-${qKey}-${op.label}` };
+}
 
 const Interactiva: React.FC<InteractivaProps> = ({
   enunciado,
@@ -33,26 +40,32 @@ const Interactiva: React.FC<InteractivaProps> = ({
   onChange,
   onValidityChange,
   questionId,
+  attemptId,
 }) => {
-  const items = useMemo(() => opciones ?? [], [opciones]);
+  // ---------- Normaliza opciones (ids garantizados) ----------
+  const qKey = useMemo(
+    () => `${attemptId ?? "noAttempt"}::${questionId ?? enunciado}`,
+    [attemptId, questionId, enunciado]
+  );
+
+  const items = useMemo<Opcion[]>(
+    () => (opciones ?? []).map((op, i) => ensureId(op, i, qKey)),
+    [opciones, qKey]
+  );
+
   const totalSlots = useMemo(
     () => slots ?? items.length,
     [slots, items.length]
   );
 
-  // ---------- RESOLVER ICONOS SIN REPETIR ----------
+  // ---------- Resolver íconos únicos y deterministas ----------
   const resolvedOptions: Opcion[] = useMemo(() => {
     if (!items.length) return [];
+    const seedKey = `${qKey}::${items.map((i) => i.id).join("|")}`;
 
-    const seedKey =
-      (questionId !== undefined ? String(questionId) : enunciado) +
-      "::" +
-      items.map((i) => i.id).join("|");
-
-    // iconos explícitos válidos que NO son placeholder
+    // explícitos válidos que NO son placeholder
     const explicitIcons = new Map<string, IconName>();
     const avoid = new Set<IconName>();
-
     for (const it of items) {
       if (it.icon && !isPlaceholder(it.icon)) {
         explicitIcons.set(it.id, it.icon);
@@ -60,12 +73,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
       }
     }
 
-    // cuántos necesitamos asignar desde el pool
     const need = items.filter(
       (it) => isPlaceholder(it.icon) || !it.icon
     ).length;
-
-    // genera `need` iconos únicos
     const uniqueFromPool = deterministicUniqueIcons(
       seedKey,
       need,
@@ -73,7 +83,6 @@ const Interactiva: React.FC<InteractivaProps> = ({
       avoid
     );
 
-    // asigna 1 a 1 a los que no traen icono real (manteniendo orden)
     let takeIdx = 0;
     return items.map((it) => {
       const explicit = explicitIcons.get(it.id);
@@ -81,17 +90,18 @@ const Interactiva: React.FC<InteractivaProps> = ({
       const assigned = uniqueFromPool[takeIdx++];
       return { ...it, icon: assigned };
     });
-  }, [items, enunciado, questionId]);
+  }, [items, qKey]);
 
-  // ---------- estado DnD ----------
+  // ---------- Estado DnD ----------
   const [droppedItems, setDroppedItems] = useState<(Opcion | null)[]>(() =>
     Array.from({ length: totalSlots }, () => null)
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
+  // Reset cuando cambia slots o cambian las opciones (nueva pregunta)
   useEffect(() => {
     setDroppedItems(Array.from({ length: totalSlots }, () => null));
-  }, [totalSlots]);
+  }, [totalSlots, resolvedOptions]); // <- incluye resolvedOptions
 
   const isOpcion = (v: Opcion | null): v is Opcion => v !== null;
 
@@ -100,6 +110,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
     [droppedItems]
   );
 
+  // Estado inicial / sin opciones
   useEffect(() => {
     if (!resolvedOptions.length || totalSlots === 0) {
       onChange([]);
@@ -107,9 +118,9 @@ const Interactiva: React.FC<InteractivaProps> = ({
     }
   }, [resolvedOptions.length, totalSlots, onChange, onValidityChange]);
 
+  // Notificar cambios (siempre ids en orden de slots)
   useEffect(() => {
-    const filled = droppedItems.filter(isOpcion);
-    const filledIds = filled.map((i) => i.id);
+    const filledIds = droppedItems.filter(isOpcion).map((i) => i.id);
     onChange(filledIds);
     onValidityChange(
       resolvedOptions.length > 0 && filledIds.length === totalSlots
@@ -122,6 +133,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
     totalSlots,
   ]);
 
+  // DnD handlers
   const handleDragStart = useCallback(
     (e: React.DragEvent<HTMLElement>, itemId: string) => {
       e.dataTransfer.setData("item", itemId);
@@ -142,17 +154,19 @@ const Interactiva: React.FC<InteractivaProps> = ({
       const itemData = resolvedOptions.find((i) => i.id === itemId);
       if (!itemData) return;
 
-      const next = [...droppedItems];
-      const oldIndex = next.findIndex((d) => d?.id === itemId);
-      if (oldIndex > -1) {
-        [next[oldIndex], next[slotIndex]] = [next[slotIndex], next[oldIndex]];
-      } else {
-        next[slotIndex] = itemData;
-      }
-      setDroppedItems(next);
+      setDroppedItems((prev) => {
+        const next = [...prev];
+        const oldIndex = next.findIndex((d) => d?.id === itemId);
+        if (oldIndex > -1) {
+          [next[oldIndex], next[slotIndex]] = [next[slotIndex], next[oldIndex]];
+        } else {
+          next[slotIndex] = itemData;
+        }
+        return next;
+      });
       setDraggedItemId(null);
     },
-    [droppedItems, resolvedOptions]
+    [resolvedOptions]
   );
 
   const handleRemove = useCallback((itemIdToRemove: string) => {
@@ -161,10 +175,29 @@ const Interactiva: React.FC<InteractivaProps> = ({
     );
   }, []);
 
+  // 👇 Accesibilidad: clic en el pool para enviar al primer slot vacío
+  const handleQuickPlace = useCallback(
+    (itemId: string) => {
+      if (isInDropzone(itemId)) return;
+      const firstEmpty = droppedItems.findIndex((it) => it === null);
+      if (firstEmpty === -1) return;
+
+      const itemData = resolvedOptions.find((i) => i.id === itemId);
+      if (!itemData) return;
+
+      setDroppedItems((prev) => {
+        const next = [...prev];
+        next[firstEmpty] = itemData;
+        return next;
+      });
+    },
+    [droppedItems, isInDropzone, resolvedOptions]
+  );
+
   const filledCount = droppedItems.filter(isOpcion).length;
 
   return (
-    <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
+    <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white select-none">
       {/* Encabezado */}
       <div className="w-full text-center mb-6">
         <h1 className="text-2xl md:text-ms font-bold leading-tight">
@@ -205,7 +238,7 @@ const Interactiva: React.FC<InteractivaProps> = ({
           <div className="flex flex-col md:flex-row items-center justify-center gap-0 mb-12">
             {Array.from({ length: totalSlots }).map((_, idx) => {
               const item = droppedItems[idx];
-              const isDraggingOver = draggedItemId && !item;
+              const isDraggingOver = !!draggedItemId && !item;
               return (
                 <React.Fragment key={`slot-${idx}`}>
                   <div
@@ -216,9 +249,12 @@ const Interactiva: React.FC<InteractivaProps> = ({
                         ? "border-blue-500 bg-blue-500/10 scale-105"
                         : "border-white/20"
                     }`}
+                    role="button"
+                    aria-label={`Soltar en el espacio ${idx + 1}`}
+                    tabIndex={0}
                   >
                     {!item && (
-                      <div className="w-full h-full p-4 opacity-50">
+                      <div className="w-full h-full p-4 opacity-50 pointer-events-none">
                         <Lottie animationData={animationData} loop autoplay />
                       </div>
                     )}
@@ -263,7 +299,11 @@ const Interactiva: React.FC<InteractivaProps> = ({
                     draggable
                     onDragStart={(e) => handleDragStart(e, op.id)}
                     onDragEnd={handleDragEnd}
+                    onClick={() => handleQuickPlace(op.id)} // 👈 clic para enviar al primer slot vacío
                     className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
+                    role="button"
+                    aria-label={`Mover ${op.label} al primer espacio libre`}
+                    tabIndex={0}
                   >
                     <IconRegistry
                       name={op.icon}

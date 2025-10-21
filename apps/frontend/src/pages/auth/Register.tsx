@@ -210,7 +210,9 @@ const Register: React.FC = () => {
                   className="w-full appearance-none px-4 py-3 rounded-lg border border-indigo-900 text-gray-600 bg-gray-100 cursor-not-allowed shadow-sm"
                 >
                   <option value="">
-                    {program ? "Detectando escuela…" : "Primero elige un programa"}
+                    {program
+                      ? "Detectando escuela…"
+                      : "Primero elige un programa"}
                   </option>
                   {SCHOOLS.map((s) => (
                     <option key={s} value={s}>

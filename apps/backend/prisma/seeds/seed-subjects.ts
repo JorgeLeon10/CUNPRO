@@ -61,7 +61,6 @@ const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
   '61154-6':'P2',
   'AE006-6':'P3',
   'AED25-6':'P1',
-
 //S7
   'AED15-7':'P1',
   'AE008-7':'P2',

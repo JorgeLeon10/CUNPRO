@@ -1,3 +1,4 @@
+// src/pages/auth/Login.tsx
 import React, { useEffect, useRef, useState } from "react";
 import Lottie from "lottie-react";
 import { useNavigate } from "react-router-dom";
@@ -6,6 +7,7 @@ import LoginAnimation from "../../assets/Animations/LoadingAnimation.json";
 import Logo from "../../assets/images/LogoCun.svg";
 import { useAudio } from "../audio/useAudio";
 import { useAuth } from "@/context/useAuth";
+import ForgotPasswordModal from "./ForgotPasswordModal";
 
 const ENABLE_SIGNUP = String(import.meta.env.VITE_ENABLE_SIGNUP) === "true";
 
@@ -35,6 +37,7 @@ const Login: React.FC = () => {
   const [ambientOn, setAmbientOn] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  const [showForgot, setShowForgot] = useState(false);
   const [showAdmin, setShowAdmin] = useState(false);
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
@@ -205,17 +208,12 @@ const Login: React.FC = () => {
             <div className="flex flex-col items-center w-full gap-3 mt-4">
               {currentState === "login" && (
                 <div className="flex flex-col items-center gap-2">
-                  <p className="text-indigo-900 text-sm hover:underline cursor-pointer">¿Olvidaste tu contraseña?</p>
                   <p
-                    onClick={() => {
-                      setShowAdmin(true);
-                      play("ui.hover");
-                    }}
-                    className="text-indigo-900 text-sm hover:underline cursor-pointer"
-                    title="Abrir acceso administrativo"
-                  >
-                    Ingreso administrativo
-                  </p>
+                  className="text-indigo-900 text-sm hover:underline cursor-pointer"
+                  onClick={() => setShowForgot(true)}
+                >
+                  ¿Olvidaste tu contraseña?
+                </p>
                 </div>
               )}
 
@@ -235,6 +233,12 @@ const Login: React.FC = () => {
         <div className="hidden md:flex top-200 w-1/2 bg-indigo-900 rounded-r-3xl items-center justify-center">
           <Lottie animationData={LoginAnimation} loop autoplay style={{ width: "1200px", height: "1200px" }} />
         </div>
+
+          <ForgotPasswordModal
+            open={showForgot}
+            onClose={() => setShowForgot(false)}
+            emailPreset={undefined /* si quieres pasar el email tipeado */}
+          />
 
         {/* Overlay Acceso admin */}
         <div
@@ -260,6 +264,7 @@ const Login: React.FC = () => {
                   />
                 </div>
               </div>
+
 
               <div>
                 <label className="text-indigo-900 font-medium text-sm">Clave</label>
