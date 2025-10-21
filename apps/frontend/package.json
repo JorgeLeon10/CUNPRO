@@ -30,6 +30,7 @@
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.7.1",
     "react-slick": "^0.31.0",
+    "react-toastify": "^11.0.5",
     "rive-react-native": "^9.5.0",
     "slick-carousel": "^1.8.1"
   },
