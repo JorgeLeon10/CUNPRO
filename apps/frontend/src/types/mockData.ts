@@ -41,18 +41,7 @@ export const escuelas: Escuela[] = [
 ];
 
 /* =========================== Programas =========================== */
-export const programas: Programa[] = [
-  { id: 101, escuelaId: 1, nombre: "Administración de empresas" },
-  { id: 301, escuelaId: 3, nombre: "Ingeniería de Software" },
-  { id: 201, escuelaId: 2, nombre: "Comunicación Social y Periodismo" },
-  { id: 401, escuelaId: 4, nombre: "Derecho" },
-  { id: 501, escuelaId: 5, nombre: "Medicina" },
-  { id: 601, escuelaId: 6, nombre: "Contaduría Pública" },
-  { id: 302, escuelaId: 3, nombre: "Ingeniería Civil" },
-  { id: 602, escuelaId: 6, nombre: "Negocios Internacionales" },
-  { id: 701, escuelaId: 7, nombre: "Matemáticas" },
-  { id: 801, escuelaId: 8, nombre: "Filosofía" },
-];
+
 
 /* =========================== Materias =========================== */
 export const materias: Materia[] = [

@@ -1,17 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+// src/hooks/usePreRegistered.ts
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import {
   listPreRegistered,
   getPreRegistered,
   updatePreRegisteredStatus,
   createPreRegistered,
-  deletePreRegistered,
+  deletePreRegistered,                 // ← asegúrate de que el service lo exporte
   type PreRegisteredPayload,
   type PreRegistered,
   type Paginated,
   type PreRegisteredStatus,
 } from "@/services/adminPreRegisteredService";
 
-// ---------- LIST ----------
+// LIST
 export function usePreRegisteredList(params?: {
   page?: number;
   pageSize?: number;
@@ -21,12 +22,10 @@ export function usePreRegisteredList(params?: {
   return useQuery<Paginated<PreRegistered>>({
     queryKey: ["pre-registered-list", params],
     queryFn: () => listPreRegistered(params),
-    // evita parpadeo entre páginas sin usar keepPreviousData importado
-    placeholderData: (prev) => prev,
+    placeholderData: keepPreviousData,
   });
 }
 
-// ---------- DETAIL ----------
 export function usePreRegisteredDetail(id?: number) {
   return useQuery<PreRegistered>({
     queryKey: ["pre-registered-detail", id],
@@ -35,7 +34,6 @@ export function usePreRegisteredDetail(id?: number) {
   });
 }
 
-// ---------- CREATE ----------
 export function useCreatePreRegistered() {
   const qc = useQueryClient();
   return useMutation({
@@ -47,34 +45,25 @@ export function useCreatePreRegistered() {
 }
 export const useCreatePreReg = useCreatePreRegistered;
 
-// ---------- APPROVE (UI: APPROVED -> Backend: ACCEPTED) ----------
+// APPROVE -> usa el literal que espera el backend ("ACCEPTED")
 export function useApprovePreRegistered() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => updatePreRegisteredStatus(id, "APPROVED"),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["pre-registered-list"] });
-      qc.invalidateQueries({ queryKey: ["pre-registered-detail"] });
-      qc.invalidateQueries({ queryKey: ["students"] });
-      qc.invalidateQueries({ queryKey: ["users"] });
-    },
+    // ⚠️ No importamos UiPreStatus. Forzamos el literal con "as any" para evitar el error de export.
+    mutationFn: (id: number) => updatePreRegisteredStatus(id, "ACCEPTED" as any),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["pre-registered-list"] }),
   });
 }
 
-// ---------- REJECT (UI: REJECTED -> Backend: REVOKED) ----------
+// REJECT -> "REJECTED"
 export function useRejectPreRegistered() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, reason }: { id: number; reason?: string }) =>
-      updatePreRegisteredStatus(id, "REJECTED"),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["pre-registered-list"] });
-      qc.invalidateQueries({ queryKey: ["pre-registered-detail"] });
-    },
+    mutationFn: ({ id }: { id: number }) => updatePreRegisteredStatus(id, "REJECTED" as any),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["pre-registered-list"] }),
   });
 }
 
-// ---------- DELETE (sin DELETE real: manda REVOKED) ----------
 export function useDeletePreRegistered() {
   const qc = useQueryClient();
   return useMutation({
@@ -86,9 +75,4 @@ export function useDeletePreRegistered() {
   });
 }
 
-export type {
-  PreRegistered,
-  PreRegisteredPayload,
-  Paginated,
-  PreRegisteredStatus,
-};
+export type { PreRegistered, PreRegisteredPayload, Paginated, PreRegisteredStatus };
