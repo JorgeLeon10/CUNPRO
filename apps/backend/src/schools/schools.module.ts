@@ -1,12 +1,12 @@
+// apps/backend/src/schools/schools.module.ts
 import { Module } from '@nestjs/common';
 import { SchoolsController } from './schools.controller';
 import { SchoolsService } from './schools.service';
-import { ProgramsModule } from '../programs/programs.module';
-
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [ProgramsModule],   
+  imports: [PrismaModule],     // ✅ en lugar de ProgramsModule
   controllers: [SchoolsController],
-  providers: [SchoolsService]
+  providers: [SchoolsService], // ✅ PrismaService viene desde PrismaModule
 })
 export class SchoolsModule {}

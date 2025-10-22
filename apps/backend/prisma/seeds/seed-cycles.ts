@@ -6,7 +6,7 @@ console.log("⚡ Cargando seed-cycles.ts");
 export async function seedCycles(prisma: PrismaClient) {
 console.log('Seed de SubjectCycle (ciclos). Tecnico|Tecnologo|Profesional');
 
-const SCHOOL_NAME = "Escuela de transformación empresarial";
+const SCHOOL_NAME = "Transformación Empresarial";
 const PROGRAM_NAME = "Administración de Empresas";
 // aca se guardan Los ciclos del programa  'T','G','P' 
 type CycleCode = 'T' | 'G' | 'P';
