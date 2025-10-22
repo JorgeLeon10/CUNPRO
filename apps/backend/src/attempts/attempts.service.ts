@@ -15,6 +15,7 @@ type AttemptStateRes = {
   status: 'IN_PROGRESS' | 'FINISHED' | 'TIMED_OUT';
   total: number;
   currentIndex: number;
+  questionId: number | null; // 👈 NUEVO
   question: { id: number; text: string | null; type: any; options: any } | null;
   subjectId: number;
   block: number;
@@ -78,8 +79,14 @@ export class AttemptsService {
     }
 
     return {
-      attemptId: attempt.id, status: attempt.status as any, total: attempt.total,
-      currentIndex: idx, question, subjectId: attempt.subjectId, block: attempt.block,
+      attemptId: attempt.id,
+      status: attempt.status as any,
+      total: attempt.total,
+      currentIndex: idx,
+      questionId: question?.id ?? null,   // 👈 agrega esta línea
+      question,
+      subjectId: attempt.subjectId,
+      block: attempt.block,
       uiTemplate: (attempt.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
     };
   }

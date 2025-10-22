@@ -28,6 +28,7 @@ function pickToken(r: LoginResponse): string | undefined {
   );
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function decodeJwtPayload<T = any>(jwt: string): T | null {
   try {
     const [, payload] = jwt.split(".");
