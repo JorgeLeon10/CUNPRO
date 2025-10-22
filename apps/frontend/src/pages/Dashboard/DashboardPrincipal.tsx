@@ -25,7 +25,7 @@ import {
 import type { IconType } from "react-icons";
 import { FiMessageSquare } from "react-icons/fi";
 
-import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
+import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_kun_Animation_trophy.riv";
 
 import RiveButtonBasic from "@/components/DashboardPrincipal/RiveButton";
 
