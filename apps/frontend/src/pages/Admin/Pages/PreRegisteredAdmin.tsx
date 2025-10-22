@@ -1,9 +1,5 @@
 // src/pages/Admin/Pages/PreRegisteredAdmin.tsx
-<<<<<<< HEAD
 import { useMemo, useState } from "react";
-=======
-import React, { useMemo, useState } from "react";
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import {
   usePreRegisteredList,
   usePreRegisteredDetail,
@@ -14,28 +10,16 @@ import {
 } from "@/hooks/usePreRegistered";
 import { useAdminSubjectsByProgram } from "@/hooks/useAdminSubjectsByProgram";
 
-<<<<<<< HEAD
-=======
-// Estado “visual” (UI) — aceptamos ACCEPTED del backend y lo pintamos como APPROVED
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 type UIStatus = "PENDING" | "APPROVED" | "REJECTED" | "ACCEPTED";
 
 const statusColors: Record<UIStatus, string> = {
   PENDING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   APPROVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-<<<<<<< HEAD
   ACCEPTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
   REJECTED: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };
 
 export default function PreRegisteredAdmin() {
-=======
-  ACCEPTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", // <- mapea igual que approved
-  REJECTED: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-};
-
-export function PreRegisteredAdmin() {
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
   const [search, setSearch] = useState("");
@@ -49,13 +33,10 @@ export function PreRegisteredAdmin() {
     status: status === "ALL" ? undefined : status,
   });
 
-<<<<<<< HEAD
   // Firmas actuales de tus hooks:
   // - approve: (id: number)
   // - reject: ({ id: number })
   // - delete: (id: number)
-=======
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const approveMut = useApprovePreRegistered();
   const rejectMut = useRejectPreRegistered();
   const deleteMut = useDeletePreRegistered();
@@ -63,10 +44,6 @@ export function PreRegisteredAdmin() {
   const rows = useMemo(() => data?.data ?? [], [data]);
   const meta = data?.meta;
 
-<<<<<<< HEAD
-=======
-  // Detalle
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const { data: detail, isFetching: detailLoading } = usePreRegisteredDetail(detailId);
 
   // Materias del programa para créditos del detalle
@@ -101,32 +78,17 @@ export function PreRegisteredAdmin() {
     if (!confirm("¿Aprobar este pre-registro? Esto creará el usuario.")) return;
     approveMut.mutate(id, {
       onSuccess: () => alert("Aprobado y promovido a usuario ✅"),
-<<<<<<< HEAD
       onError: (e: any) => alert(e?.response?.data?.message ?? "Error al aprobar"),
-=======
-      onError: (e: any) =>
-        alert(e?.response?.data?.message ?? "Error al aprobar"),
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
     });
   };
 
   const onReject = (id: number) => {
-<<<<<<< HEAD
     // Si luego quieres enviar 'reason', adapta el hook para aceptarlo.
     rejectMut.mutate(
       { id },
       {
         onSuccess: () => alert("Rechazado correctamente."),
         onError: (e: any) => alert(e?.response?.data?.message ?? "Error al rechazar"),
-=======
-    const reason = prompt("Motivo de rechazo (opcional):") ?? undefined;
-    rejectMut.mutate(
-      { id, reason },
-      {
-        onSuccess: () => alert("Rechazado correctamente."),
-        onError: (e: any) =>
-          alert(e?.response?.data?.message ?? "Error al rechazar"),
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
       },
     );
   };
@@ -138,7 +100,6 @@ export function PreRegisteredAdmin() {
         if (detailId === id) setDetailId(undefined);
         alert("Pre-registro eliminado.");
       },
-<<<<<<< HEAD
       onError: (e: any) => alert(e?.response?.data?.message ?? "Error al eliminar"),
     });
   };
@@ -146,18 +107,6 @@ export function PreRegisteredAdmin() {
   const toUIStatus = (s: string): UIStatus =>
     (s === "ACCEPTED" ? "APPROVED" : (s as UIStatus));
 
-=======
-      onError: (e: any) =>
-        alert(e?.response?.data?.message ?? "Error al eliminar"),
-    });
-  };
-
-  // Normalizador visual de estado (si backend devuelve ACCEPTED, mostramos “APPROVED”)
-  const toUIStatus = (s: string): UIStatus =>
-    (s === "ACCEPTED" ? "APPROVED" : (s as UIStatus));
-
-  // ¿Se puede aprobar?
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const canApprove = (s: string) => s === "PENDING";
 
   return (
@@ -399,9 +348,3 @@ export function PreRegisteredAdmin() {
     </div>
   );
 }
-<<<<<<< HEAD
-=======
-
-// Default export
-export default PreRegisteredAdmin;
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082

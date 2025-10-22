@@ -1,28 +1,14 @@
 import React, { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-<<<<<<< HEAD
 import { FiDownload, FiBarChart2, FiUsers, FiCheckCircle, FiXCircle } from "react-icons/fi";
-=======
-import {
-  FiDownload,
-  FiBarChart2,
-  FiUsers,
-  FiCheckCircle,
-  FiXCircle,
-} from "react-icons/fi";
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import { IoArrowBack } from "react-icons/io5";
 
 import { http } from "@/services/http";
 import { exportMateriaReporteXLSX } from "@/types/exportExcel";
 import type { Estudiante, Resultado } from "@/types/academico";
 
-<<<<<<< HEAD
 // ------- helpers -------
-=======
-// ============== Helpers ==============
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 function unwrapArray<T = unknown>(res: unknown): T[] {
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
@@ -65,11 +51,7 @@ type PreRegRow = {
   status?: "PENDING" | "INVITED" | "ACCEPTED" | "EXPIRED" | "REVOKED";
   createdAt?: string;
   preRegisteredSubjects?: { subjectId: number }[];
-<<<<<<< HEAD
   subjects?: number[]; // compat backend viejo
-=======
-  subjects?: number[]; // fallback
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 };
 
 function mapUserToStudent(u: UserRow): Estudiante {
@@ -91,11 +73,7 @@ function mapUserToStudent(u: UserRow): Estudiante {
   };
 }
 
-<<<<<<< HEAD
 // ------- UI small -------
-=======
-// KPI card
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 const StatCard = ({
   icon: Icon,
   label,
@@ -118,26 +96,14 @@ const StatCard = ({
   </div>
 );
 
-<<<<<<< HEAD
-=======
-// ============== Page ==============
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 const SubjectDetailAdmin: React.FC = () => {
   const navigate = useNavigate();
   const { id, idMateria, programId } =
     useParams<{ id?: string; idMateria?: string; programId?: string }>();
-<<<<<<< HEAD
   const subjectId = Number(idMateria ?? id);
   const programIdNum = programId ? Number(programId) : undefined;
 
   // ---------- 1) SUBJECT ----------
-=======
-
-  const subjectId = Number(idMateria ?? id);
-  const programIdNum = programId ? Number(programId) : undefined;
-
-  // 1) SUBJECT
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const subjectByProgramQuery = useQuery({
     queryKey: ["subjects-by-program", programIdNum],
     enabled: !!programIdNum,
@@ -156,10 +122,7 @@ const SubjectDetailAdmin: React.FC = () => {
         gridVersion: found.gridVersion ?? null,
       };
     },
-<<<<<<< HEAD
     refetchOnWindowFocus: true,
-=======
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   });
 
   const programsQuery = useQuery({
@@ -197,17 +160,9 @@ const SubjectDetailAdmin: React.FC = () => {
   });
 
   const subject: Subject | null =
-<<<<<<< HEAD
     programIdNum ? subjectByProgramQuery.data ?? null : subjectAcrossProgramsQuery.data ?? null;
 
   // ---------- 2) USERS (estudiantes reales) ----------
-=======
-    programIdNum
-      ? subjectByProgramQuery.data ?? null
-      : subjectAcrossProgramsQuery.data ?? null;
-
-  // 2) USERS (admins + students)
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const usersQuery = useQuery({
     queryKey: ["admin-users"],
     queryFn: async (): Promise<UserRow[]> => {
@@ -215,17 +170,11 @@ const SubjectDetailAdmin: React.FC = () => {
       return unwrapArray<any>(data) as UserRow[];
     },
     staleTime: 60_000,
-<<<<<<< HEAD
     refetchOnWindowFocus: true,
     refetchInterval: 4000, // refresco en vivo
   });
 
   // ---------- 2b) PRE-REGS ----------
-=======
-  });
-
-  // 2b) PRE-REGISTRADOS (para incluirlos como pendientes si eligieron esta materia)
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const preRegsQuery = useQuery({
     queryKey: ["admin-pre-registered"],
     queryFn: async (): Promise<PreRegRow[]> => {
@@ -233,16 +182,11 @@ const SubjectDetailAdmin: React.FC = () => {
       return unwrapArray<any>(data) as PreRegRow[];
     },
     staleTime: 30_000,
-<<<<<<< HEAD
     refetchOnWindowFocus: true,
     refetchInterval: 4000,
   });
 
   // Estudiantes reales
-=======
-  });
-
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const studentsAll: Estudiante[] = useMemo(
     () =>
       (usersQuery.data ?? [])
@@ -251,20 +195,11 @@ const SubjectDetailAdmin: React.FC = () => {
     [usersQuery.data]
   );
 
-<<<<<<< HEAD
   // Pre-regs en esta materia y aún PENDING
   const preRegsForSubject = useMemo(() => {
     const list = preRegsQuery.data ?? [];
     return list.filter((p) => {
       if (String(p.status) !== "PENDING") return false;
-=======
-  // Pre-regs que eligieron esta materia
-  const preRegsForSubject = useMemo(() => {
-    const list = preRegsQuery.data ?? [];
-    const allowed = new Set(["PENDING", "ACCEPTED"]);
-    return list.filter((p) => {
-      if (p.status && !allowed.has(String(p.status))) return false;
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
       const ids =
         (p.preRegisteredSubjects?.map((x) => Number(x.subjectId)) ??
           p.subjects ??
@@ -273,11 +208,7 @@ const SubjectDetailAdmin: React.FC = () => {
     });
   }, [preRegsQuery.data, subjectId]);
 
-<<<<<<< HEAD
   // Evitar duplicados si ya hay un User con ese email (aprobado = ya no aparece)
-=======
-  // Evitar duplicar si ya hay un User con ese email
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const existingEmails = useMemo(
     () => new Set((usersQuery.data ?? []).map((u) => (u.email ?? "").toLowerCase())),
     [usersQuery.data]
@@ -301,7 +232,6 @@ const SubjectDetailAdmin: React.FC = () => {
       );
   }, [preRegsForSubject, existingEmails]);
 
-<<<<<<< HEAD
   // Inscritos = reales del programa + pre-regs pendientes del programa
   const estudiantesInscritos: Estudiante[] = useMemo(() => {
     if (!subject) return [];
@@ -313,17 +243,6 @@ const SubjectDetailAdmin: React.FC = () => {
   }, [studentsAll, preRegRowsAsStudents, subject]);
 
   // ---------- 3) Resultados ----------
-=======
-  // "Inscritos": programaId igual a la materia + añadimos los pre-reg compatibles
-  const estudiantesInscritos: Estudiante[] = useMemo(() => {
-    if (!subject) return [];
-    const base = studentsAll.filter((s) => Number(s.programaId) === Number(subject.programId));
-    const pre = preRegRowsAsStudents.filter((s) => Number(s.programaId) === Number(subject.programId));
-    return [...base, ...pre];
-  }, [studentsAll, preRegRowsAsStudents, subject]);
-
-  // 3) RESULTADOS por estudiante
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const resultsQuery = useQuery({
     queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
     enabled: subjectId > 0 && estudiantesInscritos.length > 0,
@@ -336,32 +255,20 @@ const SubjectDetailAdmin: React.FC = () => {
             const r = arr.find((x: any) => Number(x.subjectId ?? x.materiaId) === subjectId);
             if (!r) return [st.id, null] as const;
 
-<<<<<<< HEAD
             const notaVal =
-=======
-            const nota =
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
               typeof r.score === "number"
                 ? r.score
                 : typeof r.nota === "number"
                 ? r.nota
                 : null;
 
-<<<<<<< HEAD
             if (notaVal == null) return [st.id, null] as const;
 
-=======
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
             const result: Resultado = {
               id: String(r.id ?? `${st.id}-${subjectId}`),
               studentId: String(st.id),
               materiaId: String(subjectId),
-<<<<<<< HEAD
               nota: notaVal,
-=======
-              nota: nota,
-              createdAt: r.createdAt ?? null,
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
             };
             return [st.id, result] as const;
           } catch {
@@ -373,11 +280,7 @@ const SubjectDetailAdmin: React.FC = () => {
     },
   });
 
-<<<<<<< HEAD
   // ---------- Filas + KPIs ----------
-=======
-  // Filas tabla
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   type Row = {
     id: string;
     nombre: string;
@@ -406,10 +309,6 @@ const SubjectDetailAdmin: React.FC = () => {
     });
   }, [estudiantesInscritos, resultsQuery.data]);
 
-<<<<<<< HEAD
-=======
-  // KPIs
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const promedio = useMemo(() => {
     const notas = rows.map((r) => r.notaFinal).filter((n): n is number => n != null);
     if (!notas.length) return 0;
@@ -422,31 +321,16 @@ const SubjectDetailAdmin: React.FC = () => {
     [rows]
   );
 
-<<<<<<< HEAD
   // ---------- Loading / Not found ----------
-=======
-  // Loading / Not found
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const subjectLoading =
     (programIdNum && subjectByProgramQuery.isLoading) ||
     (!programIdNum && (programsQuery.isLoading || subjectAcrossProgramsQuery.isLoading));
 
-<<<<<<< HEAD
   if (subjectLoading) return <div className="p-8 text-slate-300">Cargando materia…</div>;
   if (!subject) {
     return (
       <div className="p-8 text-white">
         Materia con ID <span className="text-cyan-300">{subjectId || "(vacío)"}</span> no encontrada.
-=======
-  if (subjectLoading) {
-    return <div className="p-8 text-slate-300">Cargando materia…</div>;
-  }
-  if (!subject) {
-    return (
-      <div className="p-8 text-white">
-        Materia con ID <span className="text-cyan-300">{subjectId || "(vacío)"}</span> no
-        encontrada.
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
         <div className="mt-4">
           <button
             onClick={() => navigate(-1)}
@@ -459,7 +343,6 @@ const SubjectDetailAdmin: React.FC = () => {
     );
   }
 
-<<<<<<< HEAD
 // ----------- Export XLSX -----------
 const handleDownloadXlsx = async () => {
   // 1) Adaptar filas a Resultado[] (nota debe ser number)
@@ -491,33 +374,6 @@ const handleDownloadXlsx = async () => {
 };
 
   // ---------- UI ----------
-=======
-  // Exportar XLSX
-  const handleDownloadXlsx = async () => {
-    const resultadosCompat: Resultado[] = rows.map((r) => ({
-      id: r.id,
-      studentId: r.id,
-      materiaId: String(subjectId),
-      nota: r.notaFinal,
-      createdAt: null,
-    }));
-    // @ts-ignore helper espera shape similar
-    await exportMateriaReporteXLSX(
-      {
-        id: subject.id,
-        nombre: subject.name,
-        codigo: subject.code,
-        creditos: subject.credits,
-        semestre: subject.semester,
-        programaId: subject.programId,
-      },
-      estudiantesInscritos,
-      resultadosCompat
-    );
-  };
-
-  // ============== UI ==============
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#02013A] to-[#000085] p-4 text-white">
       <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">

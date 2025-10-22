@@ -1,20 +1,11 @@
 // src/pages/Admin/Pages/SchoolsAdmin.tsx
-<<<<<<< HEAD
 import { useMemo } from "react";
-=======
-import React, { useMemo } from "react";
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import { useParams, useNavigate } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
 import { FaBriefcase, FaPalette, FaCog, FaBalanceScale } from "react-icons/fa";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAdminProgramsBySchool } from "@/hooks/useAdminProgramsBySchool";
-<<<<<<< HEAD
-=======
-// ❌ QUITAR ESTA LÍNEA (no existe en el servicio y no la usas)
-// import { getSchoolById } from "@/services/adminCatalogService";
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 
 function useSchoolHeader(schoolId?: number) {
   const Icon = useMemo(() => {
@@ -29,7 +20,6 @@ function useSchoolHeader(schoolId?: number) {
 }
 
 type ProgramRowProps = {
-<<<<<<< HEAD
   id: number;
   name: string;                 // ← estricto
   gridVersion?: string | null;  // ← opcional
@@ -46,13 +36,6 @@ function ProgramaRow({
   escuelaIdStr,
   index,
 }: ProgramRowProps) {
-=======
-  id: number; name: string; gridVersion?: string | null; totalSemesters: number;
-  escuelaIdStr: string; index: number;
-};
-
-function ProgramaRow({ id, name, gridVersion, totalSemesters, escuelaIdStr, index }: ProgramRowProps) {
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const navigate = useNavigate();
   const handleNavigate = () => navigate(`/admin/escuela/${escuelaIdStr}/programa/${id}`);
 
@@ -73,11 +56,7 @@ function ProgramaRow({ id, name, gridVersion, totalSemesters, escuelaIdStr, inde
             <span className="ml-1.5 text-slate-300">Malla</span>
           </div>
           <div className="rounded-full bg-cyan-400/10 px-3 py-1.5">
-<<<<<<< HEAD
             <span className="font-bold text-cyan-300">{totalSemesters ?? 0}</span>
-=======
-            <span className="font-bold text-cyan-300">{totalSemesters}</span>
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
             <span className="ml-1.5 text-slate-300">Semestres</span>
           </div>
         </div>
@@ -89,11 +68,7 @@ function ProgramaRow({ id, name, gridVersion, totalSemesters, escuelaIdStr, inde
   );
 }
 
-<<<<<<< HEAD
 const SchoolsAdmin = () => {
-=======
-const SchoolsAdmin: React.FC = () => {
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const { idEscuela, schoolId } = useParams<{ idEscuela?: string; schoolId?: string }>();
   const navigate = useNavigate();
 
@@ -154,11 +129,7 @@ const SchoolsAdmin: React.FC = () => {
                     <ProgramaRow
                       key={p.id}
                       id={p.id}
-<<<<<<< HEAD
                       name={p.name ?? "Programa sin nombre"}   
-=======
-                      name={p.name}
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
                       gridVersion={p.gridVersion}
                       totalSemesters={p.totalSemesters}
                       escuelaIdStr={escuelaIdStr}

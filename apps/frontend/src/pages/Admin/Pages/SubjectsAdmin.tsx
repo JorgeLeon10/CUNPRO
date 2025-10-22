@@ -11,11 +11,7 @@ import { useAdminProgram } from "@/hooks/useAdminProgram";
 import type { Subject } from "@/services/adminCatalogService";
 import { http } from "@/services/http";
 
-<<<<<<< HEAD
 // ---------- Card ----------
-=======
-// ---------- Card de materia ----------
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 const MateriaRow = ({
   s,
   index,
@@ -55,14 +51,8 @@ const MateriaRow = ({
   );
 };
 
-<<<<<<< HEAD
 // ---------- Page ----------
 export default function SubjectsAdmin() {
-=======
-// ---------- Página ----------
-export default function SubjectsAdmin() {
-  // Soporta /admin/escuela/:idEscuela/programa/:idPrograma y /admin/schools/:schoolId/program/:programId
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   const { idEscuela, idPrograma, schoolId, programId } =
     useParams<{ idEscuela?: string; idPrograma?: string; schoolId?: string; programId?: string }>();
 
@@ -70,7 +60,6 @@ export default function SubjectsAdmin() {
   const escuelaId = Number(idEscuela ?? schoolId);
   const progId = Number(idPrograma ?? programId);
 
-<<<<<<< HEAD
   // Materias
   const {
     data: subjects = [],
@@ -104,24 +93,6 @@ export default function SubjectsAdmin() {
     staleTime: 30_000,
     refetchOnWindowFocus: true,
     refetchInterval: 4000, // refresco en vivo tras aprobar/eliminar
-=======
-  // Materias por programa
-  const { data: subjects = [], isLoading, isError } = useAdminSubjectsByProgram(progId);
-
-  // Nombre del programa
-  const { data: program } = useAdminProgram(progId, escuelaId);
-
-  // Pre-registrados para armar el conteo por materia
-  const preRegsQuery = useQuery({
-    queryKey: ["admin-pre-registered"],
-    queryFn: async (): Promise<
-      Array<{ id: number; subjects?: number[]; preRegisteredSubjects?: { subjectId: number }[] }>
-    > => {
-      const { data } = await http.get("/admin/pre-registered");
-      return (Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : []) as any[];
-    },
-    staleTime: 30_000,
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   });
 
   const preCountBySubject = useMemo(() => {
@@ -162,11 +133,7 @@ export default function SubjectsAdmin() {
           <span>Volver a la escuela</span>
         </button>
 
-<<<<<<< HEAD
         {/* Header */}
-=======
-        {/* Header con título + botones */}
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
         <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl font-bold text-white">{program?.name ?? "Programa"}</h1>

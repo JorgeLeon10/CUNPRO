@@ -13,10 +13,6 @@ import type {
 
 import { sumCreditsByMateriaId, sumCreditsBySemester } from "@/types/credits";
 import { useCreatePreReg } from "@/hooks/usePreRegistered";
-<<<<<<< HEAD
-
-=======
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 
 type Props = {
   studentToEdit: Estudiante | null;

@@ -1,12 +1,7 @@
 // apps/frontend/src/pages/Admin/Pages/UsersAdmin.tsx
 import { useSearchParams } from "react-router-dom";
-<<<<<<< HEAD
 import { useAdminUsers, type AdminUser } from "@/hooks/useAdminUsers";
 import { useUpdateRole } from "@/hooks/useUpdateRole";
-=======
-import { useAdminUsers } from "@/hooks/useAdminUsers"; 
-import { useUpdateRole } from "@/hooks/useUpdateRole";     
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import type { Role } from "@/services/adminService";
 
 function useListParams() {
@@ -31,14 +26,10 @@ export default function UsersAdmin() {
   const { params, set } = useListParams();
   const { data, isLoading, isFetching } = useAdminUsers(params);
   const upd = useUpdateRole();
-<<<<<<< HEAD
 
   const totalPages =
     data?.meta?.totalPages ??
     (data?.meta ? Math.max(1, Math.ceil(data.meta.total / data.meta.pageSize)) : 1);
-=======
-  const totalPages = data?.meta?.totalPages ?? 1;
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 
   return (
     <div className="p-6 space-y-4">
@@ -92,7 +83,6 @@ export default function UsersAdmin() {
             ) : (data?.data ?? []).length === 0 ? (
               <tr><td className="p-4" colSpan={5}>Sin resultados</td></tr>
             ) : (
-<<<<<<< HEAD
               (data!.data).map((u: AdminUser) => {
                 const createdAtText = u.createdAt
                   ? new Date(u.createdAt as string | number | Date).toLocaleString()
@@ -126,28 +116,6 @@ export default function UsersAdmin() {
                   </tr>
                 );
               })
-=======
-              data!.data.map(u => (
-                <tr key={u.id} className="border-t">
-                  <td className="p-3">{[u.name, u.lastName].filter(Boolean).join(" ") || "—"}</td>
-                  <td className="p-3">{u.email}</td>
-                  <td className="p-3"><span className="px-2 py-1 border rounded-full">{u.role}</span></td>
-                  <td className="p-3">{new Date(u.createdAt).toLocaleString()}</td>
-                  <td className="p-3 text-right">
-                    <select
-                      className="border rounded px-2 py-1"
-                      defaultValue={u.role}
-                      disabled={upd.isPending}
-                      onChange={(e) => upd.mutate({ id: u.id, role: e.target.value as Role })}
-                    >
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="STUDENT">STUDENT</option>
-                    </select>
-                    {upd.isPending && <span className="ml-2 text-xs text-gray-500">Guardando…</span>}
-                  </td>
-                </tr>
-              ))
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
             )}
           </tbody>
         </table>
@@ -177,15 +145,11 @@ export default function UsersAdmin() {
             value={params.pageSize}
             onChange={(e) => set("pageSize", Number(e.target.value))}
           >
-<<<<<<< HEAD
             {[10, 20, 50].map((n) => (
               <option key={n} value={n}>
                 {n}/página
               </option>
             ))}
-=======
-            {[10, 20, 50].map(n => <option key={n} value={n}>{n}/página</option>)}
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
           </select>
         </div>
       </footer>

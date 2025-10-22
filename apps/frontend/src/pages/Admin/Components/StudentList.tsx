@@ -51,13 +51,9 @@ export const StudentList = ({ students, onEdit, onAddNew, onDelete, admins, mate
         <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-3xl font-bold text-white">Gestión de Casos de Equivalencia</h2>
-<<<<<<< HEAD
             <p className="mt-1 text-slate-400">
               Registra y edita estudiantes con asignaciones según sus reglas específicas.
             </p>
-=======
-            <p className="mt-1 text-slate-400">Registra y edita estudiantes con asignaciones según sus reglas específicas.</p>
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
           </div>
           <button
             onClick={onAddNew}

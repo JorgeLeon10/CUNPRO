@@ -195,10 +195,6 @@ const StudentSearchAdmin: React.FC = () => {
                   </tr>
                 );
               })}
-<<<<<<< HEAD
-=======
-
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
               {estudiantesFiltrados.length === 0 && (
                 <tr>
                   <td colSpan={6} className="p-6 text-center text-slate-400">

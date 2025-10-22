@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 // src/pages/Admin/Pages/StudentsAdmin.tsx
 import { useState } from "react";
-=======
-// src/pages/Admin/Pages/StudentsAdmin.tsx  (o Paginas/… según tu estructura)
-import React, { useState } from "react";
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 
@@ -12,10 +7,6 @@ import { StudentList } from "../Components/StudentList";
 import { StudentForm } from "../Components/StudentForm";
 
 import { http } from "@/services/http";
-<<<<<<< HEAD
-=======
-// Si más adelante creas endpoints propios para estudiantes, usarás apiService aquí.
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 // import { apiService } from "@/services/api";
 
 import type { Estudiante, Escuela, Programa, Materia, AdminUser } from "@/types/academico";
@@ -42,11 +33,8 @@ function mapSubjectToMateria(s: any): Materia {
     creditos: Number(s?.credits ?? s?.creditos ?? 0),
     semestre: Number(s?.semester ?? s?.semestre ?? 0),
     malla: s?.gridVersion ?? s?.malla ?? undefined,
-<<<<<<< HEAD
     // ✅ muchos tipos de Materia lo exigen
     preguntas: Array.isArray(s?.preguntas) ? s.preguntas : [],
-=======
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   };
 }
 
@@ -61,11 +49,7 @@ function mapUserToEstudiante(u: any): Estudiante {
     programaId: Number(u.programId ?? 0),
     semestre: 0, // sin dato; úsalo como filtro en el form
     materiasAsignadas: [], // aún no hay casos asignados
-<<<<<<< HEAD
     programCode: undefined,
-=======
-    programCode: undefined, // si tu backend no lo expone
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
     createdByUserId: undefined,
     createdAt: u.createdAt ?? new Date().toISOString(),
     totalCredits: 0,
@@ -97,17 +81,12 @@ const StudentsAdmin: React.FC = () => {
       return arr.map((e: any): Escuela => ({
         id: Number(e.id),
         nombre: e.nombre ?? e.name ?? "",
-<<<<<<< HEAD
         // Si tu tipo tiene 'icono' requerido, vuelve 'icono?:' en el tipo o pon default aquí:
-=======
-        // si tu tipo tiene 'icono' requerido, vuelve 'icono?:' en el tipo o pon default aquí
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
         icono: e.icono ?? e.logo ?? null,
       })) as Escuela[];
     },
   });
 
-<<<<<<< HEAD
 
 // Programas (todos)
 const { data: programas = [] } = useQuery({
@@ -123,23 +102,6 @@ const { data: programas = [] } = useQuery({
     })) as Programa[];
   },
 });
-=======
-  // Programas (todos)
-  const { data: programas = [] } = useQuery({
-    queryKey: ["programs"],
-    queryFn: async (): Promise<Programa[]> => {
-      const { data } = await http.get("/programs");
-      const arr = unwrapArray<any>(data);
-      return arr.map((p: any): Programa => ({
-        id: Number(p.id),
-        escuelaId: Number(p.schoolId ?? p.escuelaId ?? 0),
-        nombre: p.nombre ?? p.name ?? "",
-        totalSemesters: p.totalSemesters ?? p.totalSemestres,
-        gridVersion: p.gridVersion ?? null,
-      })) as Programa[];
-    },
-  });
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 
   // Materias (global): concatena materias de cada programa
   const { data: materias = [] } = useQuery({
@@ -162,13 +124,9 @@ const { data: programas = [] } = useQuery({
     queryFn: async (): Promise<Estudiante[]> => {
       const { data } = await http.get("/admin/users");
       const users = unwrapArray<any>(data);
-<<<<<<< HEAD
       return users
         .filter((u: any) => String(u.role).toUpperCase() === "STUDENT")
         .map(mapUserToEstudiante);
-=======
-      return users.filter((u: any) => String(u.role).toUpperCase() === "STUDENT").map(mapUserToEstudiante);
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
     },
   });
 
@@ -186,10 +144,6 @@ const { data: programas = [] } = useQuery({
 
   const saveMutation = useMutation({
     mutationFn: async (payload: Estudiante | NewStudentData) => {
-<<<<<<< HEAD
-=======
-      // simulación local
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
       const createdByUserId =
         "createdByUserId" in payload && payload.createdByUserId
           ? payload.createdByUserId
