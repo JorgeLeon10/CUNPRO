@@ -225,4 +225,48 @@ export class AttemptsService {
     }
     return Math.round(weightedScore * 100);
   }
-}
+
+   /** Devuelve el resumen del último intento del usuario en la materia (o null si no hay) */
+    async getLastAttemptSummary(userId: number, subjectId: number) {
+    // ordena por finishedAt y luego por startedAt (o id si prefieres)
+    const last = await this.prisma.attempt.findFirst({
+      where: { userId, subjectId },
+      orderBy: [
+        { finishedAt: 'desc' },
+        { startedAt: 'desc' }, // <- usa 'id' si no tienes startedAt
+      ],
+    });
+
+    if (!last) return null;
+
+    const items = await this.prisma.attemptItem.findMany({
+      where: { attemptId: last.id },
+      select: { questionId: true, isCorrect: true, timeMs: true },
+    });
+
+    const correctCount = items.filter(i => i.isCorrect).length;
+    const durationMs =
+      (last.finishedAt ? last.finishedAt.getTime() : Date.now()) -
+      last.startedAt.getTime();
+
+    return {
+      attemptId: last.id,
+      subjectId,
+      block: last.block,
+      total: last.total,
+      correctCount,
+      score:
+        last.score ??
+        Math.round((correctCount / Math.max(1, last.total ?? 0)) * 100),
+      timedOut: last.status === 'TIMED_OUT',
+      startedAt: last.startedAt.toISOString(),
+      finishedAt: last.finishedAt ? last.finishedAt.toISOString() : null,
+      durationMs,
+      perQuestion: items.map(i => ({
+        questionId: i.questionId,
+        isCorrect: i.isCorrect,
+        timeMs: i.timeMs ?? 0,
+      })),
+    };
+  }
+} 

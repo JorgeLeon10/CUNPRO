@@ -126,7 +126,15 @@ export type LastAttemptSummary = {
   perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[];
 };
 
-export async function getLastAttemptSummary(subjectId: number): Promise<LastAttemptSummary> {
-  const { data } = await api.get<LastAttemptSummary>(`/attempts/subject/${subjectId}/last`);
-  return data;
+export async function getLastAttemptSummary(
+  subjectId: number
+): Promise<LastAttemptSummary | null> {
+  try {
+    const { data } = await api.get<LastAttemptSummary>(`/attempts/subject/${subjectId}/last`);
+    return data;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  } catch (e: any) {
+    if (e?.response?.status === 404) return null; // ← manejar “no existe”
+    throw e; // otros errores sí se propagan
+  }
 }

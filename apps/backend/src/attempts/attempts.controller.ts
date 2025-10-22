@@ -48,4 +48,15 @@ export class AttemptsController {
     const userId: number = req.user.sub;
     return this.attemptsService.getSubjectProgress(userId, subjectId);
   }
+
+  @Get('subject/:subjectId/last')
+  async getLastAttempt(
+    @Req() req,
+    @Param('subjectId', ParseIntPipe) subjectId: number,
+  ) {
+    const userId: number = req.user.sub;
+    // devuelve null si no hay intentos (200 OK) para no ver 404 en consola
+    return this.attemptsService.getLastAttemptSummary(userId, subjectId);
+  }
+
 }

@@ -67,21 +67,32 @@ export default function ExamRunner() {
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
+// ===== helper: normalizar respuesta a IDs o texto según tipo =====
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeAnswer(q: any | null, raw: any) {
   if (!q) return raw;
 
-  // MULTIPLE CHOICE → devolver SIEMPRE TEXTO (sin mapear a id)
-  if (q.tipo === "multiple") {
+  // MULTIPLE CHOICE → el backend espera TEXTO (no id)
+  if (q.tipo === "multiple" || q.__meta?.kind === "MULTIPLE_CHOICE") {
     if (typeof raw === "string") {
-      // Si alguna plantilla manda un id local tipo "opt-2-<texto>", recuperamos el texto
+      // Si alguna plantilla mandó un id local tipo "opt-2-<texto>", recupera texto
       const text = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
       return text;
     }
     return raw;
   }
 
-  // FILL_IN_BLANKS → mantener mapeo texto→id (array)
+  // CASE STUDY → por defecto preferimos TEXTO.
+  // Si alguna plantilla envía 'id' crudo y el mapper trae idToLabel, mapeamos id→texto.
+  if (q.tipo === "caso" || q.__meta?.kind === "CASE_STUDY") {
+    if (q.__meta?.idToLabel) {
+      if (Array.isArray(raw)) return raw.map((v) => q.__meta.idToLabel[v] ?? v);
+      if (typeof raw === "string") return q.__meta.idToLabel[raw] ?? raw;
+    }
+    return raw; // si no hay mapa, deja tal cual (texto o id)
+  }
+
+  // INTERACTIVE: FILL_IN_BLANKS → mantener mapeo texto→id (array)
   if (q.tipo === "interactiva" && q.__meta?.variant === "FILL_IN_BLANKS") {
     if (Array.isArray(raw) && q.__meta?.labelToId) {
       return raw.map((t) => q.__meta.labelToId[t] ?? t);
@@ -89,7 +100,7 @@ function normalizeAnswer(q: any | null, raw: any) {
     return raw;
   }
 
-  // ORDERING / ELIMINATION → mantener mapeo texto→id
+  // INTERACTIVE: ORDERING / ELIMINATION → mantener mapeo texto→id
   if (q.tipo === "interactiva" && q.__meta?.labelToId) {
     if (Array.isArray(raw)) {
       return raw.map((t) => q.__meta.labelToId[t] ?? t);
@@ -101,7 +112,6 @@ function normalizeAnswer(q: any | null, raw: any) {
 
   return raw;
 }
-
 
   // Carga/rehidratación inicial
   useEffect(() => {
@@ -280,14 +290,21 @@ function normalizeAnswer(q: any | null, raw: any) {
     {/* Contenido */}
     <div className="mx-auto px-4">
       {(() => {
-        const P = Plantilla;
-        return P && qFE ? (
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          <P {...(qFE as any)} onChange={setRespuestaActual} onValidityChange={setPuedeContinuar} />
-        ) : (
-          <p className="text-white text-center">Cargando pregunta…</p>
-        );
-      })()}
+  const P = Plantilla;
+  return P && qFE ? (
+            // 👇 clave única por pregunta + questionKey para los resets internos de la plantilla
+            <P
+              key={state.questionId}
+              questionKey={state.questionId}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              {...(qFE as any)}
+              onChange={setRespuestaActual}
+              onValidityChange={setPuedeContinuar}
+            />
+          ) : (
+            <p className="text-white text-center">Cargando pregunta…</p>
+          );
+        })()}
 
       <div className="flex justify-center mt-8 mb-8">
         <button

@@ -33,21 +33,30 @@ function indexToLetters(index: number) {
   return s;
 }
 
-/* Normalizador: ids internos sencillos + letter visible */
-function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
-  return useMemo<OpcionObj[]>(() => {
+/* ---- Normalizador con ID único por pregunta y rawId para reportar al padre ---- */
+type Normalized = { id: string; text: string; letter: string; rawId: string | null };
+
+function useNormalizedOptions(opciones: Array<string | OpcionObj>, questionKey?: string | number) {
+  return useMemo<Normalized[]>(() => {
+    const qk = String(questionKey ?? "q");
     return opciones.map((op, i) => {
       if (typeof op === "string") {
-        return { id: String(i), text: op, letter: indexToLetters(i) };
+        return {
+          id: `${qk}-s-${i}`,        // id local único
+          text: op,
+          letter: indexToLetters(i),
+          rawId: null,               // no viene id de backend
+        };
       }
-      // Si viene como objeto, respetamos text e id; aseguramos letter si no viene.
+      const raw = op.id ?? `i-${i}`; // id “real” si existe
       return {
-        id: op.id ?? String(i),
+        id: `${qk}-${raw}`,          // id local único prefijado por pregunta
         text: op.text,
         letter: op.letter ?? indexToLetters(i),
+        rawId: op.id ?? null,
       };
     });
-  }, [opciones]);
+  }, [opciones, questionKey]);
 }
 
 export default function CasoEstudioV3({
@@ -59,13 +68,17 @@ export default function CasoEstudioV3({
   onValidityChange,
   questionKey,
 }: Props) {
-  const items = useNormalizedOptions(opciones);
+  const items = useNormalizedOptions(opciones, questionKey);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const selectedText = useMemo(
-    () => items.find((o) => o.id === selectedId)?.text ?? null,
-    [items, selectedId]
+  const hasBackendIds = useMemo(
+    () => opciones.some((op) => typeof op !== "string"),
+    [opciones]
   );
+
+  const selected = useMemo(() => items.find((o) => o.id === selectedId) ?? null, [items, selectedId]);
+  const selectedText = selected?.text ?? null;
+  const selectedRawId = selected?.rawId ?? null;
 
   // Rive
   const RiveCharacterAnimation = () => {
@@ -78,11 +91,12 @@ export default function CasoEstudioV3({
     return <RiveComponent className="w-full h-full" />;
   };
 
-  // 👉 Enviamos TEXTO plano, no id
+  // 👉 Emitimos: si hay IDs reales, enviamos rawId; si no, el texto
   useEffect(() => {
-    onChange(selectedText ?? null);
-    onValidityChange(!!selectedText);
-  }, [selectedText, onChange, onValidityChange]);
+    const payload = hasBackendIds ? selectedRawId : selectedText;
+    onChange(payload ?? null);
+    onValidityChange(!!selectedId);
+  }, [hasBackendIds, selectedId, selectedRawId, selectedText, onChange, onValidityChange]);
 
   /* ===== Contexto expandible ===== */
   const [expanded, setExpanded] = useState(false);
@@ -99,7 +113,7 @@ export default function CasoEstudioV3({
     return () => ro.disconnect();
   }, [contexto]);
 
-  /* ===== Reset al cambiar de pregunta/opciones ===== */
+  /* ===== Reset al cambiar de pregunta/opciones/key ===== */
   useEffect(() => {
     setSelectedId(null);
     setExpanded(false);
@@ -220,7 +234,7 @@ export default function CasoEstudioV3({
               const isSelected = selectedId === op.id;
               return (
                 <motion.button
-                  key={`${questionKey ?? ""}-${op.id}`}
+                  key={op.id}  // ya incluye prefijo de questionKey
                   onClick={() => setSelectedId(op.id)}
                   aria-label={`Opción ${op.letter}: ${op.text}`}
                   className={`relative rounded-lg text-left font-semibold border-2 transition-all duration-300 w-full
