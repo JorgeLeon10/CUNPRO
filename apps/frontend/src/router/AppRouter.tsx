@@ -1,13 +1,13 @@
-// src/router/AppRouter.tsx
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-
 import GlobalAudioBar from "../pages/audio/GlobalAudioBar";
 import ProtectedRoute from "./ProtectedRoute";
 import ExamRunner from "../pages/Dashboard/Materias/ExamRunner";
 
 import Login from "../pages/auth/Login";
 import Register from "../pages/auth/Register";
+
 import Welcome from "../pages/onboarding/OnboardingPrincipal";
+
 
 import TutorialIntro from "../pages/Tutorial/TutorialIntro";
 import Tutorialpreg2 from "../pages/Tutorial/Tutorialpreg2";
@@ -24,13 +24,6 @@ import CentroMensajes from "../pages/Dashboard/ResultsButtons/CentroMensajes";
 import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
 import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
-import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
-import GlobalFlowGuard from "@/router/GlobalFlowGuard";
-import ExamGlobalGuard from "@/router/ExamGlobalGuard";
-import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
-import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
-import RachaFinal from "@/pages/Dashboard/Materias/Rachas/Rachafinal";
-
 // ===== Admin layout + páginas =====
 import AdminLayout from "@/pages/Admin/Components/AdminLayout";
 import ProgramsAdmin from "../pages/Admin/Pages/ProgramsAdmin";
@@ -42,6 +35,14 @@ import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
 import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
 import UsersAdmin from "@/pages/Admin/Pages/UsersAdmin";
 import PreRegisteredAdmin from "@/pages/Admin/Pages/PreRegisteredAdmin";
+
+import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
+import GlobalFlowGuard from "@/router/GlobalFlowGuard";
+import ExamGlobalGuard from "@/router/ExamGlobalGuard";
+import { RestTimerProvider } from "@/pages/Dashboard/Materias/TimerGlobal/RestTimerContext";
+import { ExitGuardProvider } from "@/components/Ui/ExitGuardProvider";
+import RachaFinal from "@/pages/Dashboard/Materias/Rachas/Rachafinal";
+
 
 export default function AppRouter() {
   return (
@@ -64,7 +65,7 @@ export default function AppRouter() {
             }
           />
 
-          {/* ===== Universo ESTUDIANTE ===== */}
+          {/* ===== Universo ESTUDIANTE: Guard central de flujo ===== */}
           <Route
             element={
               <ProtectedRoute roles={["STUDENT"]}>
@@ -101,6 +102,7 @@ export default function AppRouter() {
                   </RestTimerProvider>
                 }
               />
+
               <Route path="/rachafinal/:subjectId" element={<RachaFinal />} />
             </Route>
           </Route>
@@ -132,7 +134,6 @@ export default function AppRouter() {
             <Route path="/admin/materia/:idMateria" element={<SubjectDetailAdmin />} />
             <Route path="/admin/materia/:idMateria/resultados" element={<SubjectDetailAdmin />} />
           </Route>
-
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

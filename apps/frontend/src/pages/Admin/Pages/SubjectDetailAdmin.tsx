@@ -1,15 +1,22 @@
 import React, { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { FiDownload, FiBarChart2, FiUsers, FiCheckCircle, FiXCircle } from "react-icons/fi";
+import {
+  FiDownload,
+  FiBarChart2,
+  FiUsers,
+  FiCheckCircle,
+  FiXCircle,
+} from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
 
 import { http } from "@/services/http";
 import { exportMateriaReporteXLSX } from "@/types/exportExcel";
-import type { Estudiante, Resultado } from "@/types/academico";
+import type { Estudiante, Resultado, Materia } from "@/types/academico";
 
-// ------- helpers -------
+// ============== Helpers ==============
 function unwrapArray<T = unknown>(res: unknown): T[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
   if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
@@ -51,7 +58,7 @@ type PreRegRow = {
   status?: "PENDING" | "INVITED" | "ACCEPTED" | "EXPIRED" | "REVOKED";
   createdAt?: string;
   preRegisteredSubjects?: { subjectId: number }[];
-  subjects?: number[]; // compat backend viejo
+  subjects?: number[]; // fallback
 };
 
 function mapUserToStudent(u: UserRow): Estudiante {
@@ -73,7 +80,7 @@ function mapUserToStudent(u: UserRow): Estudiante {
   };
 }
 
-// ------- UI small -------
+// KPI card
 const StatCard = ({
   icon: Icon,
   label,
@@ -96,20 +103,24 @@ const StatCard = ({
   </div>
 );
 
+// ============== Page ==============
 const SubjectDetailAdmin: React.FC = () => {
   const navigate = useNavigate();
   const { id, idMateria, programId } =
     useParams<{ id?: string; idMateria?: string; programId?: string }>();
+
   const subjectId = Number(idMateria ?? id);
   const programIdNum = programId ? Number(programId) : undefined;
 
-  // ---------- 1) SUBJECT ----------
+  // 1) SUBJECT
   const subjectByProgramQuery = useQuery({
     queryKey: ["subjects-by-program", programIdNum],
     enabled: !!programIdNum,
     queryFn: async (): Promise<Subject | null> => {
       const { data } = await http.get(`/subjects/program/${programIdNum}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const arr = unwrapArray<any>(data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const found = arr.find((s: any) => Number(s.id) === subjectId);
       if (!found) return null;
       return {
@@ -122,7 +133,6 @@ const SubjectDetailAdmin: React.FC = () => {
         gridVersion: found.gridVersion ?? null,
       };
     },
-    refetchOnWindowFocus: true,
   });
 
   const programsQuery = useQuery({
@@ -130,6 +140,7 @@ const SubjectDetailAdmin: React.FC = () => {
     enabled: !programIdNum,
     queryFn: async (): Promise<{ id: number }[]> => {
       const { data } = await http.get("/programs");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data).map((p) => ({ id: Number(p.id) }));
     },
   });
@@ -141,7 +152,9 @@ const SubjectDetailAdmin: React.FC = () => {
       const progs = programsQuery.data ?? [];
       for (const p of progs) {
         const { data } = await http.get(`/subjects/program/${p.id}`);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const arr = unwrapArray<any>(data);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const found = arr.find((s: any) => Number(s.id) === subjectId);
         if (found) {
           return {
@@ -160,33 +173,32 @@ const SubjectDetailAdmin: React.FC = () => {
   });
 
   const subject: Subject | null =
-    programIdNum ? subjectByProgramQuery.data ?? null : subjectAcrossProgramsQuery.data ?? null;
+    programIdNum
+      ? subjectByProgramQuery.data ?? null
+      : subjectAcrossProgramsQuery.data ?? null;
 
-  // ---------- 2) USERS (estudiantes reales) ----------
+  // 2) USERS (admins + students)
   const usersQuery = useQuery({
     queryKey: ["admin-users"],
     queryFn: async (): Promise<UserRow[]> => {
       const { data } = await http.get("/admin/users");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data) as UserRow[];
     },
     staleTime: 60_000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 4000, // refresco en vivo
   });
 
-  // ---------- 2b) PRE-REGS ----------
+  // 2b) PRE-REGISTRADOS (para incluirlos como pendientes si eligieron esta materia)
   const preRegsQuery = useQuery({
     queryKey: ["admin-pre-registered"],
     queryFn: async (): Promise<PreRegRow[]> => {
       const { data } = await http.get("/admin/pre-registered");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data) as PreRegRow[];
     },
     staleTime: 30_000,
-    refetchOnWindowFocus: true,
-    refetchInterval: 4000,
   });
 
-  // Estudiantes reales
   const studentsAll: Estudiante[] = useMemo(
     () =>
       (usersQuery.data ?? [])
@@ -195,11 +207,12 @@ const SubjectDetailAdmin: React.FC = () => {
     [usersQuery.data]
   );
 
-  // Pre-regs en esta materia y aún PENDING
+  // Pre-regs que eligieron esta materia
   const preRegsForSubject = useMemo(() => {
     const list = preRegsQuery.data ?? [];
+    const allowed = new Set(["PENDING", "ACCEPTED"]);
     return list.filter((p) => {
-      if (String(p.status) !== "PENDING") return false;
+      if (p.status && !allowed.has(String(p.status))) return false;
       const ids =
         (p.preRegisteredSubjects?.map((x) => Number(x.subjectId)) ??
           p.subjects ??
@@ -208,7 +221,7 @@ const SubjectDetailAdmin: React.FC = () => {
     });
   }, [preRegsQuery.data, subjectId]);
 
-  // Evitar duplicados si ya hay un User con ese email (aprobado = ya no aparece)
+  // Evitar duplicar si ya hay un User con ese email
   const existingEmails = useMemo(
     () => new Set((usersQuery.data ?? []).map((u) => (u.email ?? "").toLowerCase())),
     [usersQuery.data]
@@ -232,55 +245,57 @@ const SubjectDetailAdmin: React.FC = () => {
       );
   }, [preRegsForSubject, existingEmails]);
 
-  // Inscritos = reales del programa + pre-regs pendientes del programa
+  // "Inscritos": programaId igual a la materia + añadimos los pre-reg compatibles
   const estudiantesInscritos: Estudiante[] = useMemo(() => {
     if (!subject) return [];
     const base = studentsAll.filter((s) => Number(s.programaId) === Number(subject.programId));
-    const pre = preRegRowsAsStudents.filter(
-      (s) => Number(s.programaId) === Number(subject.programId)
-    );
+    const pre = preRegRowsAsStudents.filter((s) => Number(s.programaId) === Number(subject.programId));
     return [...base, ...pre];
   }, [studentsAll, preRegRowsAsStudents, subject]);
 
-  // ---------- 3) Resultados ----------
-  const resultsQuery = useQuery({
-    queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
-    enabled: subjectId > 0 && estudiantesInscritos.length > 0,
-    queryFn: async (): Promise<Record<string, Resultado | null>> => {
-      const pairs = await Promise.all(
-        estudiantesInscritos.map(async (st) => {
-          try {
-            const { data } = await http.get(`/results/user/${st.id}`);
-            const arr = unwrapArray<any>(data);
-            const r = arr.find((x: any) => Number(x.subjectId ?? x.materiaId) === subjectId);
-            if (!r) return [st.id, null] as const;
+  // 3) RESULTADOS por estudiante
+const resultsQuery = useQuery({
+  queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
+  enabled: subjectId > 0 && estudiantesInscritos.length > 0,
+  queryFn: async (): Promise<Record<string, Resultado | null>> => {
+    const pairs = await Promise.all(
+      estudiantesInscritos.map(async (st) => {
+        try {
+          const { data } = await http.get(`/results/user/${st.id}`);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const arr = unwrapArray<any>(data);
+          const r = arr.find(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (x: any) => Number(x.subjectId ?? x.materiaId) === subjectId
+          );
+          if (!r) return [st.id, null] as const;
 
-            const notaVal =
-              typeof r.score === "number"
-                ? r.score
-                : typeof r.nota === "number"
-                ? r.nota
-                : null;
+          const nota =
+            typeof r.score === "number"
+              ? r.score
+              : typeof r.nota === "number"
+              ? r.nota
+              : null;
 
-            if (notaVal == null) return [st.id, null] as const;
+          // ⚠️ Adaptamos a Resultado sin crear conflicto
+          const result: Resultado = {
+            id: String(r.id ?? `${st.id}-${subjectId}`),
+            studentId: String(st.id),
+            materiaId: String(subjectId),
+            nota: nota ?? 0, // evita null si Resultado espera number
+            // omitimos createdAt si no existe en el tipo
+          } as Resultado;
 
-            const result: Resultado = {
-              id: String(r.id ?? `${st.id}-${subjectId}`),
-              studentId: String(st.id),
-              materiaId: String(subjectId),
-              nota: notaVal,
-            };
-            return [st.id, result] as const;
-          } catch {
-            return [st.id, null] as const;
-          }
-        })
-      );
-      return Object.fromEntries(pairs);
-    },
-  });
-
-  // ---------- Filas + KPIs ----------
+          return [st.id, result] as const;
+        } catch {
+          return [st.id, null] as const;
+        }
+      })
+    );
+    return Object.fromEntries(pairs);
+  },
+});
+  // Filas tabla
   type Row = {
     id: string;
     nombre: string;
@@ -309,6 +324,7 @@ const SubjectDetailAdmin: React.FC = () => {
     });
   }, [estudiantesInscritos, resultsQuery.data]);
 
+  // KPIs
   const promedio = useMemo(() => {
     const notas = rows.map((r) => r.notaFinal).filter((n): n is number => n != null);
     if (!notas.length) return 0;
@@ -321,16 +337,19 @@ const SubjectDetailAdmin: React.FC = () => {
     [rows]
   );
 
-  // ---------- Loading / Not found ----------
+  // Loading / Not found
   const subjectLoading =
     (programIdNum && subjectByProgramQuery.isLoading) ||
     (!programIdNum && (programsQuery.isLoading || subjectAcrossProgramsQuery.isLoading));
 
-  if (subjectLoading) return <div className="p-8 text-slate-300">Cargando materia…</div>;
+  if (subjectLoading) {
+    return <div className="p-8 text-slate-300">Cargando materia…</div>;
+  }
   if (!subject) {
     return (
       <div className="p-8 text-white">
-        Materia con ID <span className="text-cyan-300">{subjectId || "(vacío)"}</span> no encontrada.
+        Materia con ID <span className="text-cyan-300">{subjectId || "(vacío)"}</span> no
+        encontrada.
         <div className="mt-4">
           <button
             onClick={() => navigate(-1)}
@@ -343,37 +362,37 @@ const SubjectDetailAdmin: React.FC = () => {
     );
   }
 
-// ----------- Export XLSX -----------
-const handleDownloadXlsx = async () => {
-  // 1) Adaptar filas a Resultado[] (nota debe ser number)
-  //    Si la nota es null (pendiente), la exportamos como 0 (o el valor que prefieras).
+  const handleDownloadXlsx = async () => {
   const resultadosCompat: Resultado[] = rows.map((r) => ({
     id: String(r.id),
     studentId: String(r.id),
     materiaId: String(subjectId),
-    nota: r.notaFinal ?? 0, // <-- evita null; Resultado exige number
+    nota: r.notaFinal ?? 0, // forzamos número
   }));
 
-  // 2) Armar un objeto "materia" ligero con los campos que espera tu helper
-  //    y castear a any para no pelear con props extra del tipo completo.
-  const materiaLite = {
-    id: String(subject.id),               // si tu helper lo quiere string, usa String(); si no, Number()
+  // 🔧 Objeto Materia completo según tu tipo de academico.ts
+  const materiaCompat: Materia = {
+    id: String(subject.id),     // Materia.id es string en tus tipos
+    programaId: Number(subject.programId),
     nombre: subject.name,
     codigo: subject.code,
-    creditos: Number(subject.credits),
-    semestre: Number(subject.semester),
-    programaId: Number(subject.programId),
-  } as any;
+    creditos: subject.credits,
+    semestre: subject.semester,
+    // Campos requeridos por tu tipo y que el reporte no usa:
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    malla: undefined as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    preguntas: [] as any,
+  };
 
-  // 3) Llamar al helper con los tipos correctos
   await exportMateriaReporteXLSX(
-    materiaLite,
+    materiaCompat,
     estudiantesInscritos,
     resultadosCompat
   );
 };
 
-  // ---------- UI ----------
+  // ============== UI ==============
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#02013A] to-[#000085] p-4 text-white">
       <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">

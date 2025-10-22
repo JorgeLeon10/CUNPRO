@@ -36,7 +36,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.30.1",
-    "@tailwindcss/postcss": "^4.1.14",
     "@types/axios": "^0.9.36",
     "@types/csv-parse": "^1.2.5",
     "@types/file-saver": "^2.0.7",

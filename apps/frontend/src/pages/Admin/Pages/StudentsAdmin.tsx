@@ -1,5 +1,5 @@
-// src/pages/Admin/Pages/StudentsAdmin.tsx
-import { useState } from "react";
+// src/pages/Admin/Pages/StudentsAdmin.tsx  (o Paginas/… según tu estructura)
+import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence } from "framer-motion";
 
@@ -7,6 +7,7 @@ import { StudentList } from "../Components/StudentList";
 import { StudentForm } from "../Components/StudentForm";
 
 import { http } from "@/services/http";
+// Si más adelante creas endpoints propios para estudiantes, usarás apiService aquí.
 // import { apiService } from "@/services/api";
 
 import type { Estudiante, Escuela, Programa, Materia, AdminUser } from "@/types/academico";
@@ -16,6 +17,7 @@ const CURRENT_ADMIN_ID = "a1";
 
 // ---------- utils ----------
 function unwrapArray<T = unknown>(res: unknown): T[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
   if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
@@ -24,6 +26,7 @@ function unwrapArray<T = unknown>(res: unknown): T[] {
   return [];
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSubjectToMateria(s: any): Materia {
   return {
     id: String(s?.id ?? ""),
@@ -33,11 +36,12 @@ function mapSubjectToMateria(s: any): Materia {
     creditos: Number(s?.credits ?? s?.creditos ?? 0),
     semestre: Number(s?.semester ?? s?.semestre ?? 0),
     malla: s?.gridVersion ?? s?.malla ?? undefined,
-    // ✅ muchos tipos de Materia lo exigen
-    preguntas: Array.isArray(s?.preguntas) ? s.preguntas : [],
+    preguntas: Number(s?.preguntas ?? 0), // ✅ era [] → debe ser number
   };
 }
 
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapUserToEstudiante(u: any): Estudiante {
   return {
     id: String(u.id ?? u.cedula ?? u.email),
@@ -49,7 +53,7 @@ function mapUserToEstudiante(u: any): Estudiante {
     programaId: Number(u.programId ?? 0),
     semestre: 0, // sin dato; úsalo como filtro en el form
     materiasAsignadas: [], // aún no hay casos asignados
-    programCode: undefined,
+    programCode: undefined, // si tu backend no lo expone
     createdByUserId: undefined,
     createdAt: u.createdAt ?? new Date().toISOString(),
     totalCredits: 0,
@@ -77,31 +81,38 @@ const StudentsAdmin: React.FC = () => {
     queryKey: ["schools"],
     queryFn: async (): Promise<Escuela[]> => {
       const { data } = await http.get("/schools");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const arr = unwrapArray<any>(data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return arr.map((e: any): Escuela => ({
         id: Number(e.id),
         nombre: e.nombre ?? e.name ?? "",
-        // Si tu tipo tiene 'icono' requerido, vuelve 'icono?:' en el tipo o pon default aquí:
+        // si tu tipo tiene 'icono' requerido, vuelve 'icono?:' en el tipo o pon default aquí
         icono: e.icono ?? e.logo ?? null,
       })) as Escuela[];
     },
   });
-
 
 // Programas (todos)
 const { data: programas = [] } = useQuery({
   queryKey: ["programs"],
   queryFn: async (): Promise<Programa[]> => {
     const { data } = await http.get("/programs");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const arr = unwrapArray<any>(data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return arr.map((p: any): Programa => ({
       id: Number(p.id),
       escuelaId: Number(p.schoolId ?? p.escuelaId ?? 0),
       nombre: p.nombre ?? p.name ?? "",
-      // ⬅️ OJO: NO agregamos gridVersion ni totalSemesters/totalSemestres
+      // 👇 el tipo Programa espera totalSemesters (inglés)
+      totalSemesters: Number(p.totalSemesters ?? p.totalSemestres ?? 0),
+      gridVersion: p.gridVersion ?? null,
     })) as Programa[];
   },
 });
+
+
 
   // Materias (global): concatena materias de cada programa
   const { data: materias = [] } = useQuery({
@@ -111,6 +122,7 @@ const { data: programas = [] } = useQuery({
       const batches = await Promise.all(
         programas.map(async (p) => {
           const { data } = await http.get(`/subjects/program/${p.id}`);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return unwrapArray<any>(data).map(mapSubjectToMateria);
         })
       );
@@ -123,10 +135,10 @@ const { data: programas = [] } = useQuery({
     queryKey: ["students-from-users"],
     queryFn: async (): Promise<Estudiante[]> => {
       const { data } = await http.get("/admin/users");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const users = unwrapArray<any>(data);
-      return users
-        .filter((u: any) => String(u.role).toUpperCase() === "STUDENT")
-        .map(mapUserToEstudiante);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return users.filter((u: any) => String(u.role).toUpperCase() === "STUDENT").map(mapUserToEstudiante);
     },
   });
 
@@ -144,6 +156,7 @@ const { data: programas = [] } = useQuery({
 
   const saveMutation = useMutation({
     mutationFn: async (payload: Estudiante | NewStudentData) => {
+      // simulación local
       const createdByUserId =
         "createdByUserId" in payload && payload.createdByUserId
           ? payload.createdByUserId

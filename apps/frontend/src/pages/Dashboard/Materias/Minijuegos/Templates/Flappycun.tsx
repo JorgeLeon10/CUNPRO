@@ -82,7 +82,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
 
       {/* Nubes */}

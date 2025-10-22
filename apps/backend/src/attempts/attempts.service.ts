@@ -15,10 +15,7 @@ type AttemptStateRes = {
   status: 'IN_PROGRESS' | 'FINISHED' | 'TIMED_OUT';
   total: number;
   currentIndex: number;
-<<<<<<< HEAD
-=======
   questionId: number | null; // 👈 NUEVO
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   question: { id: number; text: string | null; type: any; options: any } | null;
   subjectId: number;
   block: number;
@@ -82,10 +79,6 @@ export class AttemptsService {
     }
 
     return {
-<<<<<<< HEAD
-      attemptId: attempt.id, status: attempt.status as any, total: attempt.total,
-      currentIndex: idx, question, subjectId: attempt.subjectId, block: attempt.block,
-=======
       attemptId: attempt.id,
       status: attempt.status as any,
       total: attempt.total,
@@ -94,7 +87,6 @@ export class AttemptsService {
       question,
       subjectId: attempt.subjectId,
       block: attempt.block,
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
       uiTemplate: (attempt.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
     };
   }
@@ -233,9 +225,6 @@ export class AttemptsService {
     }
     return Math.round(weightedScore * 100);
   }
-<<<<<<< HEAD
-}
-=======
 
    /** Devuelve el resumen del último intento del usuario en la materia (o null si no hay) */
     async getLastAttemptSummary(userId: number, subjectId: number) {
@@ -281,4 +270,3 @@ export class AttemptsService {
     };
   }
 } 
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082

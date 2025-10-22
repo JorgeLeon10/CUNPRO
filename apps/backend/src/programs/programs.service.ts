@@ -19,7 +19,6 @@ export class ProgramsService {
       select: { id: true, name: true, schoolId: true, totalSemesters: true, gridVersion: true },
       orderBy: { id: 'asc' },
     });
-<<<<<<< HEAD
   }
 
   // Si tu front pide “code”, no existe en BD; usa name como “code” o elimina este método.
@@ -27,15 +26,4 @@ export class ProgramsService {
     // NO hay columna `code` en Program. Decide si la agregas (ver Opción B) o elimina esta ruta.
     return null;
   }
-
-
-=======
-  }
-
-  // Si tu front pide “code”, no existe en BD; usa name como “code” o elimina este método.
-  findByCode(_code: string) {
-    // NO hay columna `code` en Program. Decide si la agregas (ver Opción B) o elimina esta ruta.
-    return null;
-  }
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 }

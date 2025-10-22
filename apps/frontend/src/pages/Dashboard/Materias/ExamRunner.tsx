@@ -130,14 +130,9 @@ function normalizeAnswer(q: any | null, raw: any) {
           });
           return;
         }
-        
-        // ========= 👇 CORRECCIÓN APLICADA (SIN LA LÍNEA DUPLICADA) 👇 =========
-        setState({
-          ...st,
-          questionId: st.question?.id ?? null,
-        });
-        // ======================================================================
 
+        setState(st);
+        // ✅ PASAR attemptIdStr al mapper (error ts2554 resuelto)
         const mapped0 = st.question ? mapQuestionBE(st.question, attemptIdStr) : null;
         const mapped = mapped0 ? deepStripHash(mapped0) : null;
         setQFE(mapped);
@@ -223,13 +218,7 @@ function normalizeAnswer(q: any | null, raw: any) {
         return;
       }
 
-      // Aún hay preguntas → avanzar normal
-      setState({
-        ...st,
-        questionId: st.question?.id ?? null,
-      });
-
-      // limpiar timer de la pregunta que acabas de responder (deja storage limpio)
+      setState(st);
       clearFor();
 
       // ✅ PASAR attemptIdStr al mapper (segunda vez)

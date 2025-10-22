@@ -1,5 +1,5 @@
 // src/pages/Admin/Pages/SchoolsAdmin.tsx
-import { useMemo } from "react";
+import React, { useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { FiArrowRight } from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
@@ -21,9 +21,9 @@ function useSchoolHeader(schoolId?: number) {
 
 type ProgramRowProps = {
   id: number;
-  name: string;                 // ← estricto
-  gridVersion?: string | null;  // ← opcional
-  totalSemesters?: number;      // ← opcional
+  name: string;
+  gridVersion?: string | null;     // ← puede ser null/undefined
+  totalSemesters?: number;         // ← puede ser undefined
   escuelaIdStr: string;
   index: number;
 };
@@ -43,12 +43,16 @@ function ProgramaRow({
     <motion.div
       onClick={handleNavigate}
       className="group relative flex cursor-pointer flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/50 p-6 shadow-lg transition-shadow duration-300 hover:shadow-cyan-500/20 lg:flex-row lg:items-center"
-      initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: index * 0.08 }}
-      role="button" tabIndex={0} onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === "Enter" && handleNavigate()}
     >
       <div className="absolute left-0 top-0 h-full w-full rounded-2xl border-2 border-transparent opacity-0 transition-all duration-300 group-hover:border-cyan-400 group-hover:opacity-100" />
       <h3 className="mb-4 text-xl font-semibold text-white lg:mb-0 lg:flex-1">{name}</h3>
+
       <div className="flex items-center gap-4 md:gap-6">
         <div className="flex items-center gap-3 text-sm">
           <div className="rounded-full bg-cyan-400/10 px-3 py-1.5">
@@ -68,24 +72,24 @@ function ProgramaRow({
   );
 }
 
-const SchoolsAdmin = () => {
+const SchoolsAdmin: React.FC = () => {
   const { idEscuela, schoolId } = useParams<{ idEscuela?: string; schoolId?: string }>();
   const navigate = useNavigate();
 
-  const escuelaIdNumRaw = Number(idEscuela ?? schoolId);
-  const escuelaIdNum = Number.isFinite(escuelaIdNumRaw) ? escuelaIdNumRaw : 0; // evita NaN
-  const escuelaIdStr = String(escuelaIdNum);
+  // normaliza y evita NaN
+  const escuelaIdNum = Number(idEscuela ?? schoolId);
+  const escuelaId = Number.isFinite(escuelaIdNum) ? escuelaIdNum : undefined;
+  const escuelaIdStr = escuelaId !== undefined ? String(escuelaId) : "0";
 
-  const { data: programs, isLoading, isError } = useAdminProgramsBySchool(escuelaIdNum);
+  const { data: programs, isLoading, isError } = useAdminProgramsBySchool(escuelaId ?? 0);
 
-  // nombre “rápido” por ID fijo del seed
   const schoolName =
-    escuelaIdNum === 1 ? "Transformación Empresarial" :
-    escuelaIdNum === 2 ? "Diseño y Comunicación" :
-    escuelaIdNum === 3 ? "Ingeniería" :
-    escuelaIdNum === 4 ? "Ciencias Sociales y Gobierno" : "Escuela";
+    escuelaId === 1 ? "Transformación Empresarial" :
+    escuelaId === 2 ? "Diseño y Comunicación" :
+    escuelaId === 3 ? "Ingeniería" :
+    escuelaId === 4 ? "Ciencias Sociales y Gobierno" : "Escuela";
 
-  const { Icon } = useSchoolHeader(escuelaIdNum);
+  const { Icon } = useSchoolHeader(escuelaId);
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-[#02013A] to-[#000085] p-4 font-sans text-gray-200 sm:p-6 lg:p-8">
@@ -123,19 +127,22 @@ const SchoolsAdmin = () => {
 
           {!isLoading && !isError && (
             <AnimatePresence>
-              {programs && programs.length > 0 ? (
+             {Array.isArray(programs) && programs.length > 0 ? (
                 <div className="space-y-5">
-                  {programs.map((p, index) => (
-                    <ProgramaRow
-                      key={p.id}
-                      id={p.id}
-                      name={p.name ?? "Programa sin nombre"}   
-                      gridVersion={p.gridVersion}
-                      totalSemesters={p.totalSemesters}
-                      escuelaIdStr={escuelaIdStr}
-                      index={index}
-                    />
-                  ))}
+                  {(programs ?? [])
+                    // elimina nulos/undefined sin type predicate personalizado
+                    .filter((p): p is NonNullable<typeof p> => !!p)
+                    .map((p, index) => (
+                      <ProgramaRow
+                        key={p.id}
+                        id={p.id}
+                        name={p.name ?? `Programa ${p.id}`}
+                        gridVersion={p.gridVersion ?? null}
+                        totalSemesters={p.totalSemesters ?? 0}
+                        escuelaIdStr={escuelaIdStr}
+                        index={index}
+                      />
+                    ))}
                 </div>
               ) : (
                 <motion.div

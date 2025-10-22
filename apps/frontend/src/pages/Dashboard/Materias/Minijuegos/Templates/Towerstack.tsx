@@ -94,7 +94,10 @@ const ParallaxBackground = ({ speed }: { speed: number }) => {
           backgroundSize: "200px 200px, 200px 200px, 200px 200px, 200px 200px",
         }}
       >
-        <div className="absolute inset-0" style={{ animation: `starDrift ${starsDur} linear infinite` }} />
+        <div
+          className="absolute inset-0"
+          style={{ animation: `starDrift ${starsDur} linear infinite` }}
+        />
       </div>
 
       <div
@@ -491,7 +494,10 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
       ref={wrapRef}
       className="w-full select-none"
       onMouseDown={onPointerDown}
-      onTouchStart={(e) => { e.preventDefault(); onPointerDown(); }}
+      onTouchStart={(e) => {
+        e.preventDefault();
+        onPointerDown();
+      }}
     >
       <div
         className="relative overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-b from-[#040b1e] via-[#0a1b3d] to-[#050b1e] shadow-[0_0_60px_rgba(0,255,255,.1)]"
@@ -507,7 +513,10 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
           <span className="font-bold text-cyan-300 text-lg">{score}</span>
         </div>
         <div className="absolute top-4 right-4 z-20 text-white/70 text-sm sm:text-base bg-black/20 px-3 py-1 rounded-md">
-          Mejor: <span className="font-semibold text-amber-300 text-lg">{Math.max(best, score)}</span>
+          Mejor:{" "}
+          <span className="font-semibold text-amber-300 text-lg">
+            {Math.max(best, score)}
+          </span>
         </div>
 
         {/* Torre */}
@@ -516,7 +525,12 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
             <div
               key={`fixed-${i}`}
               className="absolute rounded-lg border-2 border-cyan-400/40 bg-gradient-to-b from-cyan-900/50 to-indigo-900/60 shadow-lg"
-              style={{ left: b.x, bottom: b.y, width: b.width, height: cfg.blockHeight - 2 }}
+              style={{
+                left: b.x,
+                bottom: b.y,
+                width: b.width,
+                height: cfg.blockHeight - 2,
+              }}
             />
           ))}
 
@@ -550,7 +564,12 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
               <motion.div
                 key={f.id}
                 className="absolute rounded-lg border-2 border-rose-400/60 bg-gradient-to-b from-rose-500/70 to-rose-700/70 shadow-xl"
-                style={{ left: f.x, bottom: f.y, width: f.width, height: cfg.blockHeight - 2 }}
+                style={{
+                  left: f.x,
+                  bottom: f.y,
+                  width: f.width,
+                  height: cfg.blockHeight - 2,
+                }}
                 initial={{ opacity: 1, y: 0, rotate: 0, filter: "blur(0px)" }}
                 animate={{
                   opacity: 0,
@@ -569,7 +588,10 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
             {perfectFlash && (
               <motion.div
                 className="absolute z-20 text-cyan-300 font-extrabold"
-                style={{ left: perfectFlash.x - 30, bottom: perfectFlash.y + cfg.blockHeight + 8 }}
+                style={{
+                  left: perfectFlash.x - 30,
+                  bottom: perfectFlash.y + cfg.blockHeight + 8,
+                }}
                 initial={{ opacity: 0, y: 6, scale: 0.9 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 16, scale: 0.95 }}
@@ -595,8 +617,12 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
             >
               {gameState === "ready" ? (
                 <div className="text-center">
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">Toca para soltar</h2>
-                  <p className="text-white/80 text-sm">Click/Touch/Space/Enter para apilar</p>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-2 drop-shadow-lg">
+                    Toca para soltar
+                  </h2>
+                  <p className="text-white/80 text-sm">
+                    Click/Touch/Space/Enter para apilar
+                  </p>
                 </div>
               ) : (
                 <motion.div
@@ -604,10 +630,16 @@ const TowerStack: React.FC<Props> = ({ onLoseLife }) => {
                   initial={{ scale: 0.8, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                 >
-                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">Game Over</h2>
+                  <h2 className="text-white text-3xl sm:text-4xl font-extrabold mb-3">
+                    Game Over
+                  </h2>
                   <div className="text-white/80 mb-6 text-lg">
-                    Puntaje: <span className="text-cyan-300 font-bold">{score}</span> ·
-                    Mejor: <span className="text-amber-300 font-bold">{Math.max(best, score)}</span>
+                    Puntaje:{" "}
+                    <span className="text-cyan-300 font-bold">{score}</span> ·
+                    Mejor:{" "}
+                    <span className="text-amber-300 font-bold">
+                      {Math.max(best, score)}
+                    </span>
                   </div>
                   <div className="flex gap-4 justify-center">
                     <button

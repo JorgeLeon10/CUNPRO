@@ -89,11 +89,7 @@ model Program {
 
   school School @relation(fields: [schoolId], references: [id])
 
-<<<<<<< HEAD
-  @@unique([schoolId, name])
-=======
   @@unique([schoolId, name], name: "schoolId_name")
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
   @@index([schoolId])
 }
 

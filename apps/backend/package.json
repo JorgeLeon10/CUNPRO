@@ -45,11 +45,11 @@
     "db:dupfix": "docker compose exec cun-pro-db psql -U fabricadev -d cun_platform_db -c \"WITH d AS (SELECT id, ROW_NUMBER() OVER (PARTITION BY \\\"subjectId\\\", \\\"block\\\", \\\"text\\\" ORDER BY id) AS rn FROM \\\"Question\\\") DELETE FROM \\\"Question\\\" q USING d WHERE q.id = d.id AND d.rn > 1;\""
   },
   "dependencies": {
-    "@nestjs/common": "10.3.0",
-    "@nestjs/core": "10.3.0",
+    "@nestjs/common": "10.3.10",
+    "@nestjs/core": "10.3.10",
     "@nestjs/jwt": "10.2.0",
     "@nestjs/passport": "^11.0.5",
-    "@nestjs/platform-express": "10.3.0",
+    "@nestjs/platform-express": "10.3.10",
     "@prisma/client": "6.15.0",
     "bcryptjs": "^2.4.3",
     "class-transformer": "0.5.1",
@@ -59,7 +59,7 @@
     "jsonwebtoken": "9.0.2",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
-    "reflect-metadata": "0.1.14",
+    "reflect-metadata": "0.2.2",
     "rxjs": "7.8.1"
   },
   "devDependencies": {

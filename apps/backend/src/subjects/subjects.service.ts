@@ -162,8 +162,4 @@ export class SubjectsService {
       };
     });
   }
-<<<<<<< HEAD
 }
-=======
-}
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082

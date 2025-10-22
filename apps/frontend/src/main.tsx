@@ -2,7 +2,6 @@
 import { useState, useEffect } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import { setAuthToken } from "./services/api"; // ✅ nuevo import
 
 // Providers de tu app
 import { AuthProvider } from "./context/AuthContext";
@@ -19,15 +18,13 @@ import SplashScreen from "./components/Ui/SplashScreen";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 
-// ✅ restaura Authorization en axios al boot
-setAuthToken(localStorage.getItem("token"));
-
+// Cliente global de React Query
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
       retry: 1,
-      staleTime: 60_000,
+      staleTime: 60_000, // 1 minuto
     },
   },
 });
@@ -53,7 +50,9 @@ const MainApp = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Devtools de React Query (opcional para debug) */}
       <ReactQueryDevtools initialIsOpen={false} />
+
       <AuthProvider>
         <AudioProvider>
           <ProgramProvider>

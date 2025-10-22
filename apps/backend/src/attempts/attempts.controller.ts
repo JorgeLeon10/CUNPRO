@@ -48,8 +48,6 @@ export class AttemptsController {
     const userId: number = req.user.sub;
     return this.attemptsService.getSubjectProgress(userId, subjectId);
   }
-<<<<<<< HEAD
-=======
 
   @Get('subject/:subjectId/last')
   async getLastAttempt(
@@ -61,5 +59,4 @@ export class AttemptsController {
     return this.attemptsService.getLastAttemptSummary(userId, subjectId);
   }
 
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 }

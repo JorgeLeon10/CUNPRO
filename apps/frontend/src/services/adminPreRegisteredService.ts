@@ -1,8 +1,6 @@
 // apps/frontend/src/services/adminPreRegisteredService.ts
 import { http } from "./http";
 
-export type UiPreStatus = "PENDING" | "APPROVED" | "REJECTED";
-type ApiPreStatus = "PENDING" | "INVITED" | "ACCEPTED" | "EXPIRED" | "REVOKED";
 export type PreRegisteredStatus =
   | "PENDING"
   | "INVITED"
@@ -10,12 +8,6 @@ export type PreRegisteredStatus =
   | "EXPIRED"
   | "REVOKED"
   | "REJECTED"; // mantenemos REJECTED para la UI
-
-function toApiStatus(s: UiPreStatus): ApiPreStatus {
-  if (s === "APPROVED") return "ACCEPTED";
-  if (s === "REJECTED") return "REVOKED";
-  return "PENDING";
-}
 
 export type PreRegisteredPayload = {
   email: string;
@@ -105,9 +97,18 @@ export async function getPreRegistered(id: number) {
   return data;
 }
 
-export async function updatePreRegisteredStatus(id: number, uiStatus: UiPreStatus) {
-  const status = toApiStatus(uiStatus);
-  const { data } = await http.patch(`/admin/pre-registered/${id}/status`, { status });
+export async function updatePreRegisteredStatus(
+  id: number,
+  status: PreRegisteredStatus
+) {
+  // ✅ Evita el error TS comparando contra string
+  const normalized =
+    (status as unknown as string) === "APPROVED" ? "ACCEPTED" : status;
+
+  const { data } = await http.patch<PreRegistered>(
+    `/admin/pre-registered/${id}/status`,
+    { status: normalized }
+  );
   return data;
 }
 

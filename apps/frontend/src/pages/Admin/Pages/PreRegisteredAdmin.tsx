@@ -1,5 +1,5 @@
 // src/pages/Admin/Pages/PreRegisteredAdmin.tsx
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   usePreRegisteredList,
   usePreRegisteredDetail,
@@ -10,16 +10,17 @@ import {
 } from "@/hooks/usePreRegistered";
 import { useAdminSubjectsByProgram } from "@/hooks/useAdminSubjectsByProgram";
 
+// Estado “visual” (UI) — aceptamos ACCEPTED del backend y lo pintamos como APPROVED
 type UIStatus = "PENDING" | "APPROVED" | "REJECTED" | "ACCEPTED";
 
 const statusColors: Record<UIStatus, string> = {
   PENDING: "bg-amber-500/15 text-amber-300 border-amber-500/30",
   APPROVED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  ACCEPTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  ACCEPTED: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", // <- mapea igual que approved
   REJECTED: "bg-rose-500/15 text-rose-300 border-rose-500/30",
 };
 
-export default function PreRegisteredAdmin() {
+export function PreRegisteredAdmin() {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(10);
   const [search, setSearch] = useState("");
@@ -33,10 +34,6 @@ export default function PreRegisteredAdmin() {
     status: status === "ALL" ? undefined : status,
   });
 
-  // Firmas actuales de tus hooks:
-  // - approve: (id: number)
-  // - reject: ({ id: number })
-  // - delete: (id: number)
   const approveMut = useApprovePreRegistered();
   const rejectMut = useRejectPreRegistered();
   const deleteMut = useDeletePreRegistered();
@@ -44,6 +41,7 @@ export default function PreRegisteredAdmin() {
   const rows = useMemo(() => data?.data ?? [], [data]);
   const meta = data?.meta;
 
+  // Detalle
   const { data: detail, isFetching: detailLoading } = usePreRegisteredDetail(detailId);
 
   // Materias del programa para créditos del detalle
@@ -52,6 +50,7 @@ export default function PreRegisteredAdmin() {
 
   const subjectMap = useMemo(() => {
     const m = new Map<number, { id: number; credits: number; name: string }>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (subjectsOfProgram ?? []).forEach((s: any) =>
       m.set(Number(s.id), {
         id: Number(s.id),
@@ -62,6 +61,7 @@ export default function PreRegisteredAdmin() {
     return m;
   }, [subjectsOfProgram]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const selectedSubjectIds =
     detail?.preRegisteredSubjects?.map((s) => Number(s.subjectId)) ?? [];
 
@@ -78,17 +78,21 @@ export default function PreRegisteredAdmin() {
     if (!confirm("¿Aprobar este pre-registro? Esto creará el usuario.")) return;
     approveMut.mutate(id, {
       onSuccess: () => alert("Aprobado y promovido a usuario ✅"),
-      onError: (e: any) => alert(e?.response?.data?.message ?? "Error al aprobar"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onError: (e: any) =>
+        alert(e?.response?.data?.message ?? "Error al aprobar"),
     });
   };
 
   const onReject = (id: number) => {
-    // Si luego quieres enviar 'reason', adapta el hook para aceptarlo.
+    const reason = prompt("Motivo de rechazo (opcional):") ?? undefined;
     rejectMut.mutate(
-      { id },
+      { id, reason },
       {
         onSuccess: () => alert("Rechazado correctamente."),
-        onError: (e: any) => alert(e?.response?.data?.message ?? "Error al rechazar"),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        onError: (e: any) =>
+          alert(e?.response?.data?.message ?? "Error al rechazar"),
       },
     );
   };
@@ -100,13 +104,17 @@ export default function PreRegisteredAdmin() {
         if (detailId === id) setDetailId(undefined);
         alert("Pre-registro eliminado.");
       },
-      onError: (e: any) => alert(e?.response?.data?.message ?? "Error al eliminar"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onError: (e: any) =>
+        alert(e?.response?.data?.message ?? "Error al eliminar"),
     });
   };
 
+  // Normalizador visual de estado (si backend devuelve ACCEPTED, mostramos “APPROVED”)
   const toUIStatus = (s: string): UIStatus =>
     (s === "ACCEPTED" ? "APPROVED" : (s as UIStatus));
 
+  // ¿Se puede aprobar?
   const canApprove = (s: string) => s === "PENDING";
 
   return (
@@ -128,6 +136,7 @@ export default function PreRegisteredAdmin() {
             value={status}
             onChange={(e) => {
               setPage(1);
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               setStatus(e.target.value as any);
             }}
             className="input-style"
@@ -348,3 +357,6 @@ export default function PreRegisteredAdmin() {
     </div>
   );
 }
+
+// Default export
+export default PreRegisteredAdmin;
