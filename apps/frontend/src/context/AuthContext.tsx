@@ -21,28 +21,6 @@ const AUTH_TOKEN_KEY = "token";
 const AUTH_USER_KEY  = "user";
 const ROLE_KEY       = "APP_ROLE";
 
-// helpers sin any
-type LooseObj = Record<string, unknown>;
-function pickString(obj: LooseObj | undefined, keys: string[]): string | null {
-  if (!obj) return null;
-  for (const k of keys) {
-    const v = obj[k];
-    if (typeof v === "string" && v) return v;
-  }
-  return null;
-}
-function pickUser(obj: LooseObj | undefined): User | null {
-  if (!obj) return null;
-  const direct = (obj["user"] ?? obj["profile"]) as unknown;
-  if (direct && typeof direct === "object") return direct as User;
-  const data = obj["data"] as LooseObj | undefined;
-  if (data) {
-    const nested = (data["user"] ?? data["profile"]) as unknown;
-    if (nested && typeof nested === "object") return nested as User;
-  }
-  return null;
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,28 +66,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string): Promise<User> => {
       try {
         setIsLoading(true);
-        const res  = await loginUser(email, password);
-        const data = (res?.data ?? res) as LooseObj;
 
-        const token =
-          pickString(data, ["access_token", "token", "accessToken", "jwt"]) ??
-          pickString((data["data"] as LooseObj) || undefined, [
-            "access_token","token","accessToken","jwt",
-          ]);
-
-        const u = pickUser(data);
-        if (!u) throw new Error("No se recibió el usuario del backend.");
+        // authService YA devuelve un User y guarda el token
+        const u = await loginUser(email, password);
 
         setUser(u);
         localStorage.setItem(AUTH_USER_KEY, JSON.stringify(u));
-
-        const role = (u as { role?: string })?.role;
-        if (role) localStorage.setItem(ROLE_KEY, String(role).toUpperCase());
-
-        if (token) {
-          localStorage.setItem(AUTH_TOKEN_KEY, token);
-          setAuthToken(token);
-        } // si no hay token, asumimos cookie HttpOnly
+        if (u?.role) localStorage.setItem(ROLE_KEY, String(u.role).toUpperCase());
 
         return u;
       } catch (err) {

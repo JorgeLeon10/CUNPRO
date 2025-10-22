@@ -55,8 +55,6 @@ const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
   'EL017-5': UiTemplate.P2,
   'AEP02-5': UiTemplate.P3,
 
-<<<<<<< HEAD
-<<<<<<< HEAD
   // S6
   'AED22-6': UiTemplate.P1,
   'AE004-6': UiTemplate.P2,
@@ -75,47 +73,21 @@ const SUBJECT_TEMPLATES: Record<string, UiTemplate> = {
   'AE010-7': UiTemplate.P3,
   'AED29-7': UiTemplate.P1,
   'EL017-7': UiTemplate.P2,
-=======
-//S6
-=======
-  //S6
->>>>>>> wip/Camilo-Local
-  'AED22-6':'P1',
-  'AE004-6':'P2',
-  'AED23B-6':'P3',
-  'AED24-6':'P1',
-  '61154-6':'P2',
-  'AE006-6':'P3',
-  'AED25-6':'P1',
-  //S7
-  'AED15-7':'P1',
-  'AE008-7':'P2',
-  '61153-7':'P3',
-  'AED27-7':'P1',
-  'AED28-7':'P2',
-  'AE010-7':'P3',
-  'AED29-7':'P1',
-  'EL017-7':'P2',
 
-  //S8
-  'AED30-8':'P1',
-  'AED31-8':'P2',
-  'AED32-8':'P3',
-  'AED33-8':'P1',
+  // S8
+  'AED30-8': UiTemplate.P1,
+  'AED31-8': UiTemplate.P2,
+  'AED32-8': UiTemplate.P3,
+  'AED33-8': UiTemplate.P1,
 
-  //S9
-  'TI012-9':'P1',
-  'AED36-9':'P2',
-  'AED37-9':'P3',
-  'AED38-9':'P1',
-  'AED39-9':'P2',
-  'AED40-9':'P3',
-  'EL052-9':'P1',
-<<<<<<< HEAD
->>>>>>> wip/Alejo-Rama-Local
-=======
->>>>>>> wip/Camilo-Local
-
+  // S9
+  'TI012-9': UiTemplate.P1,
+  'AED36-9': UiTemplate.P2,
+  'AED37-9': UiTemplate.P3,
+  'AED38-9': UiTemplate.P1,
+  'AED39-9': UiTemplate.P2,
+  'AED40-9': UiTemplate.P3,
+  'EL052-9': UiTemplate.P1,
 };
 
 type S = { code: string; name: string; credits: number; semester: number };
