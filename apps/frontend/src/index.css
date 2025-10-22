@@ -1,0 +1,111 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- BASE (SOLO CLARO) ---------- */
+:root {
+  font-family: 'Montserrat', sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* ⬇️ CLAVE: solo modo claro */
+  color-scheme: light;
+  color: #213547;          /* texto principal en claro */
+  background-color: #ffffff; /* fondo claro global */
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ---------- ANIMACIONES ---------- */
+@keyframes fade-in {
+  0% { opacity: 0; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.animate-fade-in { animation: fade-in 1s ease-out; }
+
+/* ---------- COMPONENTES ---------- */
+@layer components {
+  /* Campo base claro */
+  .input-style {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5
+           text-slate-900 placeholder-slate-400 transition-colors
+           focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500;
+  }
+
+  /* Tarjeta blanca con sombra sutil */
+  .auth-card {
+    @apply bg-white rounded-2xl shadow-xl ring-1 ring-slate-200;
+  }
+
+  /* Fondo de página claro con leve gradiente */
+  .page-bg {
+    @apply bg-gradient-to-br from-indigo-50 to-white;
+  }
+
+  /* ===== PERFIL: helpers específicos ===== */
+  .profile-left {
+    @apply rounded-3xl p-6 bg-white shadow ring-1 ring-slate-200;
+  }
+  .profile-right {
+    @apply rounded-3xl p-6 bg-white shadow ring-1 ring-slate-200;
+  }
+  .profile-label {
+    @apply block text-sm text-slate-500 mb-1;
+  }
+  .profile-input {
+    @apply input-style; /* reutiliza tu input base */
+  }
+  .profile-input:disabled {
+    @apply bg-slate-100 text-slate-500 cursor-not-allowed;
+  }
+  .profile-btn {
+    @apply inline-flex items-center justify-center px-5 py-3 rounded-xl font-medium transition-colors;
+  }
+  .profile-btn-primary {
+    @apply profile-btn bg-emerald-600 text-white hover:bg-emerald-700;
+  }
+  .profile-btn-secondary {
+    @apply profile-btn bg-slate-100 text-slate-700 hover:bg-slate-200;
+  }
+}
+
+/* ---------- (OPCIONAL) PREFERENCIAS DEL SISTEMA ---------- */
+/* Puedes dejarlo o quitarlo; coincide con el claro de arriba */
+@media (prefers-color-scheme: light) {
+  :root {
+    color: #213547;
+    background-color: #ffffff;
+  }
+  a:hover { color: #747bff; }
+}
+
+/* ---------- FULLSCREEN ---------- */
+.fs-container:fullscreen,
+.fs-container:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  border-radius: 0 !important;
+}
+.fs-container:fullscreen video,
+.fs-container:-webkit-full-screen video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+  background: #000;
+}
+.fs-container:fullscreen .fs-controls,
+.fs-container:-webkit-full-screen .fs-controls {
+  top: 1rem !important;
+  right: 1rem !important;
+}
+
+/* ---------- BASE GLOBAL ---------- */
+@layer base {
+  body { @apply bg-white text-slate-900; }
+  * { @apply border-slate-200; }
+}

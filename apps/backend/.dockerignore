@@ -1,0 +1,5 @@
+#Esto es para ignorar carpetas_Modules carpetas de compilacion y archivos de entorno en dockerfile
+**/node_modules
+dist
+.env
+Dockerfile

@@ -1,0 +1,36 @@
+# === Monorepo (raíz) ===
+
+# Dependencias y builds
+**/node_modules/
+**/dist/
+**/build/
+**/.vite/
+**/.turbo/
+**/.next/
+**/coverage/
+**/*.log
+**/.eslintcache
+
+# Caché de pnpm (suele generar miles de archivos)
+**/.pnpm-store/
+
+# Gestores de paquetes (estandariza a pnpm)
+**/package-lock.json
+# (conserva pnpm-lock.yaml)
+
+# Entornos (permite ejemplos)
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.local.example
+
+# Archivos pesados/temporales comunes
+**/*.dump
+*.tmp
+
+# SO / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

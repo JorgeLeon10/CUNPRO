@@ -1,0 +1,41 @@
+#--------------------------------------------------------------------------------------------------------------#
+
+# --- Etapa 1: Builder ---
+
+# En esta etapa, usamos Node.js para instalar dependencias y construir los archivos estáticos de producción.
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Habilita PNPM
+RUN corepack enable && corepack prepare pnpm@latest --activate
+
+# Copia los archivos de manifiesto
+COPY package.json pnpm-lock.yaml ./
+
+# Instala todas las dependencias
+RUN pnpm install --frozen-lockfile
+
+# Copia todo el código fuente del frontend
+COPY . .
+
+# Construye la aplicación para producción. 
+# Vite (o tu framework) creará una carpeta "dist" con los archivos estáticos.
+RUN pnpm build
+
+#--------------------------------------------------------------------------------------------------------------#
+
+# --- Etapa 2: Server ---
+    
+# Aquí usamos una imagen de Nginx, que es un servidor web muy eficiente, para servir los archivos.
+FROM nginx:1.25-alpine
+
+# Copia los archivos estáticos construidos en la etapa anterior al directorio por defecto de Nginx.
+COPY --from=builder /app/dist /usr/share/nginx/html
+
+# Informa a Docker que el contenedor escuchará en el puerto 80 (el puerto estándar de Nginx).
+# Railway detectará esto automáticamente.
+EXPOSE 80
+
+# El comando por defecto de la imagen de Nginx iniciará el servidor.
+CMD ["nginx", "-g", "daemon off;"]

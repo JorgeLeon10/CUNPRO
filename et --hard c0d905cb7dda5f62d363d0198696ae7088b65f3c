@@ -1,0 +1,245 @@
+[33mcommit 46e584b91aead121bd757ca7f67b1d1b7b5752cb[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mwip/sebas-2025-09-01[m[33m)[m
+Merge: c0d905cb 5d68cea4
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 15:29:21 2025 -0500
+
+    Cambio alejo - sebas
+
+[33mcommit c0d905cb7dda5f62d363d0198696ae7088b65f3c[m[33m ([m[1;31morigin/wip/sebas-2025-09-01[m[33m)[m
+Merge: 787e45e2 2cbc97e5
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 13:11:09 2025 -0500
+
+    Actualizacion antes de problemas sebas 22 oct
+
+[33mcommit 787e45e2d8ff9ef88eba357caa7327aab02ab361[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 13:07:40 2025 -0500
+
+    Arreglos de rama sebas 22 oct
+
+[33mcommit 2cbc97e5c61bf93fd3b263726ad572eaa16bf164[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 11:20:48 2025 -0500
+
+    nginx.conf
+
+[33mcommit a84636a516c79dbe956143d12589befa8e4fcf1a[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 11:09:29 2025 -0500
+
+    minusculas .riv
+
+[33mcommit 1805ef688f5877695a3b06e35bec1a17a458e6c9[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:59:47 2025 -0500
+
+    arreglo frontend
+
+[33mcommit 840ab0c37fff3663de83b01bc9168141997daa49[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:57:08 2025 -0500
+
+    arreglo frontend
+
+[33mcommit 141ef15002ad8b15673ec493d5dcf5912835f7c8[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:17:15 2025 -0500
+
+    conrrecion de errores en frontend admin by Sebas docker file
+
+[33mcommit 22400fd16bab92c3085356b7d281f209fd10cb71[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:13:53 2025 -0500
+
+    conrrecion de errores en frontend admin by Sebas nose
+
+[33mcommit 43c3bb53ab8ac9947c82f47ec861165afc39b759[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:10:11 2025 -0500
+
+    conrrecion de errores en frontend admin by Sebas22
+
+[33mcommit da6466ab1dcb5f151379c9c47680ebfb5ff71aa4[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Wed Oct 22 10:04:12 2025 -0500
+
+    conrrecion de errores en frontend admin by Sebas
+
+[33mcommit e25f07dfb3ccb3f543e029d69d8f117437ca1fd4[m
+Merge: 4f0fe8fa 709e9d12
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 17:52:47 2025 -0500
+
+    Arreglar admin 5:52 21 oct
+
+[33mcommit 5d68cea4d9d10d2e32f5969b3afd2c355da4da37[m[33m ([m[1;32mwip/Alejo-Rama-Local[m[33m)[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 17:51:13 2025 -0500
+
+    arreglo materia view
+
+[33mcommit 10a07f7b9abbb94cf856ce48b11814f11fd98ab1[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 16:50:30 2025 -0500
+
+    Alejo Login
+
+[33mcommit 225413a4b54696954f9bf2a5389b61bfe5166ad2[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 16:37:13 2025 -0500
+
+    Arreglo caso de estudio
+
+[33mcommit b0d0870e1677274ebfafddff950f7e11cea263ba[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 16:24:31 2025 -0500
+
+    Alejo Arreglo IDS unicos
+
+[33mcommit 4f0fe8fa3aff96e3bebfa5504bb4ad4135f3092b[m
+Merge: 30a0b1e0 cf80c9ca
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 15:27:22 2025 -0500
+
+    Union entre rama alejo rama sebas
+
+[33mcommit 30a0b1e0a67cc458f8be10e027998d7e33d39623[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 14:55:26 2025 -0500
+
+    Pre regitro user final registrado 21 oct by Sebas
+
+[33mcommit 709e9d128495d97fe55fc625b99567fc6194c1bc[m
+Merge: b00661be cf80c9ca
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 13:21:48 2025 -0500
+
+    ajuste answerGiven Frontend
+
+[33mcommit cf80c9ca68d77f4798322df38f21c46a2d7ef82c[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 13:09:57 2025 -0500
+
+    Ids no unicos prisma
+
+[33mcommit b00661bed0059740406f31ca7ef25d350ea7225f[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 12:33:19 2025 -0500
+
+    arreglo examRunner para visualizacion de preguntas
+
+[33mcommit 6d821c88f70fe5004106a8be47abecb0335924b9[m
+Merge: 8c11ac28 2066b4ea
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 12:28:02 2025 -0500
+
+    Merge Alejo (error de carga examRunner)
+
+[33mcommit 253c234785f386d72c1cb41deb66eacbb18ec0a6[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 12:20:48 2025 -0500
+
+    por si acaso es un commit antes de r backend sebas
+
+[33mcommit 8c11ac2831eb9bfdcbcb45c34a47132a9061fa9c[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 11:51:04 2025 -0500
+
+    arreglo para guardado de results con decimales, ajuste ExamRunner para renderizado correcto de preguntas, arreglo errores result service
+
+[33mcommit 2066b4eacc32e8d6e9dfbea715862ac068018110[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Tue Oct 21 11:33:18 2025 -0500
+
+    Alejo-Arreglos Ids preguntas, arreglo preguntas, mapper
+
+[33mcommit 8608398ae95636d7d8a6ecedfadbba034ccf9303[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 10:20:24 2025 -0500
+
+    Organización results controller (No se ven las question en front)
+
+[33mcommit b4a6b4016d458f02172de10232a89c0d603108c1[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 09:03:07 2025 -0500
+
+    ajuste error results service - controller, ajuste results DTO totalScore
+
+[33mcommit 9d0c1498150ca7e2a53944112b28050f585f8c73[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 08:26:21 2025 -0500
+
+    fix errores pull service controller (error results service)
+
+[33mcommit 09bf6a09ab77f7a9913d081b09c689fd13efbde8[m
+Merge: f5eea570 25eac938
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 08:18:11 2025 -0500
+
+    Merge Branch Sebas 2do push (error result service)
+
+[33mcommit f5eea5704a33dcb34b84764a6cf639a8eadd499c[m
+Merge: 40006bfc e20de090
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Tue Oct 21 08:16:10 2025 -0500
+
+    Merge Branch Sebas (error result service)
+
+[33mcommit 25eac938edd8a346f19459e065b9f4a89ad81acf[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Mon Oct 20 17:57:48 2025 -0500
+
+    Adminn 90 % quiero llorar by sebas
+
+[33mcommit c9b4f2a301939d3334a979e3effb30ce998f2d91[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Mon Oct 20 17:22:27 2025 -0500
+
+    Alejo Preguntas Random
+
+[33mcommit e20de0905a5a77db256c2835dcc2fb239a6ca235[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Mon Oct 20 17:02:23 2025 -0500
+
+    camnbios de frontend UI 20 OCT
+
+[33mcommit 40006bfce3ca59ee25abc0473de100aca59e0952[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Mon Oct 20 15:53:40 2025 -0500
+
+    schemas resultados totalScore y rachas
+
+[33mcommit ece3ac4bde987dc21b7cd67ec3747932eb3a8fec[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Mon Oct 20 15:41:29 2025 -0500
+
+    Registro de estudiante por parte del admin OK en postman
+
+[33mcommit 24223a001e1f4315704f407985ce70adb15e2afa[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Mon Oct 20 15:10:13 2025 -0500
+
+    Alejo Implementacion olvide contraseña
+
+[33mcommit 275ea0807adc4fc2b203e29ffa0a482246247584[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Fri Oct 17 16:00:09 2025 -0500
+
+    arreglo dockerfile para correcto uso de docker
+
+[33mcommit 64eb29ef141a1e251ef04c470baf84daf99da62f[m
+Author: alejandro34710 <alejandro34710@gmail.com>
+Date:   Fri Oct 17 15:32:04 2025 -0500
+
+    Alejo Arreglo preguntas
+
+[33mcommit 8ec44eb0ce99752167b5143195f099703322e106[m
+Author: DesarrolloFabrica <desarrollofabrica@cun.edu.co>
+Date:   Fri Oct 17 08:33:17 2025 -0500
+
+    Avance de desarrollo con pull Alejo sebas 17 octubre
+
+[33mcommit a39f5e30383feb414adba4b1ae5cc65e75e2ec58[m
+Merge: d408a2d5 b0525c6b
+Author: DesarrolloFabrica <desarrollofab
