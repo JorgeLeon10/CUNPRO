@@ -76,6 +76,7 @@ export function mapQuestionBE(
   attemptId: string,
 ): PreguntaConfig;
 
+
 // ✅ Implementación con attemptId opcional
 export function mapQuestionBE(
   q: { id: number; text: string; type: QuestionTypeBE; options?: Record<string, unknown>; answer?: unknown; },
