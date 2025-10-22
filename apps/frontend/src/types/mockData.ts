@@ -10,7 +10,6 @@ import {
 } from "react-icons/fa";
 import type {
   Escuela,
-  Programa,
   Materia,
   Estudiante,
   Resultado,
