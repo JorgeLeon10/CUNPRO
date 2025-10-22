@@ -70,11 +70,23 @@ type CaseStudyOptions = {
 /* ===========================================================
    2) MAPPER con barajado determinista por attemptId + questionId
    =========================================================== */
+
+// ✅ Overloads + parámetro opcional
 export function mapQuestionBE(
   q: { id: number; text: string; type: QuestionTypeBE; options?: Record<string, unknown>; answer?: unknown; },
-  attemptId: string
+): PreguntaConfig;
+export function mapQuestionBE(
+  q: { id: number; text: string; type: QuestionTypeBE; options?: Record<string, unknown>; answer?: unknown; },
+  attemptId: string,
+): PreguntaConfig;
+
+// ✅ Implementación con attemptId opcional
+export function mapQuestionBE(
+  q: { id: number; text: string; type: QuestionTypeBE; options?: Record<string, unknown>; answer?: unknown; },
+  attemptId?: string
 ): PreguntaConfig {
-  const seedKey = `${attemptId}:${q.id}`;
+  // fallback estable cuando se usa fuera del runner (e.g., MateriaView)
+  const seedKey = `${attemptId ?? "preview"}:${q.id}`;
 
   // === MULTIPLE CHOICE =======================================================
   if (q.type === "MULTIPLE_CHOICE") {
