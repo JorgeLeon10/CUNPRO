@@ -20,15 +20,32 @@ type Props = {
 const RIVE_STATE_MACHINE = "State Machine 1";
 const COLLAPSED_PX = 110;
 
-/* Normalizador: ids internos sencillos y SIN letters visibles */
+/* Índice → letras tipo Excel (A, B, ... Z, AA, AB, ...) */
+function indexToLetters(index: number) {
+  let n = index;
+  let s = "";
+  while (true) {
+    const rem = n % 26;
+    s = String.fromCharCode(65 + rem) + s; // 65 = 'A'
+    n = Math.floor(n / 26) - 1;
+    if (n < 0) break;
+  }
+  return s;
+}
+
+/* Normalizador: ids internos sencillos + letter visible */
 function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
   return useMemo<OpcionObj[]>(() => {
     return opciones.map((op, i) => {
       if (typeof op === "string") {
-        return { id: String(i), text: op }; // id interno simple
+        return { id: String(i), text: op, letter: indexToLetters(i) };
       }
-      // Si viene como objeto, respetamos el text y usamos id interno si falta
-      return { id: op.id ?? String(i), text: op.text };
+      // Si viene como objeto, respetamos text e id; aseguramos letter si no viene.
+      return {
+        id: op.id ?? String(i),
+        text: op.text,
+        letter: op.letter ?? indexToLetters(i),
+      };
     });
   }, [opciones]);
 }
@@ -82,21 +99,31 @@ export default function CasoEstudioV3({
     return () => ro.disconnect();
   }, [contexto]);
 
-  /* ===== FIX 1: Reset al cambiar de pregunta/opciones =====
-     - Si recibes questionKey, usamos eso (mejor).
-     - Si no, usamos como fallback: pregunta y la referencia de opciones.
-  */
+  /* ===== Reset al cambiar de pregunta/opciones ===== */
   useEffect(() => {
     setSelectedId(null);
     setExpanded(false);
   }, [questionKey, pregunta, opciones]);
 
-  /* ===== FIX 2: Si la opción seleccionada ya no existe, limpiar ===== */
+  /* ===== Si la opción seleccionada ya no existe, limpiar ===== */
   useEffect(() => {
     if (selectedId && !items.some((o) => o.id === selectedId)) {
       setSelectedId(null);
     }
   }, [items, selectedId]);
+
+  /* Badge de letra */
+  const LetterBadge = ({ letter }: { letter?: string }) => (
+    <span
+      className="inline-flex items-center justify-center
+                 rounded-full border border-white/20 bg-white/10
+                 text-[0.75rem] md:text-[0.8rem] font-extrabold w-7 h-7 md:w-8 md:h-8
+                 shrink-0 select-none"
+      aria-hidden
+    >
+      {letter}
+    </span>
+  );
 
   return (
     <div className="w-full max-w-full mx-auto p-4 md:p-6 text-white font-inter flex flex-col">
@@ -187,7 +214,7 @@ export default function CasoEstudioV3({
             </h2>
           </motion.div>
 
-          {/* Opciones (sin letras ni “opt-”) */}
+          {/* Opciones (con letras A, B, C...) */}
           <div className="flex-grow flex flex-col gap-2.5 md:gap-3 justify-center">
             {items.map((op) => {
               const isSelected = selectedId === op.id;
@@ -195,8 +222,9 @@ export default function CasoEstudioV3({
                 <motion.button
                   key={`${questionKey ?? ""}-${op.id}`}
                   onClick={() => setSelectedId(op.id)}
+                  aria-label={`Opción ${op.letter}: ${op.text}`}
                   className={`relative rounded-lg text-left font-semibold border-2 transition-all duration-300 w-full
-                              px-4 py-3 md:p-6 text-[0.9rem] md:text-sm
+                              px-4 py-3 md:p-5 text-[0.95rem] md:text-sm
                     ${
                       isSelected
                         ? "bg-gradient-to-r from-orange-500 to-amber-500 text-white border-transparent shadow-lg shadow-orange-500/30"
@@ -208,7 +236,10 @@ export default function CasoEstudioV3({
                   whileHover={{ scale: isSelected ? 1 : 1.02 }}
                   whileTap={{ scale: 0.98 }}
                 >
-                  <span className="text-pretty">{op.text}</span>
+                  <div className="flex items-start gap-3">
+                    <LetterBadge letter={op.letter} />
+                    <span className="text-pretty">{op.text}</span>
+                  </div>
                 </motion.button>
               );
             })}

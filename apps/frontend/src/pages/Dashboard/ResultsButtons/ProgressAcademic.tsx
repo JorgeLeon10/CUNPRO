@@ -1,5 +1,4 @@
 // src/pages/Dashboard/ResultsButtons/ProgressAcademic.tsx
-
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import {
   FiMenu,
@@ -20,7 +19,7 @@ import {
 import Slider from "react-slick";
 import type { Settings } from "react-slick";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "@/context/useAuth";
 import Menu from "../../../components/Ui/Menu";
@@ -325,8 +324,38 @@ const ResponsiveCoursesTable = ({
 }: {
   allCourses: Record<string, Course[]>;
 }) => {
-  const [selectedSemester, setSelectedSemester] = useState("3");
-  const availableSemesters = Object.keys(allCourses);
+  // Semestres disponibles, ordenados numéricamente
+  const availableSemesters = useMemo(
+    () => Object.keys(allCourses).sort((a, b) => Number(a) - Number(b)),
+    [allCourses]
+  );
+
+  // Calcula el semestre "mejor" (mayor suma de progressValue)
+  const bestSemester = useMemo(() => {
+    if (availableSemesters.length === 0) return "1";
+    let best = availableSemesters[0];
+    let bestScore = -1;
+    for (const sem of availableSemesters) {
+      const sum = (allCourses[sem] ?? []).reduce(
+        (acc, c) => acc + (c.progressValue ?? 0),
+        0
+      );
+      if (sum > bestScore) {
+        bestScore = sum;
+        best = sem;
+      }
+    }
+    return best;
+  }, [availableSemesters, allCourses]);
+
+  // Estado local: inicia con el semestre "mejor"
+  const [selectedSemester, setSelectedSemester] = useState(bestSemester);
+
+  // Si cambian los datos (p. ej., acabas de presentar un semestre nuevo), resincroniza
+  useEffect(() => {
+    setSelectedSemester(bestSemester);
+  }, [bestSemester]);
+
   const courses = allCourses[selectedSemester] || [];
 
   const statusTone = (
@@ -403,7 +432,6 @@ const ResponsiveCoursesTable = ({
                     />
                   </td>
 
-                  {/* Resultado final: solo se mostrará algo cuando la materia esté completada */}
                   <td className="p-3">
                     {c.status === "Completado" ? (
                       <SoftBadge tone="green">Listo</SoftBadge>
@@ -413,9 +441,7 @@ const ResponsiveCoursesTable = ({
                   </td>
 
                   <td className="p-3">
-                    <SoftBadge tone={statusTone(c.status)}>
-                      {c.status}
-                    </SoftBadge>
+                    <SoftBadge tone={statusTone(c.status)}>{c.status}</SoftBadge>
                   </td>
                 </tr>
               ))
@@ -432,6 +458,7 @@ const ResponsiveCoursesTable = ({
     </Card>
   );
 };
+
 
 // Anuncios
 const AnnouncementsCarousel = ({ items }: { items: Announcement[] }) => {
@@ -689,31 +716,34 @@ const ProgressHeader = ({
 const ProgressAcademic = () => {
   const navigate = useNavigate();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [data, setData] = useState<AcademicDataResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isAuthLoading) return;
+  if (isAuthLoading) return;
 
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        const result = await fetchAcademicData();
-        setData(result);
-        setError(null);
-      } catch (err) {
-        setError("No se pudo cargar la información. Inténtalo más tarde.");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const result = await fetchAcademicData();
+      setData(result);
+      setError(null);
+    } catch (err) {
+      setError("No se pudo cargar la información. Inténtalo más tarde.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    if (user) loadData();
-    else setLoading(false);
-  }, [user, isAuthLoading]);
+  if (user) loadData();
+  else setLoading(false);
+
+// 👇 ahora dependemos también de "refresh"
+}, [user, isAuthLoading, location.state?.refresh]);
 
   const heroBanners: Announcement[] = [
     {
@@ -734,9 +764,9 @@ const ProgressAcademic = () => {
     if (!data) return null;
 
     const { student, coursesBySemester, performanceData } = data;
-    const semesters = Object.keys(coursesBySemester);
+    const semesters = Object.keys(coursesBySemester).sort((a, b) => Number(a) - Number(b));
     const allCourses = semesters.flatMap((k) => coursesBySemester[k] || []);
-    const hasAnyProgress = allCourses.some((c) => (c.progressValue ?? 0) > 0);
+    const hasAnyProgress = allCourses.some((c) => Number(c.progressValue ?? 0) > 0);
 
     const header = (
       <ProgressHeader
@@ -758,10 +788,9 @@ const ProgressAcademic = () => {
       );
     }
 
-    const selectableSubjects = allCourses.map((c) => ({
-      subjectId: c.subjectId,
-      name: c.name,
-    }));
+    const selectableSubjects = Array.from(
+      new Map(allCourses.map((c) => [c.subjectId, { subjectId: c.subjectId, name: c.name }])).values()
+    );
 
     return (
       <>

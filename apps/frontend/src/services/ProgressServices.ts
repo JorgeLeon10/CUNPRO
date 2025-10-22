@@ -15,20 +15,7 @@ import type {
  * - Si el usuario tiene "semester" numérico, úsalo.
  * - Si no, tomamos el 1er semestre del resumen del programa.
  */
-async function resolveSemester(programId?: number): Promise<number> {
-  if (!programId) return 1;
-  const user = readUser();
-  const userSem = Number(user?.semester);
-  if (Number.isFinite(userSem) && userSem > 0) return userSem;
 
-  try {
-    const sems = await apiGetSemestersSummary(programId);
-    const first = sems?.[0]?.id || 1;
-    return Number(first) || 1;
-  } catch {
-    return 1;
-  }
-}
 
 /**
  * Mapea la respuesta de progreso del BE a la forma de Course usada por la UI.
@@ -110,6 +97,35 @@ function toPerformanceData(courses: Course[]): PerformanceData[] {
   return base;
 }
 
+/** Devuelve array de ids de semestre del programa (como números). */
+async function getProgramSemesterIds(programId?: number): Promise<number[]> {
+  if (!programId) return [1];
+  try {
+    const sems = await apiGetSemestersSummary(programId);
+    // El summary suele venir como [{ id: 1, count: ...}, ...]
+    const ids = (sems ?? [])
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((s: any) => Number(s?.id))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .filter((n: any) => Number.isFinite(n) && n > 0);
+    return ids.length ? ids : [1];
+  } catch {
+    return [1];
+  }
+}
+
+/** Trae las materias de un semestre y las mapea a Course con su progreso real. */
+async function fetchSemesterCourses(semester: number, programId?: number): Promise<Course[]> {
+  const subjects = await apiGetSubjectsBySemester(semester, programId);
+  if (!subjects || !subjects.length) return [];
+  const progresses = await Promise.all(
+    subjects.map((s) => getSubjectProgress(s.id))
+  );
+  return subjects.map((s, i) => toCourse(s, progresses[i]));
+}
+
+
+
 /**
  * Servicio principal consumido por tu UI (sin argumentos).
  * Usa el usuario actual para descubrir programId/semester,
@@ -119,47 +135,47 @@ export async function fetchAcademicData(): Promise<AcademicDataResponse> {
   const user = readUser();
   const programId = Number(user?.programId) || undefined;
 
-  // 1) Descubrir semestre
-  const semester = await resolveSemester(programId);
+  // 1) Descubrir todos los semestres del programa
+  const semesterIds = await getProgramSemesterIds(programId);
 
-  // 2) Materias del semestre (si programId está disponible, filtramos)
-  const subjects = await apiGetSubjectsBySemester(semester, programId);
+  // 2) Traer cursos por semestre en paralelo
+  const coursesBySemesterEntries = await Promise.all(
+    semesterIds.map(async (sem) => {
+      const courses = await fetchSemesterCourses(sem, programId);
+      return [String(sem), courses] as const;
+    })
+  );
 
-  // 3) Progreso por materia (llamadas en paralelo)
-  const progresses = await Promise.all(subjects.map((s) => getSubjectProgress(s.id)));
+  // 3) Construir diccionario { "1": Course[], "2": Course[], ... }
+  const coursesBySemester: Record<string, Course[]> = {};
+  for (const [k, v] of coursesBySemesterEntries) {
+    coursesBySemester[k] = v;
+  }
 
-  // 4) Cursos (shape que la UI consume)
-  const courses: Course[] = subjects.map((s, i) => toCourse(s, progresses[i]));
+  // 4) Aplanar para métricas globales
+  const allCourses = Object.values(coursesBySemester).flat();
 
-  // 5) Métricas globales del estudiante para el panel superior
-  const totalRachas = progresses.reduce((acc, p) => acc + p.totalRachas, 0);
-  const completedRachas = progresses.reduce((acc, p) => acc + p.completedRachas, 0);
+  // 5) Métricas globales
+  const totalRachas = allCourses.reduce((acc, c) => acc + (c.rachas?.total ?? 0), 0);
+  const completedRachas = allCourses.reduce((acc, c) => acc + (c.rachas?.completed ?? 0), 0);
 
-  // Estado "Completado" se define por rachas completadas = totales
-  const approvedSubjects = courses.filter((c) => c.status === "Completado").length;
+  const approvedSubjects = allCourses.filter((c) => c.status === "Completado").length;
 
-  // Créditos cursados solo cuando la materia está completada
-  const credits = courses
+  const credits = allCourses
     .filter((c) => c.status === "Completado")
-    .reduce((acc, c) => acc + c.credits, 0);
+    .reduce((acc, c) => acc + (c.credits ?? 0), 0);
 
-  // “performance” = promedio de scorePct (0..100)
-  const performance = courses.length
-    ? Math.round(courses.reduce((acc, c) => acc + c.scorePct, 0) / courses.length)
+  const performance = allCourses.length
+    ? Math.round(allCourses.reduce((acc, c) => acc + (c.scorePct ?? 0), 0) / allCourses.length)
     : 0;
 
   const overallProgress =
     totalRachas > 0 ? Math.round((completedRachas / totalRachas) * 100) : 0;
 
-  // 6) Agrupar por semestre (tu tabla necesita coursesBySemester)
-  const coursesBySemester: Record<string, Course[]> = {
-    [String(semester)]: courses,
-  };
+  // 6) Radar (sobre todas las materias)
+  const performanceData = toPerformanceData(allCourses);
 
-  // 7) Radar
-  const performanceData = toPerformanceData(courses);
-
-  // 8) Anuncios
+  // 7) Anuncios (mock)
   const announcements = getAnnouncements();
 
   return {
@@ -177,3 +193,4 @@ export async function fetchAcademicData(): Promise<AcademicDataResponse> {
     performanceData,
   };
 }
+

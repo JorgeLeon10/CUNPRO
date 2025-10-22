@@ -15,6 +15,19 @@ type Props = {
   onValidityChange: (ok: boolean) => void;
 };
 
+/* ---------- Util: índice → letras tipo Excel (A, B, ... Z, AA, AB...) ---------- */
+function indexToLetters(index: number) {
+  let n = index;
+  let s = "";
+  while (true) {
+    const rem = n % 26;
+    s = String.fromCharCode(65 + rem) + s; // 65 = 'A'
+    n = Math.floor(n / 26) - 1;
+    if (n < 0) break;
+  }
+  return s;
+}
+
 /* ---------- Typing ---------- */
 const TypingIndicator = () => (
   <motion.div
@@ -35,14 +48,8 @@ const TypingIndicator = () => (
   </motion.div>
 );
 
-/* ---------- Bubble (sin letras) ---------- */
-const ChatBubble = ({
-  text,
-  from,
-}: {
-  text: string;
-  from: "tutor" | "user";
-}) => {
+/* ---------- Bubble ---------- */
+const ChatBubble = ({ text, from }: { text: string; from: "tutor" | "user" }) => {
   const isTutor = from === "tutor";
   return (
     <motion.div
@@ -69,15 +76,14 @@ const ChatBubble = ({
   );
 };
 
-/* ---------- Normalizador: siempre a [{id,text}] con id interno simple ---------- */
+/* ---------- Normalizador: [{id,text,letter}] ---------- */
 function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
-  return useMemo<{ id: string; text: string }[]>(
+  return useMemo<{ id: string; text: string; letter: string }[]>(
     () =>
-      opciones.map((op, i) =>
-        typeof op === "string"
-          ? { id: String(i), text: op } // id interno simple
-          : { id: op.id ?? String(i), text: op.text }
-      ),
+      opciones.map((op, i) => {
+        const base = typeof op === "string" ? { id: String(i), text: op } : { id: op.id ?? String(i), text: op.text };
+        return { ...base, letter: indexToLetters(i) };
+      }),
     [opciones]
   );
 }
@@ -129,7 +135,7 @@ export default function OpcionMultipleV3({
     });
   }, [contexto, pregunta]);
 
-  /* validez: enviamos SIEMPRE texto plano */
+  /* validez */
   useEffect(() => {
     onChange(sentText ?? null);
     onValidityChange(!!sentText);
@@ -146,6 +152,19 @@ export default function OpcionMultipleV3({
 
   /* móvil: tap envía (por TEXTO) */
   const handlePickOnMobile = (text: string) => setSentText(text);
+
+  /* ---------- UI helpers ---------- */
+  const LetterBadge = ({ letter }: { letter: string }) => (
+    <span
+      className="inline-flex items-center justify-center
+                 rounded-full border border-white/20 bg-white/10
+                 text-[clamp(11px,0.95vw,13px)] font-extrabold w-7 h-7 mr-2
+                 shrink-0 select-none"
+      aria-hidden
+    >
+      {letter}
+    </span>
+  );
 
   return (
     <div className="w-full mx-auto p-3 md:p-6 text-white font-inter">
@@ -237,7 +256,7 @@ export default function OpcionMultipleV3({
               </motion.div>
             ) : (
               <>
-                {/* === MÓVIL: LISTA (sin letras) === */}
+                {/* === MÓVIL: LISTA (con letras) === */}
                 <div className="md:hidden">
                   <div className="max-h-56 overflow-y-auto pr-1 space-y-2 custom-scrollbar">
                     {items.map((opt, i) => (
@@ -250,8 +269,10 @@ export default function OpcionMultipleV3({
                         className="w-full text-left rounded-2xl border border-white/10 bg-white/5
                                    px-[clamp(12px,1.4vw,18px)] py-[clamp(12px,1.4vw,16px)]
                                    active:scale-[0.99] transition-all
-                                   hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                                   hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400/40
+                                   flex items-start gap-2"
                       >
+                        <LetterBadge letter={opt.letter} />
                         <p className="text-[clamp(14px,1.2vw,16px)] leading-snug text-pretty">
                           {opt.text}
                         </p>
@@ -295,7 +316,7 @@ export default function OpcionMultipleV3({
                 {/* === DESKTOP: RENDER SEGÚN MODO === */}
                 <AnimatePresence mode="wait">
                   {desktopMode === "grid" ? (
-                    /* ====== LISTA COMPLETA (GRID) ====== */
+                    /* ====== LISTA COMPLETA (GRID con letras) ====== */
                     <motion.div
                       key="grid-desktop"
                       initial={{ opacity: 0, y: 8 }}
@@ -313,8 +334,10 @@ export default function OpcionMultipleV3({
                           className="group text-left rounded-2xl border border-white/10 bg-white/5
                                      px-[clamp(12px,1.2vw,16px)] py-[clamp(12px,1.2vw,16px)]
                                      hover:bg-white/10 active:scale-[0.99] transition-all
-                                     focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+                                     focus:outline-none focus:ring-2 focus:ring-indigo-400/40
+                                     flex items-start gap-2"
                         >
+                          <LetterBadge letter={opt.letter} />
                           <p className="text-[clamp(14px,1.1vw,16px)] leading-snug text-pretty">
                             {opt.text}
                           </p>
@@ -322,7 +345,7 @@ export default function OpcionMultipleV3({
                       ))}
                     </motion.div>
                   ) : (
-                    /* ====== CARRUSEL (sin letras) ====== */
+                    /* ====== CARRUSEL (con letra) ====== */
                     <motion.div
                       key="carousel-desktop"
                       initial={{ opacity: 0, scale: 0.95 }}
@@ -350,8 +373,9 @@ export default function OpcionMultipleV3({
                             exit={{ opacity: 0, y: -10 }}
                             transition={{ duration: 0.2 }}
                             className="h-full flex items-center justify-center text-center text-pretty
-                                       px-[clamp(12px,1.2vw,20px)]"
+                                       px-[clamp(12px,1.2vw,20px)] gap-2"
                           >
+                            {currentItem && <LetterBadge letter={currentItem.letter} />}
                             <span className="font-semibold text-[clamp(15px,1.3vw,18px)] text-white">
                               {currentItem?.text}
                             </span>
@@ -376,6 +400,7 @@ export default function OpcionMultipleV3({
                                    rounded-full shadow-lg shadow-orange-500/30
                                    bg-gradient-to-br from-orange-500 to-amber-600 hover:from-orange-400
                                    p-[clamp(12px,1.2vw,16px)]"
+                        title={`Enviar ${currentItem ? currentItem.letter : ""}`}
                       >
                         <IconRegistry name="FaPaperPlane" className="text-[clamp(18px,1.6vw,24px)]" />
                       </motion.button>
