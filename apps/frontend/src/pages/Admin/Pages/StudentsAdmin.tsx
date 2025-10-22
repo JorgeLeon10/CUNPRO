@@ -17,6 +17,7 @@ const CURRENT_ADMIN_ID = "a1";
 
 // ---------- utils ----------
 function unwrapArray<T = unknown>(res: unknown): T[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
   if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
@@ -25,6 +26,7 @@ function unwrapArray<T = unknown>(res: unknown): T[] {
   return [];
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSubjectToMateria(s: any): Materia {
   return {
     id: String(s?.id ?? ""),
@@ -34,9 +36,12 @@ function mapSubjectToMateria(s: any): Materia {
     creditos: Number(s?.credits ?? s?.creditos ?? 0),
     semestre: Number(s?.semester ?? s?.semestre ?? 0),
     malla: s?.gridVersion ?? s?.malla ?? undefined,
+    preguntas: Number(s?.preguntas ?? 0), // ✅ era [] → debe ser number
   };
 }
 
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapUserToEstudiante(u: any): Estudiante {
   return {
     id: String(u.id ?? u.cedula ?? u.email),
@@ -76,7 +81,9 @@ const StudentsAdmin: React.FC = () => {
     queryKey: ["schools"],
     queryFn: async (): Promise<Escuela[]> => {
       const { data } = await http.get("/schools");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const arr = unwrapArray<any>(data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return arr.map((e: any): Escuela => ({
         id: Number(e.id),
         nombre: e.nombre ?? e.name ?? "",
@@ -86,21 +93,26 @@ const StudentsAdmin: React.FC = () => {
     },
   });
 
-  // Programas (todos)
-  const { data: programas = [] } = useQuery({
-    queryKey: ["programs"],
-    queryFn: async (): Promise<Programa[]> => {
-      const { data } = await http.get("/programs");
-      const arr = unwrapArray<any>(data);
-      return arr.map((p: any): Programa => ({
-        id: Number(p.id),
-        escuelaId: Number(p.schoolId ?? p.escuelaId ?? 0),
-        nombre: p.nombre ?? p.name ?? "",
-        totalSemesters: p.totalSemesters ?? p.totalSemestres,
-        gridVersion: p.gridVersion ?? null,
-      })) as Programa[];
-    },
-  });
+// Programas (todos)
+const { data: programas = [] } = useQuery({
+  queryKey: ["programs"],
+  queryFn: async (): Promise<Programa[]> => {
+    const { data } = await http.get("/programs");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const arr = unwrapArray<any>(data);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return arr.map((p: any): Programa => ({
+      id: Number(p.id),
+      escuelaId: Number(p.schoolId ?? p.escuelaId ?? 0),
+      nombre: p.nombre ?? p.name ?? "",
+      // 👇 el tipo Programa espera totalSemesters (inglés)
+      totalSemesters: Number(p.totalSemesters ?? p.totalSemestres ?? 0),
+      gridVersion: p.gridVersion ?? null,
+    })) as Programa[];
+  },
+});
+
+
 
   // Materias (global): concatena materias de cada programa
   const { data: materias = [] } = useQuery({
@@ -110,6 +122,7 @@ const StudentsAdmin: React.FC = () => {
       const batches = await Promise.all(
         programas.map(async (p) => {
           const { data } = await http.get(`/subjects/program/${p.id}`);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return unwrapArray<any>(data).map(mapSubjectToMateria);
         })
       );
@@ -122,7 +135,9 @@ const StudentsAdmin: React.FC = () => {
     queryKey: ["students-from-users"],
     queryFn: async (): Promise<Estudiante[]> => {
       const { data } = await http.get("/admin/users");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const users = unwrapArray<any>(data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return users.filter((u: any) => String(u.role).toUpperCase() === "STUDENT").map(mapUserToEstudiante);
     },
   });

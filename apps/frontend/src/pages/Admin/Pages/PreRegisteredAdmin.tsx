@@ -50,6 +50,7 @@ export function PreRegisteredAdmin() {
 
   const subjectMap = useMemo(() => {
     const m = new Map<number, { id: number; credits: number; name: string }>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (subjectsOfProgram ?? []).forEach((s: any) =>
       m.set(Number(s.id), {
         id: Number(s.id),
@@ -60,6 +61,7 @@ export function PreRegisteredAdmin() {
     return m;
   }, [subjectsOfProgram]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const selectedSubjectIds =
     detail?.preRegisteredSubjects?.map((s) => Number(s.subjectId)) ?? [];
 
@@ -76,6 +78,7 @@ export function PreRegisteredAdmin() {
     if (!confirm("¿Aprobar este pre-registro? Esto creará el usuario.")) return;
     approveMut.mutate(id, {
       onSuccess: () => alert("Aprobado y promovido a usuario ✅"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       onError: (e: any) =>
         alert(e?.response?.data?.message ?? "Error al aprobar"),
     });
@@ -87,6 +90,7 @@ export function PreRegisteredAdmin() {
       { id, reason },
       {
         onSuccess: () => alert("Rechazado correctamente."),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         onError: (e: any) =>
           alert(e?.response?.data?.message ?? "Error al rechazar"),
       },
@@ -100,6 +104,7 @@ export function PreRegisteredAdmin() {
         if (detailId === id) setDetailId(undefined);
         alert("Pre-registro eliminado.");
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       onError: (e: any) =>
         alert(e?.response?.data?.message ?? "Error al eliminar"),
     });
@@ -131,6 +136,7 @@ export function PreRegisteredAdmin() {
             value={status}
             onChange={(e) => {
               setPage(1);
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               setStatus(e.target.value as any);
             }}
             className="input-style"

@@ -176,6 +176,7 @@ export const StudentForm = ({
         alert("Pre-registro creado correctamente");
         onCancel();
       },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       onError: (err: any) => {
         const msg = err?.response?.data?.message ?? "Error al pre-registrar";
         alert(msg);

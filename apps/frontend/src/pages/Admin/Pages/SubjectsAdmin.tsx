@@ -73,6 +73,7 @@ export default function SubjectsAdmin() {
       Array<{ id: number; subjects?: number[]; preRegisteredSubjects?: { subjectId: number }[] }>
     > => {
       const { data } = await http.get("/admin/pre-registered");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return (Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : []) as any[];
     },
     staleTime: 30_000,

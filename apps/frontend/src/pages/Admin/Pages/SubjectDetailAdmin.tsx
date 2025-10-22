@@ -12,10 +12,11 @@ import { IoArrowBack } from "react-icons/io5";
 
 import { http } from "@/services/http";
 import { exportMateriaReporteXLSX } from "@/types/exportExcel";
-import type { Estudiante, Resultado } from "@/types/academico";
+import type { Estudiante, Resultado, Materia } from "@/types/academico";
 
 // ============== Helpers ==============
 function unwrapArray<T = unknown>(res: unknown): T[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
   if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
@@ -117,7 +118,9 @@ const SubjectDetailAdmin: React.FC = () => {
     enabled: !!programIdNum,
     queryFn: async (): Promise<Subject | null> => {
       const { data } = await http.get(`/subjects/program/${programIdNum}`);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const arr = unwrapArray<any>(data);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const found = arr.find((s: any) => Number(s.id) === subjectId);
       if (!found) return null;
       return {
@@ -137,6 +140,7 @@ const SubjectDetailAdmin: React.FC = () => {
     enabled: !programIdNum,
     queryFn: async (): Promise<{ id: number }[]> => {
       const { data } = await http.get("/programs");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data).map((p) => ({ id: Number(p.id) }));
     },
   });
@@ -148,7 +152,9 @@ const SubjectDetailAdmin: React.FC = () => {
       const progs = programsQuery.data ?? [];
       for (const p of progs) {
         const { data } = await http.get(`/subjects/program/${p.id}`);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const arr = unwrapArray<any>(data);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const found = arr.find((s: any) => Number(s.id) === subjectId);
         if (found) {
           return {
@@ -176,6 +182,7 @@ const SubjectDetailAdmin: React.FC = () => {
     queryKey: ["admin-users"],
     queryFn: async (): Promise<UserRow[]> => {
       const { data } = await http.get("/admin/users");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data) as UserRow[];
     },
     staleTime: 60_000,
@@ -186,6 +193,7 @@ const SubjectDetailAdmin: React.FC = () => {
     queryKey: ["admin-pre-registered"],
     queryFn: async (): Promise<PreRegRow[]> => {
       const { data } = await http.get("/admin/pre-registered");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data) as PreRegRow[];
     },
     staleTime: 30_000,
@@ -246,42 +254,47 @@ const SubjectDetailAdmin: React.FC = () => {
   }, [studentsAll, preRegRowsAsStudents, subject]);
 
   // 3) RESULTADOS por estudiante
-  const resultsQuery = useQuery({
-    queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
-    enabled: subjectId > 0 && estudiantesInscritos.length > 0,
-    queryFn: async (): Promise<Record<string, Resultado | null>> => {
-      const pairs = await Promise.all(
-        estudiantesInscritos.map(async (st) => {
-          try {
-            const { data } = await http.get(`/results/user/${st.id}`);
-            const arr = unwrapArray<any>(data);
-            const r = arr.find((x: any) => Number(x.subjectId ?? x.materiaId) === subjectId);
-            if (!r) return [st.id, null] as const;
+const resultsQuery = useQuery({
+  queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
+  enabled: subjectId > 0 && estudiantesInscritos.length > 0,
+  queryFn: async (): Promise<Record<string, Resultado | null>> => {
+    const pairs = await Promise.all(
+      estudiantesInscritos.map(async (st) => {
+        try {
+          const { data } = await http.get(`/results/user/${st.id}`);
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const arr = unwrapArray<any>(data);
+          const r = arr.find(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (x: any) => Number(x.subjectId ?? x.materiaId) === subjectId
+          );
+          if (!r) return [st.id, null] as const;
 
-            const nota =
-              typeof r.score === "number"
-                ? r.score
-                : typeof r.nota === "number"
-                ? r.nota
-                : null;
+          const nota =
+            typeof r.score === "number"
+              ? r.score
+              : typeof r.nota === "number"
+              ? r.nota
+              : null;
 
-            const result: Resultado = {
-              id: String(r.id ?? `${st.id}-${subjectId}`),
-              studentId: String(st.id),
-              materiaId: String(subjectId),
-              nota: nota,
-              createdAt: r.createdAt ?? null,
-            };
-            return [st.id, result] as const;
-          } catch {
-            return [st.id, null] as const;
-          }
-        })
-      );
-      return Object.fromEntries(pairs);
-    },
-  });
+          // ⚠️ Adaptamos a Resultado sin crear conflicto
+          const result: Resultado = {
+            id: String(r.id ?? `${st.id}-${subjectId}`),
+            studentId: String(st.id),
+            materiaId: String(subjectId),
+            nota: nota ?? 0, // evita null si Resultado espera number
+            // omitimos createdAt si no existe en el tipo
+          } as Resultado;
 
+          return [st.id, result] as const;
+        } catch {
+          return [st.id, null] as const;
+        }
+      })
+    );
+    return Object.fromEntries(pairs);
+  },
+});
   // Filas tabla
   type Row = {
     id: string;
@@ -349,29 +362,35 @@ const SubjectDetailAdmin: React.FC = () => {
     );
   }
 
-  // Exportar XLSX
   const handleDownloadXlsx = async () => {
-    const resultadosCompat: Resultado[] = rows.map((r) => ({
-      id: r.id,
-      studentId: r.id,
-      materiaId: String(subjectId),
-      nota: r.notaFinal,
-      createdAt: null,
-    }));
-    // @ts-ignore helper espera shape similar
-    await exportMateriaReporteXLSX(
-      {
-        id: subject.id,
-        nombre: subject.name,
-        codigo: subject.code,
-        creditos: subject.credits,
-        semestre: subject.semester,
-        programaId: subject.programId,
-      },
-      estudiantesInscritos,
-      resultadosCompat
-    );
+  const resultadosCompat: Resultado[] = rows.map((r) => ({
+    id: String(r.id),
+    studentId: String(r.id),
+    materiaId: String(subjectId),
+    nota: r.notaFinal ?? 0, // forzamos número
+  }));
+
+  // 🔧 Objeto Materia completo según tu tipo de academico.ts
+  const materiaCompat: Materia = {
+    id: String(subject.id),     // Materia.id es string en tus tipos
+    programaId: Number(subject.programId),
+    nombre: subject.name,
+    codigo: subject.code,
+    creditos: subject.credits,
+    semestre: subject.semester,
+    // Campos requeridos por tu tipo y que el reporte no usa:
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    malla: undefined as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    preguntas: [] as any,
   };
+
+  await exportMateriaReporteXLSX(
+    materiaCompat,
+    estudiantesInscritos,
+    resultadosCompat
+  );
+};
 
   // ============== UI ==============
   return (

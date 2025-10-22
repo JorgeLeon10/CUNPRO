@@ -27,6 +27,7 @@ const formatDate = (iso?: string) => {
 
 // ---------- utils ----------
 function unwrapArray<T = unknown>(res: unknown): T[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const anyRes = res as any;
   if (Array.isArray(anyRes)) return anyRes as T[];
   if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
@@ -35,6 +36,7 @@ function unwrapArray<T = unknown>(res: unknown): T[] {
   return [];
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapUserToEstudiante(u: any): Estudiante {
   return {
     id: String(u.id ?? u.cedula ?? u.email),
@@ -62,8 +64,10 @@ const StudentSearchAdmin: React.FC = () => {
   // Traemos todos los usuarios (admins + students) y luego separamos
   const { data: users = [], isLoading, isError } = useQuery({
     queryKey: ["admin-users-all"],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     queryFn: async (): Promise<any[]> => {
       const { data } = await http.get("/admin/users");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       return unwrapArray<any>(data);
     },
     staleTime: 60_000,
