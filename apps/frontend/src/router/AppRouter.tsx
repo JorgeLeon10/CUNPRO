@@ -24,21 +24,6 @@ import CentroMensajes from "../pages/Dashboard/ResultsButtons/CentroMensajes";
 import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
 import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
-<<<<<<< HEAD
-=======
-// ===== Admin layout + páginas =====
-import AdminLayout from "@/pages/Admin/Components/AdminLayout";
-import ProgramsAdmin from "../pages/Admin/Pages/ProgramsAdmin";
-import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
-import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
-import StudentsAdmin from "../pages/Admin/Pages/StudentsAdmin";
-import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
-import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
-import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
-import UsersAdmin from "@/pages/Admin/Pages/UsersAdmin";
-import PreRegisteredAdmin from "@/pages/Admin/Pages/PreRegisteredAdmin";
-
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
 import GlobalFlowGuard from "@/router/GlobalFlowGuard";
 import ExamGlobalGuard from "@/router/ExamGlobalGuard";
@@ -142,20 +127,12 @@ export default function AppRouter() {
 
             <Route path="/admin/escuela/:idEscuela/programa/:idPrograma" element={<SubjectsAdmin />} />
             <Route path="/admin/schools/:schoolId/program/:programId" element={<SubjectsAdmin />} />
-<<<<<<< HEAD
 
             <Route path="/admin/subjects/:id" element={<SubjectDetailAdmin />} />
             <Route path="/admin/materia/:idMateria" element={<SubjectDetailAdmin />} />
             <Route path="/admin/materia/:idMateria/resultados" element={<SubjectDetailAdmin />} />
           </Route>
 
-=======
-
-            <Route path="/admin/subjects/:id" element={<SubjectDetailAdmin />} />
-            <Route path="/admin/materia/:idMateria" element={<SubjectDetailAdmin />} />
-            <Route path="/admin/materia/:idMateria/resultados" element={<SubjectDetailAdmin />} />
-          </Route>
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

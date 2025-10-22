@@ -67,13 +67,6 @@ type CaseStudyOptions = {
   context?: string; contextExtended?: string; question?: string; choices?: string[];
 };
 
-<<<<<<< HEAD
-=======
-/* ===========================================================
-   2) MAPPER con barajado determinista por attemptId + questionId
-   =========================================================== */
-
->>>>>>> 60db65acc497170ef2868191b21ac47a7fec8082
 // ✅ Overloads + parámetro opcional
 export function mapQuestionBE(
   q: { id: number; text: string; type: QuestionTypeBE; options?: Record<string, unknown>; answer?: unknown; },
