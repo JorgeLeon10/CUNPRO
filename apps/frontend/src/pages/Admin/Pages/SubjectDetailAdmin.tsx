@@ -1,9 +1,6 @@
-// apps/frontend/src/pages/Admin/Paginas/SubjectDetailAdmin.tsx
-// Importa React y el hook `useMemo` para optimizar el rendimiento.
 import React, { useMemo } from "react";
-// Importa `useParams` para obtener el ID de la URL y `useNavigate` para la navegación.
 import { useParams, useNavigate } from "react-router-dom";
-// Importa íconos para las tarjetas estadísticas y la navegación.
+import { useQuery } from "@tanstack/react-query";
 import {
   FiDownload,
   FiBarChart2,
@@ -13,21 +10,76 @@ import {
 } from "react-icons/fi";
 import { IoArrowBack } from "react-icons/io5";
 
-// Importa los datos de prueba (`mockData`) para simular la información de la base de datos.
-import { materias, estudiantes, resultados } from "../../../types/mockData";
-
-// Importa los tipos de datos para asegurar la consistencia.
-import type {
-  ProgramCode,
-  Estudiante,
-  Resultado,
-} from "../../../types/academico";
-
-// Importa la función utilitaria para exportar a un archivo Excel.
+import { http } from "@/services/http";
 import { exportMateriaReporteXLSX } from "@/types/exportExcel";
+import type { Estudiante, Resultado } from "@/types/academico";
 
-// --- TARJETA DE ESTADÍSTICA ---
-// Un componente funcional para mostrar una métrica clave de manera visualmente atractiva.
+// ============== Helpers ==============
+function unwrapArray<T = unknown>(res: unknown): T[] {
+  const anyRes = res as any;
+  if (Array.isArray(anyRes)) return anyRes as T[];
+  if (Array.isArray(anyRes?.data)) return anyRes.data as T[];
+  if (Array.isArray(anyRes?.items)) return anyRes.items as T[];
+  if (Array.isArray(anyRes?.results)) return anyRes.results as T[];
+  return [];
+}
+
+type Subject = {
+  id: number;
+  programId: number;
+  name: string;
+  code: string;
+  credits: number;
+  semester: number;
+  gridVersion?: string | null;
+};
+
+type UserRow = {
+  id: string | number;
+  role: string;
+  email: string;
+  name?: string;
+  lastName?: string;
+  cedula?: string;
+  schoolId?: number;
+  programId?: number;
+  createdAt?: string;
+};
+
+type PreRegRow = {
+  id: number;
+  email: string;
+  name?: string | null;
+  lastName?: string | null;
+  cedula?: string | null;
+  schoolId?: number | null;
+  programId?: number | null;
+  status?: "PENDING" | "INVITED" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+  createdAt?: string;
+  preRegisteredSubjects?: { subjectId: number }[];
+  subjects?: number[]; // fallback
+};
+
+function mapUserToStudent(u: UserRow): Estudiante {
+  return {
+    id: String(u.id ?? u.cedula ?? u.email),
+    nombre: u.name ?? "",
+    apellido: u.lastName ?? "",
+    email: u.email ?? "",
+    documento: u.cedula ?? "",
+    escuelaId: Number(u.schoolId ?? 0),
+    programaId: Number(u.programId ?? 0),
+    semestre: 0,
+    materiasAsignadas: [],
+    programCode: undefined,
+    createdByUserId: undefined,
+    createdAt: u.createdAt ?? new Date().toISOString(),
+    totalCredits: 0,
+    creditosPorSemestre: {},
+  };
+}
+
+// KPI card
 const StatCard = ({
   icon: Icon,
   label,
@@ -39,11 +91,9 @@ const StatCard = ({
 }) => (
   <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
     <div className="flex items-center gap-4">
-      {/* Ícono de la tarjeta */}
       <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-cyan-400/10 text-cyan-400">
         <Icon size={20} />
       </div>
-      {/* Valor y etiqueta de la métrica */}
       <div>
         <p className="text-2xl font-bold text-white">{value}</p>
         <p className="text-sm text-slate-400">{label}</p>
@@ -52,91 +102,240 @@ const StatCard = ({
   </div>
 );
 
-// Componente principal de la página de detalles de la materia.
+// ============== Page ==============
 const SubjectDetailAdmin: React.FC = () => {
-  // Define el tipo de dato para las filas de la tabla de estudiantes.
+  const navigate = useNavigate();
+  const { id, idMateria, programId } =
+    useParams<{ id?: string; idMateria?: string; programId?: string }>();
+
+  const subjectId = Number(idMateria ?? id);
+  const programIdNum = programId ? Number(programId) : undefined;
+
+  // 1) SUBJECT
+  const subjectByProgramQuery = useQuery({
+    queryKey: ["subjects-by-program", programIdNum],
+    enabled: !!programIdNum,
+    queryFn: async (): Promise<Subject | null> => {
+      const { data } = await http.get(`/subjects/program/${programIdNum}`);
+      const arr = unwrapArray<any>(data);
+      const found = arr.find((s: any) => Number(s.id) === subjectId);
+      if (!found) return null;
+      return {
+        id: Number(found.id),
+        programId: Number(found.programId),
+        name: found.name ?? found.nombre ?? "",
+        code: found.code ?? found.codigo ?? "",
+        credits: Number(found.credits ?? found.creditos ?? 0),
+        semester: Number(found.semester ?? found.semestre ?? 0),
+        gridVersion: found.gridVersion ?? null,
+      };
+    },
+  });
+
+  const programsQuery = useQuery({
+    queryKey: ["programs"],
+    enabled: !programIdNum,
+    queryFn: async (): Promise<{ id: number }[]> => {
+      const { data } = await http.get("/programs");
+      return unwrapArray<any>(data).map((p) => ({ id: Number(p.id) }));
+    },
+  });
+
+  const subjectAcrossProgramsQuery = useQuery({
+    queryKey: ["subject-across", subjectId],
+    enabled: !programIdNum && (programsQuery.data?.length ?? 0) > 0,
+    queryFn: async (): Promise<Subject | null> => {
+      const progs = programsQuery.data ?? [];
+      for (const p of progs) {
+        const { data } = await http.get(`/subjects/program/${p.id}`);
+        const arr = unwrapArray<any>(data);
+        const found = arr.find((s: any) => Number(s.id) === subjectId);
+        if (found) {
+          return {
+            id: Number(found.id),
+            programId: Number(found.programId),
+            name: found.name ?? found.nombre ?? "",
+            code: found.code ?? found.codigo ?? "",
+            credits: Number(found.credits ?? found.creditos ?? 0),
+            semester: Number(found.semester ?? found.semestre ?? 0),
+            gridVersion: found.gridVersion ?? null,
+          };
+        }
+      }
+      return null;
+    },
+  });
+
+  const subject: Subject | null =
+    programIdNum
+      ? subjectByProgramQuery.data ?? null
+      : subjectAcrossProgramsQuery.data ?? null;
+
+  // 2) USERS (admins + students)
+  const usersQuery = useQuery({
+    queryKey: ["admin-users"],
+    queryFn: async (): Promise<UserRow[]> => {
+      const { data } = await http.get("/admin/users");
+      return unwrapArray<any>(data) as UserRow[];
+    },
+    staleTime: 60_000,
+  });
+
+  // 2b) PRE-REGISTRADOS (para incluirlos como pendientes si eligieron esta materia)
+  const preRegsQuery = useQuery({
+    queryKey: ["admin-pre-registered"],
+    queryFn: async (): Promise<PreRegRow[]> => {
+      const { data } = await http.get("/admin/pre-registered");
+      return unwrapArray<any>(data) as PreRegRow[];
+    },
+    staleTime: 30_000,
+  });
+
+  const studentsAll: Estudiante[] = useMemo(
+    () =>
+      (usersQuery.data ?? [])
+        .filter((u) => String(u.role).toUpperCase() === "STUDENT")
+        .map(mapUserToStudent),
+    [usersQuery.data]
+  );
+
+  // Pre-regs que eligieron esta materia
+  const preRegsForSubject = useMemo(() => {
+    const list = preRegsQuery.data ?? [];
+    const allowed = new Set(["PENDING", "ACCEPTED"]);
+    return list.filter((p) => {
+      if (p.status && !allowed.has(String(p.status))) return false;
+      const ids =
+        (p.preRegisteredSubjects?.map((x) => Number(x.subjectId)) ??
+          p.subjects ??
+          []) as number[];
+      return ids.some((sid) => Number(sid) === subjectId);
+    });
+  }, [preRegsQuery.data, subjectId]);
+
+  // Evitar duplicar si ya hay un User con ese email
+  const existingEmails = useMemo(
+    () => new Set((usersQuery.data ?? []).map((u) => (u.email ?? "").toLowerCase())),
+    [usersQuery.data]
+  );
+
+  const preRegRowsAsStudents: Estudiante[] = useMemo(() => {
+    return preRegsForSubject
+      .filter((p) => !existingEmails.has((p.email ?? "").toLowerCase()))
+      .map((p) =>
+        mapUserToStudent({
+          id: `pre-${p.id}`,
+          role: "STUDENT",
+          email: p.email,
+          name: p.name ?? undefined,
+          lastName: p.lastName ?? undefined,
+          cedula: p.cedula ?? undefined,
+          schoolId: p.schoolId ?? undefined,
+          programId: p.programId ?? undefined,
+          createdAt: p.createdAt,
+        })
+      );
+  }, [preRegsForSubject, existingEmails]);
+
+  // "Inscritos": programaId igual a la materia + añadimos los pre-reg compatibles
+  const estudiantesInscritos: Estudiante[] = useMemo(() => {
+    if (!subject) return [];
+    const base = studentsAll.filter((s) => Number(s.programaId) === Number(subject.programId));
+    const pre = preRegRowsAsStudents.filter((s) => Number(s.programaId) === Number(subject.programId));
+    return [...base, ...pre];
+  }, [studentsAll, preRegRowsAsStudents, subject]);
+
+  // 3) RESULTADOS por estudiante
+  const resultsQuery = useQuery({
+    queryKey: ["results-by-subject", subjectId, estudiantesInscritos.map((s) => s.id)],
+    enabled: subjectId > 0 && estudiantesInscritos.length > 0,
+    queryFn: async (): Promise<Record<string, Resultado | null>> => {
+      const pairs = await Promise.all(
+        estudiantesInscritos.map(async (st) => {
+          try {
+            const { data } = await http.get(`/results/user/${st.id}`);
+            const arr = unwrapArray<any>(data);
+            const r = arr.find((x: any) => Number(x.subjectId ?? x.materiaId) === subjectId);
+            if (!r) return [st.id, null] as const;
+
+            const nota =
+              typeof r.score === "number"
+                ? r.score
+                : typeof r.nota === "number"
+                ? r.nota
+                : null;
+
+            const result: Resultado = {
+              id: String(r.id ?? `${st.id}-${subjectId}`),
+              studentId: String(st.id),
+              materiaId: String(subjectId),
+              nota: nota,
+              createdAt: r.createdAt ?? null,
+            };
+            return [st.id, result] as const;
+          } catch {
+            return [st.id, null] as const;
+          }
+        })
+      );
+      return Object.fromEntries(pairs);
+    },
+  });
+
+  // Filas tabla
   type Row = {
     id: string;
     nombre: string;
     apellido: string;
     email: string;
-    programCode: ProgramCode | "";
     notaFinal: number | null;
     estado: "Aprobado" | "Reprobado" | "Pendiente";
   };
 
-  // Obtiene el `idMateria` de la URL.
-   const { id, idMateria } = useParams<{ id?: string; idMateria?: string }>();
-  // Hook para la navegación programática.
-  const navigate = useNavigate();
-  // Memoriza el ID para evitar su re-creación.
-  const idMat = useMemo(() => String(idMateria ?? id ?? ""), [idMateria, id]);
-
-  // Busca la materia en los datos de prueba y la memoriza.
-  const materia = useMemo(
-    () => materias.find((m) => String(m.id) === idMat),
-    [idMat]
-  );
-
-  // Filtra los estudiantes inscritos en esta materia y los memoriza.
-  const estudiantesInscritos = useMemo<Estudiante[]>(
-    () =>
-      estudiantes.filter((e) =>
-        (e.materiasAsignadas ?? []).some((mid) => String(mid) === idMat),
-      ),
-    [idMat],
-  );
-
-  // Filtra los resultados de los estudiantes para esta materia y los memoriza.
-  const resultadosDeMateria = useMemo<Resultado[]>(
-    () => resultados.filter((r) => String(r.materiaId) === idMat),
-    [idMat],
-  );
-
-  // Combina la información de estudiantes y resultados en un formato de fila de tabla.
-  // Esta operación es costosa, por lo que se memoriza.
-  const rows = useMemo<Row[]>(() => {
+  const rows: Row[] = useMemo(() => {
+    const byStudent = resultsQuery.data ?? {};
     return estudiantesInscritos.map((st) => {
-      const r = resultadosDeMateria.find((x) => x.studentId === st.id);
-      const nota = typeof r?.nota === "number" ? Math.round(r!.nota) : null;
-      // Determina el estado del estudiante (Aprobado, Reprobado, Pendiente).
+      const r = byStudent[st.id] ?? null;
+      const nota =
+        r?.nota != null && !Number.isNaN(r.nota) ? Math.round(r.nota as number) : null;
       const estado: Row["estado"] =
         nota === null ? "Pendiente" : nota >= 70 ? "Aprobado" : "Reprobado";
-
       return {
         id: st.id,
         nombre: st.nombre,
         apellido: st.apellido,
         email: st.email,
-        programCode: (st.programCode ?? "") as Row["programCode"],
         notaFinal: nota,
         estado,
       };
     });
-  }, [estudiantesInscritos, resultadosDeMateria]); // Dependencias: se re-calcula si los estudiantes o resultados cambian.
+  }, [estudiantesInscritos, resultsQuery.data]);
 
-  // Calcula el promedio de la materia y lo memoriza.
+  // KPIs
   const promedio = useMemo(() => {
-    if (!resultadosDeMateria.length) return 0;
-    const total = resultadosDeMateria.reduce(
-      (sum, r) => sum + (r.nota ?? 0),
-      0,
-    );
-    return Math.round(total / resultadosDeMateria.length);
-  }, [resultadosDeMateria]);
+    const notas = rows.map((r) => r.notaFinal).filter((n): n is number => n != null);
+    if (!notas.length) return 0;
+    const total = notas.reduce((s, n) => s + n, 0);
+    return Math.round(total / notas.length);
+  }, [rows]);
 
-  // Calcula el número de estudiantes aprobados y lo memoriza.
   const aprobados = useMemo(
-    () => resultadosDeMateria.filter((r) => (r.nota ?? 0) >= 70).length,
-    [resultadosDeMateria],
+    () => rows.filter((r) => r.notaFinal != null && r.notaFinal >= 70).length,
+    [rows]
   );
 
-  // Renderizado condicional: si no se encuentra la materia, muestra un mensaje de error.
-  if (!materia) {
+  // Loading / Not found
+  const subjectLoading =
+    (programIdNum && subjectByProgramQuery.isLoading) ||
+    (!programIdNum && (programsQuery.isLoading || subjectAcrossProgramsQuery.isLoading));
+
+  if (subjectLoading) {
+    return <div className="p-8 text-slate-300">Cargando materia…</div>;
+  }
+  if (!subject) {
     return (
       <div className="p-8 text-white">
-        Materia con ID "
-        <span className="text-cyan-300">{idMat || "(vacío)"}</span>" no
+        Materia con ID <span className="text-cyan-300">{subjectId || "(vacío)"}</span> no
         encontrada.
         <div className="mt-4">
           <button
@@ -150,17 +349,35 @@ const SubjectDetailAdmin: React.FC = () => {
     );
   }
 
-  // Función para manejar la descarga del reporte en formato XLSX.
+  // Exportar XLSX
   const handleDownloadXlsx = async () => {
-    await exportMateriaReporteXLSX(materia, estudiantes, resultados);
+    const resultadosCompat: Resultado[] = rows.map((r) => ({
+      id: r.id,
+      studentId: r.id,
+      materiaId: String(subjectId),
+      nota: r.notaFinal,
+      createdAt: null,
+    }));
+    // @ts-ignore helper espera shape similar
+    await exportMateriaReporteXLSX(
+      {
+        id: subject.id,
+        nombre: subject.name,
+        codigo: subject.code,
+        creditos: subject.credits,
+        semestre: subject.semester,
+        programaId: subject.programId,
+      },
+      estudiantesInscritos,
+      resultadosCompat
+    );
   };
 
-  // Renderiza la interfaz de usuario completa.
+  // ============== UI ==============
   return (
     <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#02013A] to-[#000085] p-4 text-white">
       <div className="w-full max-w-screen-2xl rounded-3xl border border-slate-800 bg-slate-900/30 p-8 shadow-2xl backdrop-blur-xl">
         <header className="mb-8">
-          {/* Botón para regresar a la página anterior. */}
           <button
             onClick={() => navigate(-1)}
             className="group mb-4 flex items-center gap-2 text-slate-400 hover:text-cyan-400"
@@ -168,15 +385,13 @@ const SubjectDetailAdmin: React.FC = () => {
             <IoArrowBack />
             <span>Volver a la Lista de Materias</span>
           </button>
-          {/* Título y subtítulo */}
+
           <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
-              <h1 className="text-3xl font-bold">{materia.nombre}</h1>
-              <p className="mt-1 text-slate-400">
-                Resultados y estadísticas del curso.
-              </p>
+              <h1 className="text-3xl font-bold">{subject.name}</h1>
+              <p className="mt-1 text-slate-400">Resultados y estadísticas del curso.</p>
             </div>
-            {/* Botón de descarga del reporte */}
+
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={handleDownloadXlsx}
@@ -188,44 +403,31 @@ const SubjectDetailAdmin: React.FC = () => {
           </div>
         </header>
 
-        {/* Tarjetas de estadísticas. */}
         <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard
-            icon={FiUsers}
-            label="Estudiantes Inscritos"
-            value={estudiantesInscritos.length}
-          />
-          <StatCard
-            icon={FiBarChart2}
-            label="Promedio del Curso"
-            value={`${promedio}%`}
-          />
+          <StatCard icon={FiUsers} label="Estudiantes Inscritos" value={rows.length} />
+          <StatCard icon={FiBarChart2} label="Promedio del Curso" value={`${promedio}%`} />
           <StatCard icon={FiCheckCircle} label="Aprobados" value={aprobados} />
           <StatCard
             icon={FiXCircle}
             label="Reprobados"
-            value={resultadosDeMateria.length - aprobados}
+            value={rows.filter((r) => r.notaFinal != null && r.notaFinal < 70).length}
           />
         </div>
 
-        {/* Tabla de estudiantes inscritos. */}
         <main className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/50">
           <table className="w-full text-sm">
             <thead className="border-b border-white/10">
               <tr>
                 <th className="py-3 px-4 text-left">Estudiante</th>
                 <th className="py-3 px-4 text-left">Correo</th>
-                <th className="py-3 px-4 text-left">Nivel</th>
                 <th className="py-3 px-4 text-left">Nota final</th>
                 <th className="py-3 px-4 text-left">Estado</th>
               </tr>
             </thead>
-
             <tbody>
-              {/* Renderiza un mensaje si no hay estudiantes, de lo contrario, renderiza las filas. */}
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-6 text-center text-white/60">
+                  <td colSpan={4} className="py-6 text-center text-white/60">
                     Sin inscritos
                   </td>
                 </tr>
@@ -236,19 +438,8 @@ const SubjectDetailAdmin: React.FC = () => {
                       {r.nombre} {r.apellido}
                     </td>
                     <td className="py-3 px-4">{r.email}</td>
+                    <td className="py-3 px-4">{r.notaFinal == null ? "—" : `${r.notaFinal}%`}</td>
                     <td className="py-3 px-4">
-                      {/* Lógica para mostrar el nivel de la materia. */}
-                      {r.programCode === "1TC01"
-                        ? "Técnico"
-                        : r.programCode === "1GC01"
-                          ? "Tecnólogo"
-                          : "Profesional"}
-                    </td>
-                    <td className="py-3 px-4">
-                      {r.notaFinal === null ? "—" : `${r.notaFinal}%`}
-                    </td>
-                    <td className="py-3 px-4">
-                      {/* Renderiza la etiqueta del estado con un color diferente según el estado. */}
                       {r.estado === "Aprobado" && (
                         <span className="inline-flex items-center rounded-full bg-emerald-600/10 text-emerald-400 px-2 py-0.5">
                           Aprobado
