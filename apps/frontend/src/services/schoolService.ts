@@ -1,6 +1,9 @@
-import api from "./api";
+// src/services/schoolsService.ts
+import { http } from "@/services/http";
 
-export const getSchools = async () => {
-  const response = await api.get("/schools");
-  return response.data;
-};
+export type Escuela = { id: number; name?: string; nombre?: string };
+
+export async function listSchools() {
+  const { data } = await http.get<Escuela[]>("/schools");
+  return Array.isArray(data) ? data : (data as any)?.data ?? [];
+}
