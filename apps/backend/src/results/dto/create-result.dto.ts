@@ -1,38 +1,21 @@
-import { IsArray, IsNumber, IsOptional, IsString, Min, Max, ValidateNested } from 'class-validator';
-import { Type } from 'class-transformer';
-
-class AnswerDto {
-  @IsString()
-  questionId: string;
-
-  // puede ser texto, índice, etc. Para mock lo dejamos flexible como string
-  @IsString()
-  answer: string;
-
-  // opcional: si algún tipo de pregunta marca correct en el front
-  @IsOptional()
-  correct?: boolean;
-}
+// apps/backend/src/results/dto/create-result.dto.ts
+import { IsArray, IsInt, IsNumber, IsOptional } from 'class-validator';
 
 export class CreateResultDto {
-  // En mock, puedes usar el email como userId para simplificar
-  @IsString()
-  userId: string;
+  @IsInt()
+  userId!: number;
 
-  @IsString()
-  moduleId: string;
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => AnswerDto)
-  answers: AnswerDto[];
+  @IsInt()
+  moduleId!: number;
 
   @IsNumber()
-  @Min(0)
-  @Max(100)
-  score: number;
+  totalScore!: number;
 
   @IsOptional()
-  @IsNumber()
+  @IsInt()
   timeSeconds?: number;
+
+  @IsOptional()
+  @IsArray()
+  answers?: any[];
 }
