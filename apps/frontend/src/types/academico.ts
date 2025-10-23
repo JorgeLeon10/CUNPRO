@@ -120,14 +120,14 @@ export type SubjectLite = {
   semester: number;
   uiTemplate?: 'P1' | 'P2' | 'P3'; 
 
-  
+
 };
 
 export type QuestionBlockResponse = {
   subject: { id: number; name: string; credits: number; uiTemplate?: 'P1'|'P2'|'P3' }; 
   block: number;
   items: QuestionItem[]; // SIEMPRE 6
-
+//Para jorgue
 };
 
 
