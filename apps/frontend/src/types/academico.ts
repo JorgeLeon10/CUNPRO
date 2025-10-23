@@ -9,7 +9,7 @@ export type UiTemplate = 'P1' | 'P2' | 'P3';
 export type Escuela = {
   id: number;
   nombre: string;
-  icono: ElementType;
+  icono?: ElementType | null;
 };
 
 /**
@@ -19,6 +19,8 @@ export type Programa = {
   id: number;
   escuelaId: number;
   nombre: string;
+  totalSemesters: number;      // <-- agrega esto
+  gridVersion: string | null;  // <-- y esto (si lo usas en el mapper)
 };
 
 /**
@@ -117,12 +119,15 @@ export type SubjectLite = {
   credits: number;
   semester: number;
   uiTemplate?: 'P1' | 'P2' | 'P3'; 
+
+
 };
 
 export type QuestionBlockResponse = {
   subject: { id: number; name: string; credits: number; uiTemplate?: 'P1'|'P2'|'P3' }; 
   block: number;
   items: QuestionItem[]; // SIEMPRE 6
+//Para jorgue
 };
 
 

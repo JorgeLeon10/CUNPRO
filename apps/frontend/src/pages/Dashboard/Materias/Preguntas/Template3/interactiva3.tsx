@@ -212,16 +212,16 @@ const handleQuickPlace = (item: PalabraClave) => {
                 whileHover={{ y: -5, scale: 1.05 }}
               >
                 <div
-                  draggable
-                  onDragStart={(e) => handleDragStart(e, palabra)}
-                  onDragEnd={handleDragEnd}
-                  onClick={() => handleQuickPlace(palabra)} // 👈 vuelve a colocar por clic
-                  className="bg-gradient-to-br from-indigo-800 to-indigo-900 rounded-lg font-semibold cursor-grab active:cursor-grabbing border border-indigo-700"
-                  role="button"
-                  aria-label={`Colocar ${palabra.texto} en el siguiente hueco`}
-                >
-                  <div className="px-5 py-2">{palabra.texto}</div>
-                </div>
+                draggable
+                onDragStart={(e) => handleDragStart(e, palabra)}
+                onDragEnd={handleDragEnd}
+                onClick={() => handleQuickPlace(palabra)} // 👈 vuelve a colocar por clic
+                className="bg-gradient-to-br from-indigo-800 to-indigo-900 rounded-lg font-semibold cursor-grab active:cursor-grabbing border border-indigo-700"
+                role="button"
+                aria-label={`Colocar ${palabra.texto} en el siguiente hueco`}
+              >
+                <div className="px-5 py-2">{palabra.texto}</div>
+              </div>
               </motion.div>
             ))}
         </div>

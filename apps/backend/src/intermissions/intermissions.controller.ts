@@ -1,3 +1,4 @@
+// apps/backend/src/intermissions/intermissions.controller.ts
 import {
   Body, Controller, Get, Param, ParseIntPipe, Post, Req, UseGuards,
 } from '@nestjs/common';

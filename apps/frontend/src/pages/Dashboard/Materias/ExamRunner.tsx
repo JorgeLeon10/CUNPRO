@@ -66,58 +66,52 @@ export default function ExamRunner() {
   // Hook persistente de tiempo (rehidrata en F5 y cambia al cambiar questionId)
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
-
-
-    // ⬇️ NUEVO: guarda SIEMPRE lo último que el usuario dejó (parcial o completo)
-  const latestAnswerRef = useRef<string | string[] | null>(null);
-
-  function latestAnswerHasContent(ans: unknown) {
-    if (Array.isArray(ans)) {
-      return ans.some((x) => typeof x === "string" && x.trim() !== "");
-    }
-    if (typeof ans === "string") {
-      return ans.trim() !== "";
-    }
-    return ans != null;
-  }
-
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function normalizeAnswer(q: any | null, raw: any) {
-    if (!q) return raw;
+// ===== helper: normalizar respuesta a IDs o texto según tipo =====
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeAnswer(q: any | null, raw: any) {
+  if (!q) return raw;
 
-    // MULTIPLE CHOICE y CASO DE ESTUDIO (opción única)
-      if ((q.tipo === "multiple" || q.tipo === "caso")) {
-        if (typeof raw === "string") {
-          // 1) Si viene el texto directo → mapear por texto
-          const direct = q.__meta?.textToId?.[raw];
-          if (direct) return direct;
-
-          // 2) Si viene un id local del UI (opt-<idx>-<texto>) → limpiar y mapear
-          const cleaned = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
-          const byCleaned = q.__meta?.textToId?.[cleaned];
-          if (byCleaned) return byCleaned;
-
-          // 3) Fallback
-          return raw;
-        }
-        return raw;
-      }
-
-    // ORDERING / ELIMINATION
-    // - Si ya emites ids desde el componente, pasa directo
-    // - Si emites textos, traduce vía __meta.labelToId
-    if (q.tipo === "interactiva" && q.__meta?.labelToId) {
-      if (Array.isArray(raw)) {
-        return raw.map((t) => q.__meta.labelToId[t] ?? t);
-      }
-      if (typeof raw === "string") {
-        return q.__meta.labelToId[raw] ?? raw;
-      }
+  // MULTIPLE CHOICE → el backend espera TEXTO (no id)
+  if (q.tipo === "multiple" || q.__meta?.kind === "MULTIPLE_CHOICE") {
+    if (typeof raw === "string") {
+      // Si alguna plantilla mandó un id local tipo "opt-2-<texto>", recupera texto
+      const text = raw.startsWith("opt-") ? raw.replace(/^opt-\d+-/, "") : raw;
+      return text;
     }
-
     return raw;
   }
+
+  // CASE STUDY → por defecto preferimos TEXTO.
+  // Si alguna plantilla envía 'id' crudo y el mapper trae idToLabel, mapeamos id→texto.
+  if (q.tipo === "caso" || q.__meta?.kind === "CASE_STUDY") {
+    if (q.__meta?.idToLabel) {
+      if (Array.isArray(raw)) return raw.map((v) => q.__meta.idToLabel[v] ?? v);
+      if (typeof raw === "string") return q.__meta.idToLabel[raw] ?? raw;
+    }
+    return raw; // si no hay mapa, deja tal cual (texto o id)
+  }
+
+  // INTERACTIVE: FILL_IN_BLANKS → mantener mapeo texto→id (array)
+  if (q.tipo === "interactiva" && q.__meta?.variant === "FILL_IN_BLANKS") {
+    if (Array.isArray(raw) && q.__meta?.labelToId) {
+      return raw.map((t) => q.__meta.labelToId[t] ?? t);
+    }
+    return raw;
+  }
+
+  // INTERACTIVE: ORDERING / ELIMINATION → mantener mapeo texto→id
+  if (q.tipo === "interactiva" && q.__meta?.labelToId) {
+    if (Array.isArray(raw)) {
+      return raw.map((t) => q.__meta.labelToId[t] ?? t);
+    }
+    if (typeof raw === "string") {
+      return q.__meta.labelToId[raw] ?? raw;
+    }
+  }
+
+  return raw;
+}
 
   // Carga/rehidratación inicial
   useEffect(() => {
@@ -158,8 +152,8 @@ export default function ExamRunner() {
   }, [aId, nav, attemptIdStr]);
 
   // Autoadelantar si se agota el tiempo
-    useEffect(() => {
-    if (remaining === 0) void persistIfAnyAndNext();
+  useEffect(() => {
+    if (remaining === 0) void onResponder("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [remaining]);
 
@@ -188,18 +182,6 @@ export default function ExamRunner() {
       return false;
     }
   }
-
-  // ⬇️ NUEVO: si hay algo, lo envía; si no, manda vacío (como antes)
-  async function persistIfAnyAndNext() {
-    const ans = latestAnswerHasContent(latestAnswerRef.current)
-      ? latestAnswerRef.current
-      : ""; // sin contenido → vacío, conservas tu comportamiento histórico
-
-    await onResponder(ans);
-    // opcional: limpiar el ref si quieres evitar reenvíos accidentales
-    latestAnswerRef.current = null;
-  }
-
 
   // Responder/avanzar
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -308,21 +290,21 @@ export default function ExamRunner() {
     {/* Contenido */}
     <div className="mx-auto px-4">
       {(() => {
-        const P = Plantilla;
-        return P && qFE ? (
-          <P
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            {...(qFE as any)}
-            onChange={(val: string | string[] | null) => {
-              setRespuestaActual(val);          // sigue igual
-              latestAnswerRef.current = val;    // ⬅️ NUEVO: guarda lo último
-            }}
-            onValidityChange={setPuedeContinuar}
-          />
-        ) : (
-          <p className="text-white text-center">Cargando pregunta…</p>
-        );
-      })()}
+  const P = Plantilla;
+  return P && qFE ? (
+            // 👇 clave única por pregunta + questionKey para los resets internos de la plantilla
+            <P
+              key={state.questionId}
+              questionKey={state.questionId}
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              {...(qFE as any)}
+              onChange={setRespuestaActual}
+              onValidityChange={setPuedeContinuar}
+            />
+          ) : (
+            <p className="text-white text-center">Cargando pregunta…</p>
+          );
+        })()}
 
       <div className="flex justify-center mt-8 mb-8">
         <button

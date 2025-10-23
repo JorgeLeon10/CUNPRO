@@ -1,12 +1,7 @@
 // src/pages/Admin/components/StudentForm.tsx
-// Importa hooks de React: `useState` para gestionar el estado del formulario y `useMemo` para optimizar los cálculos.
 import React, { useState, useMemo } from "react";
-// Importa `motion` de Framer Motion para animaciones de entrada y salida.
 import { motion } from "framer-motion";
-// Importa el ícono de cerrar.
 import { FiX } from "react-icons/fi";
-
-// Importa los datos de prueba y los tipos de datos necesarios.
 
 import type {
   Estudiante,
@@ -16,22 +11,20 @@ import type {
   AdminUser,
 } from "../../../types/academico";
 
-// Importa las funciones utilitarias para calcular créditos.
 import { sumCreditsByMateriaId, sumCreditsBySemester } from "@/types/credits";
+import { useCreatePreReg } from "@/hooks/usePreRegistered";
 
-// Define las propiedades (`props`) que el componente recibirá.
 type Props = {
-  studentToEdit: Estudiante | null; // Datos del estudiante si se está editando.
-  onSave: (student: Estudiante) => void; // Función para guardar los cambios.
-  onCancel: () => void; // Función para cancelar el formulario.
-  currentAdminId?: string; // ID del administrador actual.
+  studentToEdit: Estudiante | null;
+  onSave: (student: Estudiante) => void; // (lo mantenemos por compatibilidad, aunque ya no es necesario)
+  onCancel: () => void;
+  currentAdminId?: string;
   escuelas: Escuela[];
   programas: Programa[];
   materias: Materia[];
   admins: AdminUser[];
 };
 
-// Componente principal del formulario.
 export const StudentForm = ({
   studentToEdit,
   onSave,
@@ -42,8 +35,8 @@ export const StudentForm = ({
   materias,
   admins,
 }: Props) => {
-  // Estado que gestiona los datos del formulario.
-  // Se inicializa con los datos del estudiante a editar o con valores vacíos para uno nuevo.
+  const createMut = useCreatePreReg();
+
   const [formData, setFormData] = useState<Estudiante>(
     studentToEdit || {
       id: Date.now().toString(),
@@ -53,7 +46,7 @@ export const StudentForm = ({
       documento: "",
       escuelaId: 0,
       programaId: 0,
-      semestre: 0, // Usado como FILTRO, no como un valor estático del estudiante.
+      semestre: 0, // 0 => todos (solo filtro)
       materiasAsignadas: [],
       programCode: undefined,
       createdByUserId: undefined,
@@ -63,20 +56,14 @@ export const StudentForm = ({
     },
   );
 
-  /**
-   * Programas disponibles según la escuela seleccionada.
-   * Se memoriza para evitar re-cálculos innecesarios.
-   */
+  // contraseña para el pre-registro
+  const [password, setPassword] = useState("");
+
   const programasDisponibles = useMemo(
     () => programas.filter((p) => p.escuelaId === Number(formData.escuelaId)),
-    [formData.escuelaId],
+    [formData.escuelaId, programas],
   );
 
-  /**
-   * Materias disponibles según el programa y el semestre seleccionados.
-   * El semestre actúa como un filtro dinámico.
-   * Se memoriza para optimizar.
-   */
   const materiasDisponibles = useMemo(
     () =>
       materias.filter(
@@ -85,26 +72,19 @@ export const StudentForm = ({
           (Number(formData.semestre) === 0 ||
             m.semestre === Number(formData.semestre)),
       ),
-    [formData.programaId, formData.semestre],
+    [formData.programaId, formData.semestre, materias],
   );
 
-  /**
-   * Créditos totales y por semestre de las materias seleccionadas.
-   * Se calculan y memorizan en tiempo real.
-   */
   const creditosPorSemestre = useMemo(
     () => sumCreditsBySemester(formData.materiasAsignadas, materias),
-    [formData.materiasAsignadas],
-  );
-  const totalCreditos = useMemo(
-    () => sumCreditsByMateriaId(formData.materiasAsignadas, materias),
-    [formData.materiasAsignadas],
+    [formData.materiasAsignadas, materias],
   );
 
-  /**
-   * Manejador de cambios para los inputs y selects.
-   * Actualiza el estado del formulario (`formData`).
-   */
+  const totalCreditos = useMemo(
+    () => sumCreditsByMateriaId(formData.materiasAsignadas, materias),
+    [formData.materiasAsignadas, materias],
+  );
+
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
@@ -114,20 +94,15 @@ export const StudentForm = ({
 
     let next = { ...formData, [name]: parsed };
 
-    // Lógica para reiniciar campos dependientes cuando se cambia una opción superior.
     if (name === "escuelaId") {
       next = { ...next, programaId: 0, semestre: 0, materiasAsignadas: [] };
     }
     if (name === "programaId") {
       next = { ...next, semestre: 0, materiasAsignadas: [] };
     }
-    // El cambio de semestre ahora solo filtra, no borra las materias seleccionadas.
     setFormData(next);
   };
 
-  /**
-   * Manejador para agregar o quitar materias de la lista de asignadas.
-   */
   const handleMateriaToggle = (materiaId: string) => {
     const isSelected = formData.materiasAsignadas.includes(materiaId);
     const nuevas = isSelected
@@ -136,31 +111,92 @@ export const StudentForm = ({
     setFormData({ ...formData, materiasAsignadas: nuevas });
   };
 
-  /**
-   * Manejador para el envío del formulario.
-   * Prepara los datos finales (creador, fecha, créditos) antes de llamar a `onSave`.
-   */
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const adminId = currentAdminId || "a1";
-    const nowIso = new Date().toISOString();
-
-    const payload: Estudiante = {
-      ...formData,
-      createdByUserId: formData.createdByUserId || adminId,
-      createdAt: formData.createdAt || nowIso,
-      totalCredits: sumCreditsByMateriaId(formData.materiasAsignadas, materias),
-      creditosPorSemestre: sumCreditsBySemester(
-        formData.materiasAsignadas,
-        materias,
-      ),
-    };
-
-    onSave(payload);
+  const handleSelectAll = () => {
+    const ids = materiasDisponibles.map((m) => m.id);
+    setFormData((f) => ({ ...f, materiasAsignadas: ids }));
   };
 
+  const handleClearSelection = () => {
+    setFormData((f) => ({ ...f, materiasAsignadas: [] }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // Validaciones mínimas
+    if (!password || password.length < 8) {
+      alert("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (
+      !formData.nombre ||
+      !formData.apellido ||
+      !formData.email ||
+      !formData.documento ||
+      !formData.escuelaId ||
+      !formData.programaId
+    ) {
+      alert("Completa los campos obligatorios.");
+      return;
+    }
+    if (formData.materiasAsignadas.length === 0) {
+      alert("Selecciona al menos una materia.");
+      return;
+    }
+
+    // Si el backend requiere un semestre concreto, toma 1 cuando el filtro esté en 0
+    const semesterForDTO = Number(formData.semestre) || 1;
+
+    const dto = {
+      email: formData.email,
+      password,
+      cedula: formData.documento,
+      name: formData.nombre,
+      lastName: formData.apellido,
+      schoolId: Number(formData.escuelaId),
+      programId: Number(formData.programaId),
+      semester: semesterForDTO,
+      subjects: formData.materiasAsignadas.map((id) => Number(id)),
+    };
+
+    createMut.mutate(dto, {
+      onSuccess: () => {
+        // Payload “estudiante” solo para mantener compatibilidad con onSave si lo usas en otra parte
+        const adminId = currentAdminId || "a1";
+        const nowIso = new Date().toISOString();
+        const payload: Estudiante = {
+          ...formData,
+          createdByUserId: formData.createdByUserId || adminId,
+          createdAt: formData.createdAt || nowIso,
+          totalCredits: totalCreditos,
+          creditosPorSemestre,
+        };
+        onSave(payload);
+
+        alert("Pre-registro creado correctamente");
+        onCancel();
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onError: (err: any) => {
+        const msg = err?.response?.data?.message ?? "Error al pre-registrar";
+        alert(msg);
+      },
+    });
+  };
+
+  const isSubmitDisabled =
+    createMut.isPending ||
+    !formData.nombre ||
+    !formData.apellido ||
+    !formData.email ||
+    !formData.documento ||
+    !formData.escuelaId ||
+    !formData.programaId ||
+    !password ||
+    password.length < 8 ||
+    formData.materiasAsignadas.length === 0;
+
   return (
-    // Contenedor principal del modal, animado con Framer Motion.
     <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
       initial={{ opacity: 0 }}
@@ -169,18 +205,15 @@ export const StudentForm = ({
     >
       <motion.div
         className="relative w-full max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl"
-        // Animación de entrada y salida del modal.
         initial={{ y: -50, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 50, opacity: 0 }}
         transition={{ type: "spring", stiffness: 300, damping: 30 }}
       >
-        {/* Encabezado del modal */}
         <div className="flex items-center justify-between border-b border-slate-800 p-6">
           <h2 className="text-2xl font-bold text-white">
             {studentToEdit ? "Editar Estudiante" : "Registrar Nuevo Estudiante"}
           </h2>
-          {/* Botón de cerrar */}
           <button
             onClick={onCancel}
             className="rounded-full p-2 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
@@ -189,12 +222,7 @@ export const StudentForm = ({
           </button>
         </div>
 
-        {/* Formulario */}
-        <form
-          onSubmit={handleSubmit}
-          className="max-h-[80vh] overflow-y-auto p-6"
-        >
-          {/* Campos de información básica */}
+        <form onSubmit={handleSubmit} className="max-h-[80vh] overflow-y-auto p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <input
               name="nombre"
@@ -229,8 +257,16 @@ export const StudentForm = ({
               required
               className="input-style"
             />
+            <input
+              type="password"
+              name="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Contraseña temporal (min. 8)"
+              required
+              className="input-style"
+            />
 
-            {/* Selectores de Escuela, Programa y Semestre */}
             <select
               name="escuelaId"
               value={formData.escuelaId}
@@ -247,6 +283,7 @@ export const StudentForm = ({
                 </option>
               ))}
             </select>
+
             <select
               name="programaId"
               value={formData.programaId}
@@ -264,6 +301,7 @@ export const StudentForm = ({
                 </option>
               ))}
             </select>
+
             <select
               name="semestre"
               value={formData.semestre}
@@ -272,7 +310,7 @@ export const StudentForm = ({
               className="input-style md:col-span-2"
             >
               <option value={0} className="text-black">
-                Todos los semestres
+                Todos los semestres (filtro)
               </option>
               {[...Array(10).keys()].map((i) => (
                 <option key={i + 1} value={i + 1} className="text-black">
@@ -282,15 +320,31 @@ export const StudentForm = ({
             </select>
           </div>
 
-          {/* Sección de asignación de materias y contadores */}
           {materiasDisponibles.length > 0 && (
             <div className="mt-6 border-t border-slate-800 pt-6">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold text-white">
                   Asignar Materias
                 </h3>
-                {/* Visualización de los créditos por semestre y totales. */}
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                    onClick={handleSelectAll}
+                  >
+                    Seleccionar todas (semestre)
+                  </button>
+                  <button
+                    type="button"
+                    className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                    onClick={handleClearSelection}
+                  >
+                    Limpiar selección
+                  </button>
+                  <span className="text-xs text-slate-400">
+                    {formData.materiasAsignadas.length} materias
+                  </span>
+
                   {Object.entries(creditosPorSemestre)
                     .sort(([a], [b]) => Number(a) - Number(b))
                     .map(([sem, cr]) => (
@@ -307,14 +361,12 @@ export const StudentForm = ({
                 </div>
               </div>
 
-              {/* Lista de materias disponibles */}
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {materiasDisponibles.map((materia) => {
                   const checked = formData.materiasAsignadas.includes(
                     materia.id,
                   );
                   return (
-                    // Etiqueta que actúa como un botón de selección.
                     <label
                       key={materia.id}
                       className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg p-3 transition-colors ${
@@ -344,7 +396,6 @@ export const StudentForm = ({
             </div>
           )}
 
-          {/* Botones de acción del formulario */}
           <div className="mt-8 flex justify-end gap-4 border-t border-slate-800 pt-6">
             <button
               type="button"
@@ -355,23 +406,13 @@ export const StudentForm = ({
             </button>
             <button
               type="submit"
+              disabled={isSubmitDisabled}
               className="rounded-lg bg-cyan-500 px-6 py-2.5 font-semibold text-slate-900 shadow-lg shadow-cyan-500/20 transition-all hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60"
-              // El botón se deshabilita si los campos obligatorios están vacíos.
-              disabled={
-                !formData.nombre ||
-                !formData.apellido ||
-                !formData.email ||
-                !formData.documento ||
-                !formData.escuelaId ||
-                !formData.programaId ||
-                formData.materiasAsignadas.length === 0
-              }
             >
-              Guardar Cambios
+              {createMut.isPending ? "Creando…" : "Crear Pre-registro"}
             </button>
           </div>
 
-          {/* Información del creador (solo para visualización) */}
           <div className="mt-3 text-right text-xs text-slate-500">
             Registrará como:{" "}
             <span className="font-medium text-slate-300">

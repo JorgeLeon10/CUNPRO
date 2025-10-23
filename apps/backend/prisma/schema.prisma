@@ -1,4 +1,6 @@
-// prisma/schema.prisma
+// ============================================
+// GENERATOR & DATASOURCE
+// ============================================
 generator client {
   provider = "prisma-client-js"
 }
@@ -8,15 +10,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ============================================
+// ENUMS
+// ============================================
+
 enum Role {
   ADMIN
   STUDENT
 }
 
 enum QuestionType {
-  INTERACTIVE
   MULTIPLE_CHOICE
+  TRUE_FALSE
   CASE_STUDY
+  INTERACTIVE
 }
 
 enum AttemptStatus {
@@ -37,12 +44,58 @@ enum IntermissionStep {
   FINISHED
 }
 
-// 👇 NUEVO: ciclos de formación
 enum CycleCode {
-  T // Técnico
-  G // Tecnólogo
-  P // Profesional
+  T
+  G
+  P
 }
+
+// NUEVO: estado de pre-registro
+enum PreRegisteredStatus {
+  PENDING
+  INVITED
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+// ============================================
+// MODELOS BASE
+// ============================================
+
+model School {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  programs      Program[]
+  PreRegistered PreRegistered[]
+}
+
+model Program {
+  id             Int      @id @default(autoincrement())
+  name           String
+  schoolId       Int
+  totalSemesters Int      @default(8)
+  gridVersion    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subjects      Subject[]
+  PreRegistered PreRegistered[]
+  User          User[]          @relation("ProgramUsers")
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@unique([schoolId, name], name: "schoolId_name")
+  @@index([schoolId])
+}
+
+// ============================================
+// INTERMISSION (debe ir antes de User y Subject)
+// ============================================
 
 model Intermission {
   id         Int              @id @default(autoincrement())
@@ -63,33 +116,9 @@ model Intermission {
   @@index([userId])
 }
 
-model School {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  users         User[]
-  programs      Program[]
-  PreRegistered PreRegistered[]
-}
-
-model Program {
-  id             Int      @id @default(autoincrement())
-  name           String   @unique
-  schoolId       Int
-  totalSemesters Int      @default(8)
-  gridVersion    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  school        School          @relation(fields: [schoolId], references: [id], onDelete: Restrict)
-  subjects      Subject[]
-  PreRegistered PreRegistered[]
-  User          User[]          @relation("ProgramUsers")
-
-  @@index([schoolId])
-}
+// ============================================
+// SUBJECTS & RELATED MODELS
+// ============================================
 
 model Subject {
   id          Int      @id @default(autoincrement())
@@ -104,28 +133,18 @@ model Subject {
 
   uiTemplate UiTemplate @default(P1)
 
-  program       Program        @relation(fields: [programId], references: [id], onDelete: Cascade)
-  modules       Module[]
-  questions     Question[]
-  results       Result[]
-  attempts      Attempt[]
-  intermissions Intermission[]
-  subjectCycles SubjectCycle[]
+  program               Program                @relation(fields: [programId], references: [id], onDelete: Cascade)
+  modules               Module[]
+  questions             Question[]
+  results               Result[]
+  attempts              Attempt[]
+  intermissions         Intermission[]
+  subjectCycles         SubjectCycle[]
+  preRegisteredSubjects PreRegisteredSubject[]
 
-  @@unique([programId, code, semester], name: "programId_code_semester") // 👈 NUEVO
+  @@unique([programId, code, semester], name: "programId_code_semester")
   @@index([programId])
   @@index([programId, semester])
-}
-
-model SubjectCycle {
-  id        Int       @id @default(autoincrement())
-  subjectId Int
-  cycleCode CycleCode
-
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-
-  @@unique([subjectId, cycleCode], name: "subjectId_cycleCode")
-  @@index([subjectId])
 }
 
 model Module {
@@ -139,6 +158,21 @@ model Module {
 
   @@index([subjectId])
 }
+
+model SubjectCycle {
+  id        Int       @id @default(autoincrement())
+  subjectId Int
+  cycleCode CycleCode
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([subjectId, cycleCode], name: "subjectId_cycleCode")
+  @@index([subjectId])
+}
+
+// ============================================
+// USER & PREREGISTERED
+// ============================================
 
 model User {
   id        Int      @id @default(autoincrement())
@@ -160,6 +194,9 @@ model User {
   results       Result[]
   attempts      Attempt[]
   intermissions Intermission[]
+
+  // quién creó pre-registros (admin)
+  createdPreRegistrations PreRegistered[] @relation("UserCreatedPreRegs")
 }
 
 model PreRegistered {
@@ -176,13 +213,43 @@ model PreRegistered {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // NUEVOS campos para gestionar la invitación
+  createdByUserId Int?
+  inviteToken     String?
+  inviteExpiresAt DateTime?
+  status          PreRegisteredStatus @default(PENDING)
+
   school  School?  @relation(fields: [schoolId], references: [id])
   program Program? @relation(fields: [programId], references: [id])
+
+  // Relación con el admin que lo creó
+  createdByUser User? @relation("UserCreatedPreRegs", fields: [createdByUserId], references: [id])
+
+  // Materias asignadas a este pre-registrado
+  preRegisteredSubjects PreRegisteredSubject[]
 
   @@index([schoolId])
   @@index([programId])
   @@index([programId, semester])
+  @@index([createdByUserId])
 }
+
+model PreRegisteredSubject {
+  id              Int @id @default(autoincrement())
+  preRegisteredId Int
+  subjectId       Int
+
+  preRegistered PreRegistered @relation(fields: [preRegisteredId], references: [id], onDelete: Cascade)
+  subject       Subject       @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@unique([preRegisteredId, subjectId])
+  @@index([preRegisteredId])
+  @@index([subjectId])
+}
+
+// ============================================
+// QUESTIONS & ATTEMPTS
+// ============================================
 
 model Question {
   id        Int          @id @default(autoincrement())
@@ -195,26 +262,14 @@ model Question {
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
+  attempts AttemptItem[]
+
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   @@unique([subjectId, block, text])
   @@index([subjectId])
   @@index([subjectId, block])
   @@index([type])
-}
-
-model Result {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  subjectId Int
-  score     Int
-  createdAt DateTime @default(now())
-
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, subjectId])
-  @@index([subjectId])
 }
 
 model Attempt {
@@ -225,15 +280,14 @@ model Attempt {
   status        AttemptStatus @default(IN_PROGRESS)
   startedAt     DateTime      @default(now())
   finishedAt    DateTime?
-  score         Int           @default(0)
+  score         Float         @default(0)
   total         Int           @default(6)
   attemptNumber Int           @default(1)
   timedOut      Boolean       @default(false)
-
   questionOrder Json?
-  currentIndex  Int   @default(0)
+  currentIndex  Int           @default(0)
 
-  items AttemptItem[]
+  items AttemptItem[] @relation("AttemptItems")
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
@@ -251,7 +305,30 @@ model AttemptItem {
   isCorrect   Boolean
   timeMs      Int     @default(0)
 
-  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  attempt  Attempt  @relation("AttemptItems", fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
 
-  @@index([questionId])
+// ============================================
+// RESULTS
+// ============================================
+
+model Result {
+  id               Int      @id @default(autoincrement())
+  userId           Int
+  subjectId        Int
+  createdAt        DateTime @default(now())
+  credits          Int      @default(2)
+  totalScore       Float    @default(0)
+  totalScoreBlock1 Float?
+  totalScoreBlock2 Float?
+  totalScoreBlock3 Float?
+  totalScoreBlock4 Float?
+  totalScoreBlock5 Float?
+
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId])
+  @@index([subjectId])
 }

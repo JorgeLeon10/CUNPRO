@@ -24,6 +24,8 @@ import CentroMensajes from "../pages/Dashboard/ResultsButtons/CentroMensajes";
 import ProgressAcademic from "../pages/Dashboard/ResultsButtons/ProgressAcademic";
 import ResultadosHomologacion from "../pages/Dashboard/ResultsButtons/ResultadosHomologacion";
 
+// ===== Admin layout + páginas =====
+import AdminLayout from "@/pages/Admin/Components/AdminLayout";
 import ProgramsAdmin from "../pages/Admin/Pages/ProgramsAdmin";
 import SchoolsAdmin from "../pages/Admin/Pages/SchoolsAdmin";
 import SubjectsAdmin from "../pages/Admin/Pages/SubjectsAdmin";
@@ -31,6 +33,8 @@ import StudentsAdmin from "../pages/Admin/Pages/StudentsAdmin";
 import StudentDetailAdmin from "../pages/Admin/Pages/StudentDetailAdmin";
 import StudentSearchAdmin from "../pages/Admin/Pages/StudentSearchAdmin";
 import SubjectDetailAdmin from "../pages/Admin/Pages/SubjectDetailAdmin";
+import UsersAdmin from "@/pages/Admin/Pages/UsersAdmin";
+import PreRegisteredAdmin from "@/pages/Admin/Pages/PreRegisteredAdmin";
 
 import RachaIntermediaPage from "@/pages/Dashboard/Materias/Preguntas/RachaIntermediaPage";
 import GlobalFlowGuard from "@/router/GlobalFlowGuard";
@@ -103,111 +107,33 @@ export default function AppRouter() {
             </Route>
           </Route>
 
-          {/* ===== ADMIN ===== */}
+          {/* ===== ADMIN (todas bajo AdminLayout) ===== */}
           <Route
-            path="/admin/dashboard"
             element={
               <ProtectedRoute roles={["ADMIN"]}>
-                <ProgramsAdmin />
+                <AdminLayout />
               </ProtectedRoute>
             }
-          />
+          >
+            <Route path="/admin/dashboard" element={<ProgramsAdmin />} />
+            <Route path="/admin/pre-registered" element={<PreRegisteredAdmin />} />
+            <Route path="/admin/users" element={<UsersAdmin />} />
 
-          {/* Escuelas (ES + EN) */}
-          <Route
-            path="/admin/escuela/:idEscuela"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SchoolsAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/schools/:schoolId"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SchoolsAdmin />
-              </ProtectedRoute>
-            }
-          />
+            <Route path="/admin/students" element={<StudentsAdmin />} />
+            <Route path="/admin/students/search" element={<StudentSearchAdmin />} />
+            <Route path="/admin/students/:id" element={<StudentDetailAdmin />} />
+            <Route path="/admin/student/:id" element={<StudentDetailAdmin />} />
 
-          {/* Programas dentro de una escuela (ES + EN) */}
-          <Route
-            path="/admin/escuela/:idEscuela/programa/:idPrograma"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SubjectsAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/schools/:schoolId/program/:programId"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SubjectsAdmin />
-              </ProtectedRoute>
-            }
-          />
+            <Route path="/admin/escuela/:idEscuela" element={<SchoolsAdmin />} />
+            <Route path="/admin/schools/:schoolId" element={<SchoolsAdmin />} />
 
-          {/* Detalle de Materia (ruta canónica + alias en ES) */}
-          <Route
-            path="/admin/subjects/:id"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SubjectDetailAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/materia/:idMateria"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SubjectDetailAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/materia/:idMateria/resultados"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <SubjectDetailAdmin />
-              </ProtectedRoute>
-            }
-          />
+            <Route path="/admin/escuela/:idEscuela/programa/:idPrograma" element={<SubjectsAdmin />} />
+            <Route path="/admin/schools/:schoolId/program/:programId" element={<SubjectsAdmin />} />
 
-          {/* Estudiantes: lista, búsqueda y detalle (incluye alias singular por compatibilidad) */}
-          <Route
-            path="/admin/students"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <StudentsAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/students/search"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <StudentSearchAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/students/:id"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <StudentDetailAdmin />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/student/:id"
-            element={
-              <ProtectedRoute roles={["ADMIN"]}>
-                <StudentDetailAdmin />
-              </ProtectedRoute>
-            }
-          />
+            <Route path="/admin/subjects/:id" element={<SubjectDetailAdmin />} />
+            <Route path="/admin/materia/:idMateria" element={<SubjectDetailAdmin />} />
+            <Route path="/admin/materia/:idMateria/resultados" element={<SubjectDetailAdmin />} />
+          </Route>
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>

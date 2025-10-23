@@ -13,9 +13,11 @@ type Props = {
   contextoAmpliado?: string;
   /** 👇 Compatible: acepta string[] o {id,text}[] */
   opciones: Array<string | OpcionObj>;
-  /** onChange seguirá recibiendo string, pero ahora enviamos el id si existe */
+  /** onChange seguirá recibiendo string; si hay IDs reales, enviamos ese ID crudo */
   onChange: (value: string | null) => void;
   onValidityChange: (ok: boolean) => void;
+  /** ⚠️ NUEVO: id estable por pregunta (p.ej. question.id del backend) */
+  questionKey?: string | number;
 };
 
 const RIVE_STATE_MACHINE = "State Machine 1";
@@ -31,13 +33,26 @@ const RiveCharacterAnimation = ({ src, stateMachine }: { src: string; stateMachi
   return <RiveComponent className="w-full h-full" />;
 };
 
-/* ------------ Normalizador de opciones ------------- */
-function useNormalizedOptions(opciones: Array<string | OpcionObj>) {
-  return useMemo<OpcionObj[]>(() => {
-    return opciones.map((op, i) =>
-      typeof op === "string" ? { id: `opt-${i}-${op}`, text: op } : op
-    );
-  }, [opciones]);
+/* ------------ Normalizador de opciones -------------
+   - Genera un id único por pregunta (prefijo con questionKey)
+   - Conserva el id original (rawId) si venía del backend
+*/
+type NormalizedOpt = { id: string; text: string; rawId: string | null };
+
+function useNormalizedOptions(opciones: Array<string | OpcionObj>, questionKey?: string | number) {
+  return useMemo<NormalizedOpt[]>(() => {
+    const qk = String(questionKey ?? "q");
+    return opciones.map((op, i) => {
+      if (typeof op === "string") {
+        const rawId = null;
+        const prefixed = `${qk}-s-${i}`; // id único local
+        return { id: prefixed, text: op, rawId };
+      }
+      const rawId = op.id ?? `i-${i}`;
+      const prefixed = `${qk}-${rawId}`; // id único local con prefijo de pregunta
+      return { id: prefixed, text: op.text, rawId };
+    });
+  }, [opciones, questionKey]);
 }
 
 /* ------------ Componente Principal ------------- */
@@ -48,37 +63,50 @@ export default function CasoEstudio({
   opciones,
   onChange,
   onValidityChange,
+  questionKey,
 }: Props) {
-  const items = useNormalizedOptions(opciones);
+  const items = useNormalizedOptions(opciones, questionKey);
 
   const hasBackendIds = useMemo(
     () => opciones.some((op) => typeof op !== "string"),
     [opciones]
   );
 
-  // Guardamos la selección por ID (preferimos ID sobre texto para UI)
+  // Guardamos la selección por ID (ID local prefijado para UI)
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  // Texto visible de la opción seleccionada (si solo vinieron strings)
-  const selectedText = useMemo(
-    () => items.find((o) => o.id === selectedId)?.text ?? null,
+  // Texto visible y rawId (para reportar al padre si aplica)
+  const selected = useMemo(
+    () => items.find((o) => o.id === selectedId) ?? null,
     [items, selectedId]
   );
+  const selectedText = selected?.text ?? null;
+  const selectedRawId = selected?.rawId ?? null;
 
-  // Emitir al padre: ID si hay ids reales; si no, texto (para que el runner lo mapee a ID)
+  // Emitir al padre:
+  // - Si hay IDs reales: mandamos rawId (el del backend).
+  // - Si no: mandamos el texto.
   useEffect(() => {
-    const payload = hasBackendIds ? selectedId : selectedText;
+    const payload = hasBackendIds ? selectedRawId : selectedText;
     onChange(payload ?? null);
     onValidityChange(!!selectedId);
-  }, [hasBackendIds, selectedId, selectedText, onChange, onValidityChange]);
+  }, [hasBackendIds, selectedId, selectedRawId, selectedText, onChange, onValidityChange]);
 
   // Estado del acordeón de contexto
   const [isContextOpen, setIsContextOpen] = useState(false);
 
-  // Colapsar contexto cuando cambia la pregunta u opciones
+  // ✅ RESET al cambiar pregunta/opciones/key
   useEffect(() => {
+    setSelectedId(null);
     setIsContextOpen(false);
-  }, [pregunta, items.length]);
+  }, [questionKey, pregunta, opciones]);
+
+  // ✅ Si la opción seleccionada ya no existe (p.ej. cambiaron items), limpiar
+  useEffect(() => {
+    if (selectedId && !items.some((o) => o.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [items, selectedId]);
 
   return (
     <div className="w-full max-w-5xl mx-auto py-8 px-4 font-inter">
@@ -93,7 +121,7 @@ export default function CasoEstudio({
         "
       >
         <ContextHeader
-          contextoVisibleKey="caso-contexto"
+          contextoVisibleKey={`caso-contexto-${questionKey ?? "q"}`}
           isOpen={isContextOpen}
           onToggle={() => setIsContextOpen((v) => !v)}
         >
@@ -102,7 +130,7 @@ export default function CasoEstudio({
           </div>
         </ContextHeader>
 
-        <ContextContent isOpen={isContextOpen} contextoVisibleKey="caso-contexto">
+        <ContextContent isOpen={isContextOpen} contextoVisibleKey={`caso-contexto-${questionKey ?? "q"}`}>
           <div className="px-5 md:px-6 py-5 space-y-4 border-t border-blue-500/10">
             <p className="text-slate-100 leading-relaxed text-pretty">{contexto}</p>
 
@@ -112,7 +140,7 @@ export default function CasoEstudio({
                 <h4 className="font-semibold text-blue-200 mb-2">Detalles adicionales</h4>
                 <div className="text-blue-300 text-sm space-y-3 leading-relaxed">
                   {contextoAmpliado.split(/\n{2,}/).map((p, idx) => (
-                    <p key={idx}>{p}</p>
+                    <p key={`${questionKey ?? "q"}-p-${idx}`}>{p}</p>
                   ))}
                 </div>
               </div>
@@ -133,7 +161,7 @@ export default function CasoEstudio({
             const letra = String.fromCharCode(65 + i); // A, B, C...
             return (
               <motion.button
-                key={op.id}
+                key={op.id} // ya viene prefijado con questionKey, es único
                 onClick={() => setSelectedId(op.id)}
                 className={`relative rounded-xl p-5 text-left transition-all duration-300 border-2 min-h-[80px] flex items-start gap-4 ${
                   active

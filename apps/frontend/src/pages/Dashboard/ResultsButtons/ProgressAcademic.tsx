@@ -1,5 +1,4 @@
 // src/pages/Dashboard/ResultsButtons/ProgressAcademic.tsx
-
 import { useMemo, useState, useEffect, type ReactNode } from "react";
 import {
   FiMenu,
@@ -20,7 +19,7 @@ import {
 import Slider from "react-slick";
 import type { Settings } from "react-slick";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 
 import { useAuth } from "@/context/useAuth";
 import Menu from "../../../components/Ui/Menu";
@@ -186,85 +185,186 @@ const RiveCharacterAnimation = () => {
   return <RiveComponent className="w-full h-full" />;
 };
 
-// Radar
+    // Radar
 const RadarPerformanceChart = ({
   performanceData,
 }: {
   performanceData: PerformanceData[];
 }) => {
-  const center = 50;
-  const radius = 40;
+  // Normaliza y evita edge cases
+  const data = (performanceData ?? []).filter(Boolean);
+  const n = Math.max(3, data.length); // mínimo 3 lados
 
-  const getPolygonPoints = (numSides: number, r: number) => {
+  // Geometría base (más espacio y el gráfico un poco más abajo)
+  const view = 200;
+  const pad = 42;                 // margen extra para etiquetas
+  const cx = view / 2;            // centro X
+  const cy = view / 2 + 12;       // centro Y (bajamos el radar)
+  const radius = view / 2 - pad;
+
+  // Helper: partir texto en varias líneas
+  function wrapLabel(label: string, maxChars = 22): string[] {
+    const words = (label ?? "").split(/\s+/);
+    const lines: string[] = [];
+    let line = "";
+    for (const w of words) {
+      const next = line ? line + " " + w : w;
+      if (next.length <= maxChars) {
+        line = next;
+      } else {
+        if (line) lines.push(line);
+        line = w; // si la palabra sola ya es larga, va sola
+      }
+    }
+    if (line) lines.push(line);
+    return lines.slice(0, 3); // máx. 3 líneas
+  }
+
+  // Helpers de trigonometría
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const angleFor = (i: number) => (360 / n) * i - 90; // arranca arriba
+
+  // Anillos concéntricos
+  const ringLevels = 4;
+  const ringPoints = (lvl: number) => {
+    const r = (radius * lvl) / ringLevels;
     const pts: string[] = [];
-    const step = (Math.PI * 2) / numSides;
-    for (let i = 0; i < numSides; i++) {
-      const a = step * i - Math.PI / 2;
-      pts.push(`${center + r * Math.cos(a)},${center + r * Math.sin(a)}`);
+    for (let i = 0; i < n; i++) {
+      const a = toRad(angleFor(i));
+      pts.push(`${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`);
     }
     return pts.join(" ");
   };
 
-  const dataPoints = useMemo(() => {
-    const step = (Math.PI * 2) / performanceData.length;
-    return performanceData
-      .map((d, i) => {
-        const r = (d.value / 100) * radius;
-        const a = step * i - Math.PI / 2;
-        return `${center + r * Math.cos(a)},${center + r * Math.sin(a)}`;
-      })
-      .join(" ");
-  }, [performanceData]);
+  // Polígono de datos
+  const dataPoints = (() => {
+    const pts: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const v = Math.max(0, Math.min(100, data[i]?.value ?? 0)); // 0..100
+      const r = (v / 100) * radius;
+      const a = toRad(angleFor(i));
+      pts.push(`${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`);
+    }
+    return pts.join(" ");
+  })();
+
+  // Ejes
+  const axes = Array.from({ length: n }, (_, i) => {
+    const a = toRad(angleFor(i));
+    return {
+      x: cx + radius * Math.cos(a),
+      y: cy + radius * Math.sin(a),
+      angle: a,
+    };
+  });
 
   return (
     <Card className="p-5 h-full">
       <h3 className="text-sm font-semibold text-white mb-3 text-center tracking-wide">
         Desempeño por materia
       </h3>
-      <div className="relative w-full h-64">
-        <svg viewBox="0 0 100 100" className="w-full h-full">
-          {[...Array(4)].map((_, i) => (
+
+      <div className="relative w-full h-80">
+        <svg viewBox={`0 0 ${view} ${view}`} className="w-full h-full">
+          {/* Anillos */}
+          {Array.from({ length: ringLevels }, (_, i) => (
             <polygon
               key={i}
-              points={getPolygonPoints(
-                performanceData.length,
-                (radius * (4 - i)) / 4
-              )}
+              points={ringPoints(ringLevels - i)}
               fill="none"
+              stroke="rgba(255,255,255,0.12)"
+              strokeWidth="0.7"
+            />
+          ))}
+
+          {/* Ejes */}
+          {axes.map((p, i) => (
+            <line
+              key={`axis-${i}`}
+              x1={cx}
+              y1={cy}
+              x2={p.x}
+              y2={p.y}
               stroke="rgba(255,255,255,0.12)"
               strokeWidth="0.6"
             />
           ))}
+
+          {/* Polígono de datos */}
           <polygon
             points={dataPoints}
             fill="rgba(34,211,238,0.35)"
             stroke="rgb(34,211,238)"
-            strokeWidth="1"
+            strokeWidth="1.2"
           />
+
+          {/* Etiquetas multilínea */}
+          {data.map((d, i) => {
+            const a = toRad(angleFor(i));
+
+            // saca la etiqueta bien fuera del polígono
+            const labelR = radius + 42;
+            const x = cx + labelR * Math.cos(a);
+            const y = cy + labelR * Math.sin(a);
+
+            // ancla izquierda/derecha según el cuadrante
+            const cos = Math.cos(a);
+            let anchor: "start" | "middle" | "end" = "middle";
+            if (cos >= 0.2) anchor = "start";
+            else if (cos <= -0.2) anchor = "end";
+
+            // pequeño ajuste vertical para la primera línea
+            const sin = Math.sin(a);
+            const dy0Px = sin < -0.6 ? -6 : sin > 0.6 ? 10 : 2;
+
+            const lines = wrapLabel(d.label, 22);
+
+            return (
+              <text
+                key={`lbl-${i}`}
+                x={x}
+                y={y}
+                textAnchor={anchor}
+                fontSize="10"
+                fill="rgba(226,232,240,0.95)"
+                dominantBaseline="middle"
+                style={{ userSelect: "none", pointerEvents: "none" }}
+              >
+                <title>{d.label}</title>
+                {lines.map((ln, idx) => (
+                  <tspan key={idx} x={x} dy={idx === 0 ? `${dy0Px}px` : "1.1em"}>
+                    {ln}
+                  </tspan>
+                ))}
+              </text>
+            );
+          })}
+
+          {/* Conectores hacia las etiquetas */}
+          {data.map((_, i) => {
+            const a = toRad(angleFor(i));
+            const vx = cx + radius * Math.cos(a);
+            const vy = cy + radius * Math.sin(a);
+            const lx = cx + (radius + 38) * Math.cos(a);
+            const ly = cy + (radius + 38) * Math.sin(a);
+            return (
+              <line
+                key={`lbl-line-${i}`}
+                x1={vx}
+                y1={vy}
+                x2={lx}
+                y2={ly}
+                stroke="rgba(255,255,255,0.16)"
+                strokeWidth="0.6"
+              />
+            );
+          })}
         </svg>
-        {performanceData.map((item, i) => {
-          const a = (Math.PI * 2 * i) / performanceData.length - Math.PI / 2;
-          const r = radius + 10;
-          const x = center + r * Math.cos(a);
-          const y = center + r * Math.sin(a);
-          return (
-            <div
-              key={item.label}
-              className="absolute text-[10px] font-medium text-slate-200"
-              style={{
-                top: `${y}%`,
-                left: `${x}%`,
-                transform: "translate(-50%, -50%)",
-              }}
-            >
-              {item.label}
-            </div>
-          );
-        })}
       </div>
     </Card>
   );
 };
+
 
 // Selector y tabla
 const SemesterSelector = ({
@@ -325,8 +425,38 @@ const ResponsiveCoursesTable = ({
 }: {
   allCourses: Record<string, Course[]>;
 }) => {
-  const [selectedSemester, setSelectedSemester] = useState("3");
-  const availableSemesters = Object.keys(allCourses);
+  // Semestres disponibles, ordenados numéricamente
+  const availableSemesters = useMemo(
+    () => Object.keys(allCourses).sort((a, b) => Number(a) - Number(b)),
+    [allCourses]
+  );
+
+  // Calcula el semestre "mejor" (mayor suma de progressValue)
+  const bestSemester = useMemo(() => {
+    if (availableSemesters.length === 0) return "1";
+    let best = availableSemesters[0];
+    let bestScore = -1;
+    for (const sem of availableSemesters) {
+      const sum = (allCourses[sem] ?? []).reduce(
+        (acc, c) => acc + (c.progressValue ?? 0),
+        0
+      );
+      if (sum > bestScore) {
+        bestScore = sum;
+        best = sem;
+      }
+    }
+    return best;
+  }, [availableSemesters, allCourses]);
+
+  // Estado local: inicia con el semestre "mejor"
+  const [selectedSemester, setSelectedSemester] = useState(bestSemester);
+
+  // Si cambian los datos (p. ej., acabas de presentar un semestre nuevo), resincroniza
+  useEffect(() => {
+    setSelectedSemester(bestSemester);
+  }, [bestSemester]);
+
   const courses = allCourses[selectedSemester] || [];
 
   const statusTone = (
@@ -403,7 +533,6 @@ const ResponsiveCoursesTable = ({
                     />
                   </td>
 
-                  {/* Resultado final: solo se mostrará algo cuando la materia esté completada */}
                   <td className="p-3">
                     {c.status === "Completado" ? (
                       <SoftBadge tone="green">Listo</SoftBadge>
@@ -413,9 +542,7 @@ const ResponsiveCoursesTable = ({
                   </td>
 
                   <td className="p-3">
-                    <SoftBadge tone={statusTone(c.status)}>
-                      {c.status}
-                    </SoftBadge>
+                    <SoftBadge tone={statusTone(c.status)}>{c.status}</SoftBadge>
                   </td>
                 </tr>
               ))
@@ -432,6 +559,7 @@ const ResponsiveCoursesTable = ({
     </Card>
   );
 };
+
 
 // Anuncios
 const AnnouncementsCarousel = ({ items }: { items: Announcement[] }) => {
@@ -689,31 +817,34 @@ const ProgressHeader = ({
 const ProgressAcademic = () => {
   const navigate = useNavigate();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [data, setData] = useState<AcademicDataResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isAuthLoading) return;
+  if (isAuthLoading) return;
 
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        const result = await fetchAcademicData();
-        setData(result);
-        setError(null);
-      } catch (err) {
-        setError("No se pudo cargar la información. Inténtalo más tarde.");
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const result = await fetchAcademicData();
+      setData(result);
+      setError(null);
+    } catch (err) {
+      setError("No se pudo cargar la información. Inténtalo más tarde.");
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    if (user) loadData();
-    else setLoading(false);
-  }, [user, isAuthLoading]);
+  if (user) loadData();
+  else setLoading(false);
+
+// 👇 ahora dependemos también de "refresh"
+}, [user, isAuthLoading, location.state?.refresh]);
 
   const heroBanners: Announcement[] = [
     {
@@ -734,9 +865,9 @@ const ProgressAcademic = () => {
     if (!data) return null;
 
     const { student, coursesBySemester, performanceData } = data;
-    const semesters = Object.keys(coursesBySemester);
+    const semesters = Object.keys(coursesBySemester).sort((a, b) => Number(a) - Number(b));
     const allCourses = semesters.flatMap((k) => coursesBySemester[k] || []);
-    const hasAnyProgress = allCourses.some((c) => (c.progressValue ?? 0) > 0);
+    const hasAnyProgress = allCourses.some((c) => Number(c.progressValue ?? 0) > 0);
 
     const header = (
       <ProgressHeader
@@ -758,10 +889,9 @@ const ProgressAcademic = () => {
       );
     }
 
-    const selectableSubjects = allCourses.map((c) => ({
-      subjectId: c.subjectId,
-      name: c.name,
-    }));
+    const selectableSubjects = Array.from(
+      new Map(allCourses.map((c) => [c.subjectId, { subjectId: c.subjectId, name: c.name }])).values()
+    );
 
     return (
       <>

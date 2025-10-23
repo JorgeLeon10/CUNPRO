@@ -20,8 +20,6 @@ import { useBackTrap } from "@/hooks/useBackTrap";
 type StepFE = "results" | "minigame";
 
 const FALLBACK_MINIJUEGO: TipoMinijuego = "flappycun";
-
-// ── clave que usa el Provider para persistir el fin del descanso
 const REST_EXPIRES_KEY = "cun:rest-timer:expiresAt";
 
 function normalizeMinigameId(id?: string | null): TipoMinijuego {
@@ -48,10 +46,13 @@ export default function RachaIntermediaPage() {
   } | null>(null);
   const [blockFrom, setBlockFrom] = useState<number>(1);
 
-  // para saber si el id vino del backend o de la bolsa
+  // refs de control (evitan dobles disparos)
+  const finishingRef = useRef(false);
+  const advancingRef = useRef(false);
+  const expiredRef = useRef(false);
   const cameFromBackendRef = useRef(false);
 
-  // ── bolsa por materia (persistida en sessionStorage)
+  // --- Bolsa de minijuegos por materia (sessionStorage) ---
   const BAG_KEY = (subjectId: number) => `mg:bag:${subjectId}`;
   const shuffle = <T,>(arr: T[]) => {
     const a = arr.slice();
@@ -67,28 +68,19 @@ export default function RachaIntermediaPage() {
       const parsed = raw ? (JSON.parse(raw) as TipoMinijuego[]) : null;
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     } catch (e) {
-      void e;
+      console.warn("[bag] parse error", e);
     }
     const fresh = shuffle(TODOS_LOS_MINIJUEGOS);
     try {
       sessionStorage.setItem(BAG_KEY(subjectId), JSON.stringify(fresh));
     } catch (e) {
-      void e;
+      console.warn("[bag] set error", e);
     }
     return fresh;
   };
   const peekFromBag = (subjectId: number): TipoMinijuego => {
     const bag = loadBag(subjectId);
     return bag[0];
-  };
-  const consumeFromBag = (subjectId: number, id: TipoMinijuego) => {
-    const bag = loadBag(subjectId).filter((k) => k !== id);
-    const next = bag.length > 0 ? bag : shuffle(TODOS_LOS_MINIJUEGOS);
-    try {
-      sessionStorage.setItem(BAG_KEY(subjectId), JSON.stringify(next));
-    } catch (e) {
-      void e;
-    }
   };
 
   useEffect(() => {
@@ -97,7 +89,6 @@ export default function RachaIntermediaPage() {
       try {
         setLoading(true);
 
-        // 1) Estado de intermisión (racha terminada)
         const inter = await getIntermissionState(sid);
         if (!alive) return;
 
@@ -106,31 +97,25 @@ export default function RachaIntermediaPage() {
         const rachaTerminada = Number(inter?.blockFrom ?? 1);
         const blockNext = Number(inter?.blockNext ?? 0);
 
-        // 2) Total real de rachas
         const prog = await getSubjectProgress(sid);
         const totalRachas =
           Number(prog?.totalRachas) ||
           Math.max(rachaTerminada, blockNext) ||
           rachaTerminada;
 
-        // 3) Minijuego: si backend manda id lo usamos; si no, tomamos de bolsa
         let minijuegoId: TipoMinijuego;
         if (inter?.minigameId) {
           minijuegoId = normalizeMinigameId(inter.minigameId);
           cameFromBackendRef.current = true;
         } else {
-          minijuegoId = peekFromBag(sid); // sin consumir aún
+          minijuegoId = peekFromBag(sid);
           cameFromBackendRef.current = false;
         }
 
         setBlockFrom(rachaTerminada);
-        setMeta({
-          rachaActual: rachaTerminada,
-          totalRachas,
-          minijuegoId,
-        });
+        setMeta({ rachaActual: rachaTerminada, totalRachas, minijuegoId });
 
-        // 4) Timer de descanso → rehidrata si hay expiresAt; si no, 300s
+        // Rehidrata descanso (o 300s por defecto)
         const saved = Number(sessionStorage.getItem(REST_EXPIRES_KEY));
         const secondsToUse =
           Number.isFinite(saved) && saved > Date.now()
@@ -138,7 +123,10 @@ export default function RachaIntermediaPage() {
             : 300;
 
         start(secondsToUse, {
-          onExpire: () => void goNext(rachaTerminada, totalRachas),
+          onExpire: () => {
+            expiredRef.current = true;
+            void goNext(rachaTerminada, totalRachas);
+          },
         });
       } catch (e) {
         console.error(e);
@@ -147,40 +135,74 @@ export default function RachaIntermediaPage() {
         if (alive) setLoading(false);
       }
     })();
+
     return () => {
       alive = false;
-      reset(); // al salir por navegación normal
+      reset();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid, location.key]);
 
   const goNext = useCallback(
     async (from: number, totalRachas: number) => {
-      await finishIntermission(sid);
+      if (finishingRef.current) return;
+      finishingRef.current = true;
+      try {
+        await finishIntermission(sid); // { subjectId } en body
 
-      const nextBlock = from + 1;
-      if (nextBlock > totalRachas) {
-        navigate(`/rachafinal/${sid}`, { replace: true });
-        return;
+        const nextBlock = from + 1;
+        if (nextBlock > totalRachas) {
+          navigate(`/rachafinal/${sid}`, { replace: true });
+          return;
+        }
+        const s = await startAttempt(sid, nextBlock);
+        navigate(`/exam/${s.attemptId}`, { replace: true });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (e: any) {
+        console.error(e?.response?.data || e);
+        if (e?.response?.status === 401) {
+          alert("Tu sesión expiró. Inicia sesión nuevamente.");
+        } else {
+          alert("No se pudo continuar con la siguiente racha. Intenta de nuevo.");
+        }
+      } finally {
+        finishingRef.current = false;
       }
-      const s = await startAttempt(sid, nextBlock);
-      navigate(`/exam/${s.attemptId}`, { replace: true });
     },
-    [navigate, sid],
+    [navigate, sid]
   );
 
   const handleJugarRemote = useCallback(async () => {
-    // Si el backend no mandó id y usamos la bolsa, aquí consumimos el id elegido
-    const id = meta?.minijuegoId ?? FALLBACK_MINIJUEGO;
-    if (!cameFromBackendRef.current) {
-      consumeFromBag(sid, id);
+    if (advancingRef.current) return;
+    advancingRef.current = true;
+    try {
+      const id = meta?.minijuegoId ?? FALLBACK_MINIJUEGO;
+
+      // Si el backend no mandó id, consumimos de la bolsa aquí (inline para no tener dep.)
+      if (!cameFromBackendRef.current) {
+        const bag = loadBag(sid).filter((k) => k !== id);
+        const next = bag.length > 0 ? bag : shuffle(TODOS_LOS_MINIJUEGOS);
+        try {
+          sessionStorage.setItem(BAG_KEY(sid), JSON.stringify(next));
+        } catch (e) {
+          console.warn("[bag] set error", e);
+        }
+      }
+
+      await advanceIntermission(sid, "MINIGAME", id.toLowerCase());
+      setStep("minigame");
+    } catch (e) {
+      console.error(e);
+      alert("No se pudo iniciar el minijuego. Intenta de nuevo.");
+    } finally {
+      advancingRef.current = false;
     }
-    await advanceIntermission(sid, "MINIGAME", id.toLowerCase());
-    setStep("minigame");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sid, meta?.minijuegoId]);
 
   const handleContinuar = useCallback(async () => {
     if (!meta) return;
+    if (expiredRef.current) return; // el timer ya llamó goNext
     await goNext(blockFrom, meta.totalRachas);
   }, [blockFrom, meta, goNext]);
 

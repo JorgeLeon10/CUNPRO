@@ -2,12 +2,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import Lottie from "lottie-react";
 import { useNavigate } from "react-router-dom";
-import { FaUser, FaEnvelope, FaLock } from "react-icons/fa";
+import { FaUser, FaEnvelope, FaLock, FaEye, FaEyeSlash } from "react-icons/fa";
 import LoginAnimation from "../../assets/Animations/LoadingAnimation.json";
 import Logo from "../../assets/images/LogoCun.svg";
 import { useAudio } from "../audio/useAudio";
 import { useAuth } from "@/context/useAuth";
 import ForgotPasswordModal from "./ForgotPasswordModal";
+
+// Toastify
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const ENABLE_SIGNUP = String(import.meta.env.VITE_ENABLE_SIGNUP) === "true";
 
@@ -42,6 +46,10 @@ const Login: React.FC = () => {
   const [adminEmail, setAdminEmail] = useState("");
   const [adminPassword, setAdminPassword] = useState("");
 
+  // press & hold
+  const [revealMainPass, setRevealMainPass] = useState(false);
+  const [revealAdminPass, setRevealAdminPass] = useState(false);
+
   const navigate = useNavigate();
   const { enabled, toggleEnabled, play, stop, volumes, setVolume } = useAudio();
   const initVolDone = useRef(false);
@@ -61,6 +69,24 @@ const Login: React.FC = () => {
 
   useEffect(() => () => stop("ambient.2", { fadeOutMs: 300 }), [stop]);
 
+  // Handlers press & hold
+  const holdHandlers = {
+    onMouseDown: () => setRevealMainPass(true),
+    onMouseUp: () => setRevealMainPass(false),
+    onMouseLeave: () => setRevealMainPass(false),
+    onTouchStart: () => setRevealMainPass(true),
+    onTouchEnd: () => setRevealMainPass(false),
+    onBlur: () => setRevealMainPass(false),
+  };
+  const holdHandlersAdmin = {
+    onMouseDown: () => setRevealAdminPass(true),
+    onMouseUp: () => setRevealAdminPass(false),
+    onMouseLeave: () => setRevealAdminPass(false),
+    onTouchStart: () => setRevealAdminPass(true),
+    onTouchEnd: () => setRevealAdminPass(false),
+    onBlur: () => setRevealAdminPass(false),
+  };
+
   const onSubmitHandler = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (loading) return;
@@ -74,25 +100,31 @@ const Login: React.FC = () => {
     try {
       setLoading(true);
       const u = (await login(email, password)) as unknown as MaybeStudentProfile;
-      const role = String(u?.role ?? "").toUpperCase();
 
+      // Fallback: si no hay perfil/rol, lo tratamos como credenciales inválidas
+      if (!u || !u.role) {
+        toast.error("Correo o contraseña incorrectos.", { position: "top-center", theme: "colored" });
+        return;
+      }
+
+      const role = String(u.role).toUpperCase();
       if (role === "ADMIN") {
         navigate("/admin/dashboard", { replace: true });
       } else {
-        // === STUDENT ===
         const missingCore = !u?.cedula || !u?.programId || !u?.schoolId;
         const key = `REGISTER_DONE:${(u?.email || email).toLowerCase()}`;
         const registerDone = localStorage.getItem(key) === "1";
-
-        if (missingCore || !registerDone) {
-          navigate("/register", { replace: true });
-        } else {
-          navigate("/dashboard", { replace: true });
-        }
+        if (missingCore || !registerDone) navigate("/register", { replace: true });
+        else navigate("/dashboard", { replace: true });
       }
     } catch (err: unknown) {
+      const raw = extractErrorMessage(err);
+      const isCredError = /401|invalid|credencial|contrase|clave|correo|password/i.test(raw);
+      toast.error(isCredError ? "Correo o contraseña incorrectos." : raw, {
+        position: "top-center",
+        theme: "colored",
+      });
       console.error(err);
-      alert(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -101,21 +133,30 @@ const Login: React.FC = () => {
   const handleAdminGo = async () => {
     play("ui.continue");
     if (!adminEmail || !adminPassword) {
-      alert("Ingresa correo y clave administrativos.");
+      toast.warn("Ingresa correo y clave administrativos.", { position: "top-center" });
       return;
     }
     try {
       setLoading(true);
       const u = (await login(adminEmail.trim().toLowerCase(), adminPassword)) as unknown as MaybeStudentProfile;
-      const role = String(u?.role ?? "").toUpperCase();
+      if (!u || !u.role) {
+        toast.error("Correo o contraseña incorrectos.", { position: "top-center", theme: "colored" });
+        return;
+      }
+      const role = String(u.role).toUpperCase();
       if (role !== "ADMIN") {
-        alert("Este usuario no tiene rol ADMIN.");
+        toast.error("Este usuario no tiene rol ADMIN.", { position: "top-center", theme: "colored" });
         return;
       }
       navigate("/admin/dashboard", { replace: true });
     } catch (err: unknown) {
+      const raw = extractErrorMessage(err);
+      const isCredError = /401|invalid|credencial|contrase|clave|correo|password/i.test(raw);
+      toast.error(isCredError ? "Correo o contraseña incorrectos." : raw, {
+        position: "top-center",
+        theme: "colored",
+      });
       console.error(err);
-      alert(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -123,6 +164,9 @@ const Login: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f]">
+      {/* Toasts */}
+      <ToastContainer position="top-center" theme="colored" autoClose={4200} newestOnTop style={{ zIndex: 9999 }} />
+
       {/* Controles de audio */}
       <div className="absolute top-4 right-4 flex gap-2">
         <button
@@ -186,7 +230,7 @@ const Login: React.FC = () => {
                   name="email"
                   placeholder="tu@cun.edu.co"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full pl-10 pr-14 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -196,12 +240,23 @@ const Login: React.FC = () => {
               <div className="relative mt-1">
                 <FaLock className="absolute left-3 top-3 text-indigo-500" />
                 <input
-                  type="password"
+                  type={revealMainPass ? "text" : "password"}
                   name="password"
                   placeholder="Ingresa tu contraseña"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="peer w-full pl-10 pr-14 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
+                {/* Botón ojo */}
+                <button
+                  type="button"
+                  aria-label="Mantén presionado para ver la contraseña"
+                  title="Mantén presionado para ver"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center rounded-md p-2 text-indigo-700/80 hover:text-indigo-900 hover:bg-indigo-50 active:scale-[.98] transition z-10 pointer-events-auto"
+                  onMouseEnter={() => play("ui.hover")}
+                  {...holdHandlers}
+                >
+                  {revealMainPass ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                </button>
               </div>
             </div>
 
@@ -209,11 +264,11 @@ const Login: React.FC = () => {
               {currentState === "login" && (
                 <div className="flex flex-col items-center gap-2">
                   <p
-                  className="text-indigo-900 text-sm hover:underline cursor-pointer"
-                  onClick={() => setShowForgot(true)}
-                >
-                  ¿Olvidaste tu contraseña?
-                </p>
+                    className="text-indigo-900 text-sm hover:underline cursor-pointer"
+                    onClick={() => setShowForgot(true)}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </p>
                 </div>
               )}
 
@@ -234,11 +289,11 @@ const Login: React.FC = () => {
           <Lottie animationData={LoginAnimation} loop autoplay style={{ width: "1200px", height: "1200px" }} />
         </div>
 
-          <ForgotPasswordModal
-            open={showForgot}
-            onClose={() => setShowForgot(false)}
-            emailPreset={undefined /* si quieres pasar el email tipeado */}
-          />
+        <ForgotPasswordModal
+          open={showForgot}
+          onClose={() => setShowForgot(false)}
+          emailPreset={undefined}
+        />
 
         {/* Overlay Acceso admin */}
         <div
@@ -260,23 +315,32 @@ const Login: React.FC = () => {
                     value={adminEmail}
                     onChange={(e) => setAdminEmail(e.target.value)}
                     placeholder="admin@cun.edu.co"
-                    className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="w-full pl-10 pr-14 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
               </div>
-
 
               <div>
                 <label className="text-indigo-900 font-medium text-sm">Clave</label>
                 <div className="relative mt-1">
                   <FaLock className="absolute left-3 top-3 text-indigo-500" />
                   <input
-                    type="password"
+                    type={revealAdminPass ? "text" : "password"}
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
                     placeholder="Contraseña administrativa"
-                    className="w-full pl-10 pr-4 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="peer w-full pl-10 pr-14 py-2.5 border border-indigo-900 rounded-lg text-gray-900 placeholder-violet-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
+                  <button
+                    type="button"
+                    aria-label="Mantén presionado para ver la contraseña"
+                    title="Mantén presionado para ver"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 grid place-items-center rounded-md p-2 text-indigo-700/80 hover:text-indigo-900 hover:bg-indigo-50 active:scale-[.98] transition z-10 pointer-events-auto"
+                    onMouseEnter={() => play("ui.hover")}
+                    {...holdHandlersAdmin}
+                  >
+                    {revealAdminPass ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                  </button>
                 </div>
               </div>
 

@@ -1,10 +1,12 @@
 import { Module } from '@nestjs/common';
-import { ResultsController } from './results.controller';
 import { ResultsService } from './results.service';
+import { ResultsController } from './results.controller';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
+  imports: [PrismaModule],
   controllers: [ResultsController],
-  providers: [ResultsService], // 👈 registrar el servicio
-  exports: [ResultsService],   // opcional: si lo usas en otros módulos
+  providers: [ResultsService],    
+  exports: [ResultsService],
 })
 export class ResultsModule {}
