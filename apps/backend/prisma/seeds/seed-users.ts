@@ -22,7 +22,7 @@ export async function seedUsers(prisma: PrismaClient) {
       name: "Ana",
       lastName: "Admin",
       role: Role.ADMIN,
-      school: { connect: { id: 1 } }, // Escuela de Transformación Empresarial
+      school: { connect: { id: 1 } }, 
     },
   });
 
@@ -37,8 +37,8 @@ export async function seedUsers(prisma: PrismaClient) {
       name: "Estu",
       lastName: "Prueba",
       role: Role.STUDENT,
-      school: { connect: { id: 1 } },   // misma escuela
-      program: { connect: { id: 1 } }, // Programa Administración de Empresas
+      school: { connect: { id: 1 } },
+      program: { connect: { id: 1 } }, 
     },
   });
 

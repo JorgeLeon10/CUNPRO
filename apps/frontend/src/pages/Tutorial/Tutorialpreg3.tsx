@@ -10,28 +10,114 @@ import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import { useAudio } from "../audio/useAudio";
-
-// <--- AJUSTE REALIZADO: Se eliminan Lotties innecesarios y se deja uno para el pop-up.
 import Animation_Guino from "../../assets/Animations/08_KUN_Animation_Guino.json";
-// <--- AJUSTE REALIZADO: Se importa el video del tutorial.
 import tutorialVideo from "@/assets/Videos/Tutorial/preguntaContexto.mp4";
 
 const RIVE_STATE_MACHINE = "State Machine 1";
 
+// ============================================================================
+// --- NUEVOS COMPONENTES MODULARES PARA EL PROMPT ---
+// Componentes con el nuevo diseño para el modal de esta pregunta.
+// ============================================================================
+
+const ActionButton = ({
+  onClick,
+  children,
+}: {
+  onClick: () => void;
+  children: React.ReactNode;
+}) => (
+  <motion.button
+    onClick={onClick}
+    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full
+               bg-sky-500 hover:bg-sky-400
+               transition-all duration-300 ease-in-out
+               shadow-[0_0_25px_rgba(56,189,248,0.3)]
+               focus:outline-none focus:ring-4 focus:ring-sky-500/50"
+    whileHover={{
+      scale: 1.05,
+      y: -2,
+      boxShadow: "0 0 35px rgba(56,189,248,0.5)",
+    }}
+    whileTap={{ scale: 0.95, y: 0 }}
+  >
+    <span className="absolute inset-0 overflow-hidden rounded-full">
+      <span className="absolute inset-0 -translate-x-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] transition-transform duration-1000 ease-out group-hover:translate-x-full" />
+    </span>
+    <span className="relative">{children}</span>
+  </motion.button>
+);
+
+const TutorialPrompt3 = ({
+  handleStartInteraction,
+}: {
+  handleStartInteraction: () => void;
+}) => (
+  <motion.div
+    key="prompt-view-3"
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    exit={{ opacity: 0 }}
+    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+  >
+    <div className="absolute inset-0 bg-slate-900/50 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(56,189,248,0.2),rgba(255,255,255,0))] backdrop-blur-xl" />
+    <motion.div
+      initial={{ scale: 0.95, opacity: 0, y: 20 }}
+      animate={{
+        scale: 1,
+        opacity: 1,
+        y: 0,
+        transition: { type: "spring", stiffness: 90, damping: 20, delay: 0.2 },
+      }}
+      exit={{ scale: 0.95, opacity: 0, y: 20 }}
+      className="relative pt-20 pb-8 px-8 text-center w-full max-w-md rounded-3xl
+                 bg-slate-900/60 border border-sky-300/20
+                 shadow-2xl shadow-sky-500/10 overflow-visible"
+    >
+      <motion.div
+        animate={{ opacity: [0, 0.6, 0] }}
+        transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
+        className="absolute inset-0 rounded-3xl border-2 border-sky-400/80 blur-lg pointer-events-none"
+      />
+      <div className="absolute -top-28 left-1/2 -translate-x-1/2 w-48 h-48 pointer-events-none">
+        <Lottie
+          animationData={Animation_Guino}
+          loop
+          autoPlay
+          style={{ width: "100%", height: "100%" }}
+        />
+      </div>
+      <div className="relative z-10">
+        <h2 className="text-3xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-300 sm:text-4xl">
+          ¡Ahora inténtalo tú!
+        </h2>
+        <p className="mt-4 text-base font-medium text-slate-400 leading-relaxed">
+          Selecciona la opción que consideres correcta.
+        </p>
+        <div className="mt-10">
+          <ActionButton onClick={handleStartInteraction}>Iniciar</ActionButton>
+        </div>
+      </div>
+    </motion.div>
+  </motion.div>
+);
+
+// ============================================================================
+// --- COMPONENTE PRINCIPAL ---
+// ============================================================================
+
 const Tutorialpreg3: React.FC = () => {
   const [opcionSeleccionada, setOpcionSeleccionada] = useState<number | null>(
-    null,
+    null
   );
   const [mostrarMas, setMostrarMas] = useState(false);
   const navigate = useNavigate();
   const { play } = useAudio();
-
-  // <--- AJUSTE REALIZADO: Se reemplaza 'tutorialStep' por 'tutorialPhase'.
   const [tutorialPhase, setTutorialPhase] = useState<
     "video" | "prompt" | "interactive"
   >("video");
 
-  // --- Lógica de Rive (sin cambios) ---
+  // --- Lógica de Rive ---
   const { RiveComponent } = useRive({
     src: barraTiempoRiv,
     stateMachines: RIVE_STATE_MACHINE,
@@ -39,7 +125,7 @@ const Tutorialpreg3: React.FC = () => {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  // --- Lógica del Tutorial (se mantiene el sonido de apertura) ---
+  // --- Lógica del Tutorial ---
   const openedOnceRef = useRef(false);
   useEffect(() => {
     if (!openedOnceRef.current) {
@@ -48,8 +134,6 @@ const Tutorialpreg3: React.FC = () => {
     }
   }, [play]);
 
-  // <--- AJUSTE REALIZADO: Se elimina lógica de 'isMobile', 'tutorialSteps', y 'getStepPosition'.
-
   const opciones = [
     "Verificar si el informe considera tanto cobertura como calidad educativa.",
     "Aceptar los datos del concejo como válidos, ya que provienen de una fuente oficial.",
@@ -57,7 +141,7 @@ const Tutorialpreg3: React.FC = () => {
     "Confiar en la prensa como única fuente de información objetiva sobre educación.",
   ];
 
-  // <--- AJUSTE REALIZADO: Handlers para el nuevo flujo del tutorial.
+  // --- Handlers ---
   const handleShowPrompt = () => {
     play("ui.continue");
     setTutorialPhase("prompt");
@@ -75,7 +159,6 @@ const Tutorialpreg3: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] font-inter overflow-hidden relative">
-      {/* <--- AJUSTE REALIZADO: Se implementa la capa de bloqueo basada en 'tutorialPhase'. */}
       <div
         className={
           tutorialPhase !== "interactive"
@@ -92,7 +175,6 @@ const Tutorialpreg3: React.FC = () => {
         >
           <RiveComponent className="w-full h-full" />
         </div>
-
         <div
           id="contexto"
           className="flex flex-col md:flex-row items-center justify-center gap-4 md:gap-8"
@@ -122,7 +204,6 @@ const Tutorialpreg3: React.FC = () => {
             </div>
           </motion.div>
         </div>
-
         <div
           id="pregunta"
           className="w-full items-center justify-center text-center py-8 md:py-12"
@@ -132,7 +213,6 @@ const Tutorialpreg3: React.FC = () => {
             impacto de estas políticas educativas?
           </h2>
         </div>
-
         <div id="opciones" className="w-full">
           <div className="w-full max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-y-3 gap-x-4 p-6 md:p-10 rounded-2xl bg-white/5 backdrop-blur-sm border border-white/10 mb-5 justify-items-center">
             {opciones.map((opcion, index) => {
@@ -161,8 +241,6 @@ const Tutorialpreg3: React.FC = () => {
             })}
           </div>
         </div>
-
-        {/* <--- AJUSTE REALIZADO: El botón para continuar aparece al seleccionar una opción. */}
         {opcionSeleccionada !== null && tutorialPhase === "interactive" && (
           <div className="flex justify-center py-4">
             <motion.button
@@ -177,7 +255,7 @@ const Tutorialpreg3: React.FC = () => {
         )}
       </div>
 
-      {/* <--- AJUSTE REALIZADO: Se elimina el overlay antiguo y se implementa el nuevo flujo. */}
+      {/* --- Overlays del Tutorial --- */}
       <AnimatePresence>
         {tutorialPhase === "video" && (
           <motion.div
@@ -188,11 +266,11 @@ const Tutorialpreg3: React.FC = () => {
             className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4"
           >
             <div
-              className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/50 backdrop-blur-lg"
               onClick={handleShowPrompt}
             />
             <motion.div
-              className="relative z-10 bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-3xl text-center"
+              className="relative z-10 bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -222,47 +300,11 @@ const Tutorialpreg3: React.FC = () => {
           </motion.div>
         )}
 
+        {/* ----> INICIO DEL CAMBIO <---- */}
         {tutorialPhase === "prompt" && (
-          <motion.div
-            key="prompt-view"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          >
-            <div
-              className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-              onClick={handleStartInteraction}
-            />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1, transition: { delay: 0.2 } }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative bg-white text-black p-8 rounded-xl shadow-lg text-center w-full max-w-sm"
-            >
-              <div className="flex items-center justify-center -mt-20 mb-2">
-                <Lottie
-                  animationData={Animation_Guino}
-                  loop
-                  autoplay
-                  style={{ width: 180, height: 180 }}
-                />
-              </div>
-              <p className="text-lg font-semibold mb-1">¡Ahora inténtalo tú!</p>
-              <p className="text-base font-medium text-gray-600 mb-6">
-                Selecciona la opción que consideres correcta.
-              </p>
-              <motion.button
-                onClick={handleStartInteraction}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-2 rounded-lg text-base font-semibold transition shadow"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                Iniciar
-              </motion.button>
-            </motion.div>
-          </motion.div>
+          <TutorialPrompt3 handleStartInteraction={handleStartInteraction} />
         )}
+        {/* ----> FIN DEL CAMBIO <---- */}
       </AnimatePresence>
 
       {/* Modal "Leer más" (sin cambios) */}
