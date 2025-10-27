@@ -1,49 +1,29 @@
-// apps/backend/src/results/results.controller.ts
-import { BadRequestException, Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
-import { ResultsService } from './results.service';
+import { Controller, Post, Body, Get, Param, Query } from '@nestjs/common';
 import { CreateResultDto } from './dto/create-result.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-
+import { ResultsService } from './results.service';
 
 @Controller('results')
 export class ResultsController {
-  constructor(private readonly results: ResultsService) {}
+  constructor(private readonly resultsService: ResultsService) {}
 
-  /**
-   * Crea un intento/resultado (compat: si viene moduleId, lo mapeamos a subjectId)
-   */
   @Post()
-  async create(@Body() dto: CreateResultDto) {
-    // Compatibilidad: algunos clientes te envían moduleId por herencia anterior.
-    // Mapeamos a subjectId si viene así.
-    const subjectIdFromLegacy = (dto as any).moduleId;
-    const subjectId = (dto as any).subjectId ?? subjectIdFromLegacy;
-
-    if (!subjectId) {
-      throw new BadRequestException('subjectId es requerido (antes moduleId).');
-    }
-
-    // Normalizamos el DTO para el servicio
-    const normalized: any = {
-      ...dto,
-      subjectId: Number(subjectId),
-    };
-    delete normalized.moduleId;
-
-    return this.results.create(normalized);
+  create(@Body() dto: CreateResultDto) {
+    return this.resultsService.create(dto);
   }
 
-  /**
-   * Progreso del usuario en una materia
-   * /results/subject-progress?userId=XX&subjectId=YY
-   */
+  @Get('user/:userId')
+  getHistory(@Param('userId') userId: string) {
+    return this.resultsService.getUserHistory(userId);
+  }
+     @Get('progress')
+  getProgress(@Query('userId') userId: string, @Query('subjectId') subjectId: string) {
+    // TODO: reemplazar este mock por llamada real a ModulesService
+    const subjectModules = [
+      { id: `${subjectId}-r1`, name: 'Racha 1' },
+      { id: `${subjectId}-r2`, name: 'Racha 2' },
+      { id: `${subjectId}-r3`, name: 'Racha 3' },
+    ];
 
-  @UseGuards(JwtAuthGuard)
-  @Get('my-results')
-  async getMyResults(@Req() req) {
-    const userId: number = req.user.sub;
-    
-    // Llama al método 'getResultsForUser' del servicio
-    return this.results.getResultsForUser(userId);
+    return this.resultsService.getSubjectProgress(userId, subjectModules);
   }
 }

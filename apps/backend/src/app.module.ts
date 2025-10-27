@@ -12,7 +12,6 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { PrismaModule} from './prisma/prisma.module';
 import { AttemptsModule } from './attempts/attempts.module';
 import { IntermissionsModule } from './intermissions/intermissions.module';
-import { AdminModule } from './admin/admin.module';
 
 
 @Module({
@@ -29,8 +28,7 @@ import { AdminModule } from './admin/admin.module';
     DashboardModule,
     AuthModule,
     AttemptsModule,
-    IntermissionsModule,
-    AdminModule
+    IntermissionsModule
   ],
 })
 export class AppModule {}

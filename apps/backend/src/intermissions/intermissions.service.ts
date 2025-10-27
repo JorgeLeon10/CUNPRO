@@ -1,4 +1,3 @@
-// apps/backend/src/intermissions/intermissions.service.ts
 import {
   BadRequestException, ForbiddenException, Injectable, NotFoundException,
 } from '@nestjs/common';

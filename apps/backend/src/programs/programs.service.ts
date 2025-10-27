@@ -1,29 +1,39 @@
-// apps/backend/src/programs/programs.service.ts
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ProgramsService {
-  constructor(private prisma: PrismaService) {}
+  private programs = [
+    // 🏫 Escuela de Transformación Empresarial
+    { id: 1, code: 'PROGTE-ADM', name: 'Administración de Empresas', schoolId: 1 },
+    { id: 2, code: 'PROGTE-ADMAGI', name: 'Administración de Empresas Agroindustriales', schoolId: 1 },
+    { id: 3, code: 'PROGTE-ADMDSS', name: 'Administración de Servicios de Salud', schoolId: 1 },
+    { id: 4, code: 'PROGTE-ADMSESO', name:  'Administración de la Seguridad Social', schoolId: 1 },
+    { id: 5, code: 'PROGTE-ADMDE', name: 'Administración Deportiva', schoolId: 1 },
+    { id: 6, code: 'PROGTE-COP',name: 'Contaduría Pública', schoolId: 1 },
+    { id: 7, code: 'PROGTE-PUME', name: 'Publicidad y Mercadeo', schoolId: 1 },
+
+    // 🏫 Escuela de Diseño y Comunicación
+    { id: 8, code: 'PROGDC-CS',name: 'Comunicación Social', schoolId: 2 },
+    { id: 9, code: 'PROGDC-DG', name: 'Diseño Gráfico', schoolId: 2 },
+    { id: 10,code: 'PROGDC-DPMA', name: 'Dirección y Producción de Medios Audiovisuales', schoolId: 2 },
+
+    // 🏫 Escuela de Ingeniería
+    { id: 11, code: 'PROGEI-IE', name: 'Ingeniería Electrónica', schoolId: 3 },
+    { id: 12, code: 'PROGEI-IS', name: 'Ingeniería de Sistemas', schoolId: 3 },
+
+    // 🏫 Escuela de Ciencias Sociales, Jurídicas y Gobierno
+    { id: 13, code: 'PROGSC-DE', name: 'Derecho', schoolId: 4 },
+    { id: 14, code: 'PROGSC-AP',name: 'Administración Pública', schoolId: 4 }
+  ];
 
   findAll() {
-    return this.prisma.program.findMany({
-      select: { id: true, name: true, schoolId: true, totalSemesters: true, gridVersion: true },
-      orderBy: { id: 'asc' },
-    });
+    return this.programs;
   }
 
   findBySchool(schoolId: number) {
-    return this.prisma.program.findMany({
-      where: { schoolId },
-      select: { id: true, name: true, schoolId: true, totalSemesters: true, gridVersion: true },
-      orderBy: { id: 'asc' },
-    });
+    return this.programs.filter(p => p.schoolId === schoolId);
   }
-
-  // Si tu front pide “code”, no existe en BD; usa name como “code” o elimina este método.
-  findByCode(_code: string) {
-    // NO hay columna `code` en Program. Decide si la agregas (ver Opción B) o elimina esta ruta.
-    return null;
-  }
+  findByCode(code: string) {
+  return this.programs.find(p => p.code.toLowerCase() === code.toLowerCase()) ?? null;
+}
 }

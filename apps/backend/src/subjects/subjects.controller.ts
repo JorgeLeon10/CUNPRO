@@ -28,20 +28,13 @@ export class SubjectsController {
     @Param('programId') programId: string,
     @Param('semester') semester: string,
   ) {
-    return this.subjectsService.findByProgramAndSemester(
-      +programId,
-      +semester,
-    );
+    return this.subjectsService.findByProgramAndSemester(+programId, +semester);
   }
 
-  // GET Estadísticas reales (preguntas, resultados e intentos)
-  @UseGuards(JwtAuthGuard)
-  @Get('program/:programId/with-stats')
-  async findByProgramWithStats(@Param('programId') programId: string) {
-    return this.subjectsService.findAllWithStats(+programId);
-  }
 
-  // Endpoint por código oficial
+
+  
+  // 👇 endpoint por code
   @Get('code/:code')
   findByCode(@Param('code') code: string) {
     return this.subjectsService.findByCode(code);

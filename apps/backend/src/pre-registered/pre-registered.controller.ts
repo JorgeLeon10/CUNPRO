@@ -1,5 +1,14 @@
 import {
-  Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Req, UseGuards,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
   BadRequestException,
 } from '@nestjs/common';
 import { PreRegisteredService } from './pre-registered.service';
@@ -41,7 +50,10 @@ export class PreRegisteredController {
     @Req() req: any,
   ) {
     // Normalización robusta
-    const map: Record<string, 'PENDING'|'INVITED'|'ACCEPTED'|'EXPIRED'|'REVOKED'> = {
+    const map: Record<
+      string,
+      'PENDING' | 'INVITED' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED'
+    > = {
       PENDING: 'PENDING',
       INVITED: 'INVITED',
       APPROVED: 'ACCEPTED',

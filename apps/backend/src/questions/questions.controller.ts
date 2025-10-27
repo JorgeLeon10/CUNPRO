@@ -32,14 +32,4 @@ export class QuestionsController {
   semestersSummary(@Query('programId', ParseIntPipe) programId: number) {
     return this.service.getSemestersSummary(programId);
   }
-
-//   @Get('subject-progress')
-//   getSubjectProgress(
-//     @Query('subjectId', ParseIntPipe) subjectId: number,
-//     @Req() req: Request,
-//   ) {
-//     const userId = (req as any).user?.id;
-//     return this.service.getSubjectProgress(subjectId, userId);
-// }
-
 }

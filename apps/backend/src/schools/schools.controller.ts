@@ -1,23 +1,28 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { SchoolsService } from './schools.service';
 
-@Controller('schools') // ✅ solo 'schools' (SIN 'api/')
+@Controller('schools')
 export class SchoolsController {
-  constructor(private readonly schools: SchoolsService) {}
+  constructor(private readonly schoolsService: SchoolsService) {}
 
   @Get()
   findAll() {
-    return this.schools.findAll();
+    return this.schoolsService.findAll();
   }
 
   @Get(':id')
   findOne(@Param('id') id: string) {
-    return this.schools.findOne(+id);
+    return this.schoolsService.findOne(+id);
   }
 
-  @Get('available/me')
-  findMine() {
-    // TODO: usa el userId real desde el request si ya tienes auth guard
-    return this.schools.findAvailableForUser(1);
+  @Get(':id/programs')
+  findPrograms(@Param('id') id: string) {
+    // tu lógica actual
+  }
+
+  // 👇 NUEVA RUTA POR CÓDIGO
+  @Get('code/:code')
+  findByCode(@Param('code') code: string) {
+    return this.schoolsService.findByCode(code);
   }
 }

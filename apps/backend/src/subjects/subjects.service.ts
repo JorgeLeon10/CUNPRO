@@ -1,6 +1,5 @@
 // apps/backend/src/subjects/subjects.service.ts
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
 
 export interface Subject {
   id: number;
@@ -13,8 +12,6 @@ export interface Subject {
 
 @Injectable()
 export class SubjectsService {
-  constructor(private readonly prisma: PrismaService) {}
-
   // ⚠️ Mantén IDs consistentes con ProgramsService
   private readonly subjects: Subject[] = [
     // --- Administración de Empresas: Semestre 1
@@ -93,7 +90,7 @@ export class SubjectsService {
     { id: 57, code: 'ELO52',  name: 'Networking',                                   credits: 2, semester: 9, programId: 1 },
   ];
 
-   /** Lista por programa */
+  /** Lista por programa */
   findByProgram(programId: number) {
     return this.subjects.filter((s) => s.programId === programId);
   }
@@ -103,20 +100,18 @@ export class SubjectsService {
     return this.subjects.find((s) => s.id === id) ?? null;
   }
 
-  /** Lista por programa+semestre */
+  /** Lista por programa+semestre (útil para dashboard por semestre actual) */
   findByProgramAndSemester(programId: number, semester: number) {
-    return this.subjects.filter(
-      (s) => s.programId === programId && s.semester === semester,
-    );
+    return this.subjects.filter((s) => s.programId === programId && s.semester === semester);
   }
 
-  /** Créditos de una materia */
+  /** Créditos de una materia (atajo) */
   getCredits(subjectId: number) {
     const s = this.findOne(subjectId);
     return s?.credits ?? null;
   }
 
-  /** Buscar por código */
+  /** Buscar por código oficial (case-insensitive, recorta espacios) */
   findByCode(code: string) {
     const needle = (code ?? '').toString().trim().toLowerCase();
     return (
@@ -126,40 +121,8 @@ export class SubjectsService {
     );
   }
 
-  /** listar todo */
+  /** (Opcional) listar todo */
   findAll() {
     return this.subjects;
-  }
-
-  /** Combinar mock con datos reales desde Prisma */
-    async findAllWithStats(programId?: number) {
-    const base = programId
-      ? this.subjects.filter((s) => s.programId === programId)
-      : this.subjects;
-
-    // Traemos conteos, no los arrays
-    const stats = await this.prisma.subject.findMany({
-      select: {
-        id: true,
-        _count: {
-          select: {
-            questions: true,
-            results: true,
-            attempts: true,
-          },
-        },
-      },
-    });
-
-    // Mezclamos mock + conteos
-    return base.map((s) => {
-      const dbMatch = stats.find((x) => x.id === s.id);
-      return {
-        ...s,
-        questionsCount: dbMatch?._count?.questions ?? 0,
-        resultsCount: dbMatch?._count?.results ?? 0,
-        attemptsCount: dbMatch?._count?.attempts ?? 0,
-      };
-    });
   }
 }

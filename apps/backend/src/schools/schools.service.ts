@@ -1,42 +1,22 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class SchoolsService {
-  constructor(private prisma: PrismaService) {}
+  private schools = [
+    { id: 1, code: 'SCH-TE', name: 'Escuela de Transformación Empresarial' },
+    { id: 2, code: 'SCH-DC', name: 'Escuela de Diseño y Comunicación' },
+    { id: 3, code: 'SCH-ING', name: 'Escuela de Ingeniería' },
+    { id: 4, code: 'SCH-SJG', name: 'Esc. de Cs. Sociales, Jurídicas y Gobierno' },
+  ];
 
-  // todas las escuelas (para admin)
-  async findAll() {
-    return this.prisma.school.findMany({
-      select: { id: true, name: true }, // añade code si lo agregas al schema
-      orderBy: { id: "asc" },
-    });
+  findAll() { return this.schools; }
+
+  findOne(id: number) {
+    return this.schools.find(s => s.id === id) ?? null;
   }
 
-  async findOne(id: number) {
-    return this.prisma.school.findUnique({
-      where: { id },
-      select: { id: true, name: true },
-    });
-  }
-
-  // opcional: escuelas disponibles para el usuario autenticado
-  async findAvailableForUser(userId: number) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { role: true, schoolId: true },
-    });
-    if (!user) return [];
-
-    if (user.role === "ADMIN") {
-      // Admin ve todas
-      return this.findAll();
-    }
-    // Estudiante: solo su escuela (si tiene)
-    if (user.schoolId) {
-      const s = await this.findOne(user.schoolId);
-      return s ? [s] : [];
-    }
-    return [];
+  // 👇 NUEVO MÉTODO
+  findByCode(code: string) {
+    return this.schools.find(s => s.code.toLowerCase() === code.toLowerCase()) ?? null;
   }
 }

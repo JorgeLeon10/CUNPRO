@@ -1,5 +1,8 @@
 import {
-  BadRequestException, Injectable, NotFoundException, ConflictException,
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePreRegisteredDto } from './dto/create-preregistered.dto';
@@ -16,7 +19,8 @@ export class PreRegisteredService {
       where: { email: dto.email },
       select: { id: true },
     });
-    if (exists) throw new BadRequestException('El correo ya está pre-registrado');
+    if (exists)
+      throw new BadRequestException('El correo ya está pre-registrado');
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
 
@@ -31,35 +35,45 @@ export class PreRegisteredService {
       RETURNING id
     `;
     const preRegisteredId = inserted?.[0]?.id;
-    if (!preRegisteredId) throw new BadRequestException('No se pudo crear el pre-registro');
+    if (!preRegisteredId)
+      throw new BadRequestException('No se pudo crear el pre-registro');
 
     if (dto.subjects?.length) {
-      const values = dto.subjects.map((sid) => `(${preRegisteredId}, ${Number(sid)})`).join(', ');
+      const values = dto.subjects
+        .map((sid) => `(${preRegisteredId}, ${Number(sid)})`)
+        .join(', ');
       await this.prisma.$executeRawUnsafe(
         `INSERT INTO "PreRegisteredSubject" ("preRegisteredId","subjectId") VALUES ${values}
          ON CONFLICT ("preRegisteredId","subjectId") DO NOTHING`,
       );
     }
 
-    return this.prisma.preRegistered.findUnique({ where: { id: preRegisteredId } });
+    return this.prisma.preRegistered.findUnique({
+      where: { id: preRegisteredId },
+    });
   }
 
   async list() {
-    const rows = await this.prisma.preRegistered.findMany({ orderBy: { createdAt: 'desc' } });
+    const rows = await this.prisma.preRegistered.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
     if (!rows.length) return [];
 
     const ids = rows.map((r) => r.id).join(',');
     const pivotes = ids
-      ? await this.prisma.$queryRawUnsafe<Array<{ preRegisteredId: number; subjectId: number }>>(
+      ? await this.prisma.$queryRawUnsafe<
+          Array<{ preRegisteredId: number; subjectId: number }>
+        >(
           `SELECT "preRegisteredId","subjectId" FROM "PreRegisteredSubject" WHERE "preRegisteredId" IN (${ids})`,
         )
       : [];
 
     const map = new Map<number, number[]>();
     for (const p of pivotes) {
-      (map.get(p.preRegisteredId) ?? map.set(p.preRegisteredId, []).get(p.preRegisteredId)!).push(
-        p.subjectId,
-      );
+      (
+        map.get(p.preRegisteredId) ??
+        map.set(p.preRegisteredId, []).get(p.preRegisteredId)!
+      ).push(p.subjectId);
     }
     return rows.map((r) => ({ ...r, subjects: map.get(r.id) ?? [] }));
   }
@@ -91,7 +105,8 @@ export class PreRegisteredService {
         `;
         return this.get(id);
       }
-      if (!pre.cedula) throw new BadRequestException('No se puede promover: falta cédula');
+      if (!pre.cedula)
+        throw new BadRequestException('No se puede promover: falta cédula');
 
       const exists = await this.prisma.user.findUnique({
         where: { email: pre.email },
@@ -114,7 +129,7 @@ export class PreRegisteredService {
             },
           });
 
-         await tx.$executeRaw`
+          await tx.$executeRaw`
           UPDATE "PreRegistered"
           SET "status" = ${status}::"PreRegisteredStatus",
           "updatedAt" = NOW()
@@ -129,7 +144,7 @@ export class PreRegisteredService {
       return this.get(id);
     }
 
-      await this.prisma.$executeRaw`
+    await this.prisma.$executeRaw`
         UPDATE "PreRegistered"
         SET "status" = ${status}::"PreRegisteredStatus",
        "updatedAt" = NOW()
@@ -139,7 +154,9 @@ export class PreRegisteredService {
   }
 
   async delete(id: number) {
-    await this.prisma.preRegisteredSubject.deleteMany({ where: { preRegisteredId: id } });
+    await this.prisma.preRegisteredSubject.deleteMany({
+      where: { preRegisteredId: id },
+    });
     await this.prisma.preRegistered.delete({ where: { id } });
     return { ok: true };
   }

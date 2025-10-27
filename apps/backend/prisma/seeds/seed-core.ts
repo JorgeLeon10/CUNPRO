@@ -1,103 +1,42 @@
-// prisma/seeds/seed-core.ts
-import { PrismaClient } from '@prisma/client';
-const prisma = new PrismaClient();
+// apps/backend/prisma/seeds/seed-core.ts
+import { PrismaClient, UiTemplate } from "@prisma/client"; 
 
-const SCHOOLS = [
-  'Transformación Empresarial',
-  'Diseño y Comunicación',
-  'Ingeniería',
-  'Ciencias Sociales y Gobierno',
-];
+const SCHOOL_NAME = "Escuela de transformación empresarial";
+const PROGRAM_NAME = "Administración de Empresas";
+const GRID_VERSION = "1036";
+const TOTAL_SEMESTERS = 9;
 
-const PROGRAMS: Record<
-  string,
-  { name: string; gridVersion?: string; totalSemesters?: number }[]
-> = {
-  'Transformación Empresarial': [
-    {
-      name: 'Administración de Empresas',
-      gridVersion: '1036',
-      totalSemesters: 9,
-    },
-    { name: 'Contaduría Pública' },
-    { name: 'Publicidad y Mercadeo' },
-  ],
-  'Diseño y Comunicación': [
-    { name: 'Comunicación Social' },
-    { name: 'Diseño Gráfico' },
-    { name: 'Dirección y Producción de Medios Audiovisuales' },
-  ],
-  Ingeniería: [
-    { name: 'Ingeniería de Sistemas' },
-    { name: 'Ingeniería Electrónica' },
-    { name: 'Ingeniería Industrial' },
-  ],
-  'Ciencias Sociales y Gobierno': [
-    { name: 'Derecho' },
-    { name: 'Administración Pública' },
-  ],
-};
 
-export async function seedCore(p = prisma) {
-  console.log('🏫 Sembrando escuelas y programas desde cero...');
+export async function seedCore(prisma: PrismaClient) {
+  console.log("🏫 Asegurando escuela/programa...");
 
-  // 1) Crear escuelas
-  const schools = [];
-  for (const name of SCHOOLS) {
-    const school = await p.school.create({ data: { name } });
-    schools.push(school);
-  }
-  console.log(
-    '✅ Escuelas:',
-    schools.map((s) => `${s.id}:${s.name}`).join(' | '),
-  );
-
-  // 2) Programas por escuela
-  for (const school of schools) {
-    const list = PROGRAMS[school.name] ?? [];
-    for (const item of list) {
-      await p.program.upsert({
-        where: { schoolId_name: { schoolId: school.id, name: item.name } },
-        update: {
-          gridVersion: item.gridVersion ?? '1000',
-          totalSemesters: item.totalSemesters ?? 8,
-        },
-        create: {
-          name: item.name,
-          gridVersion: item.gridVersion ?? '1000',
-          totalSemesters: item.totalSemesters ?? 8,
-          schoolId: school.id,
-        },
-      });
-    }
+  // ---------- SCHOOL ----------
+  let school = await prisma.school.findFirst({ where: { name: SCHOOL_NAME } });
+  if (!school) {
+    school = await prisma.school.create({ data: { name: SCHOOL_NAME } });
   }
 
-  // 3) Asegurar MUST_HAVE en Transformación Empresarial
-  const te = await p.school.findFirst({
-    where: { name: 'Transformación Empresarial' },
+  // ---------- PROGRAM ----------
+  let program = await prisma.program.findFirst({
+    where: { name: PROGRAM_NAME, schoolId: school.id },
   });
-  if (te) {
-    const MUST_HAVE = [
-      {
-        name: 'Administración de Empresas',
-        gridVersion: '1036',
-        totalSemesters: 9,
+  if (!program) {
+    program = await prisma.program.create({
+      data: {
+        name: PROGRAM_NAME,
+        schoolId: school.id,
+        gridVersion: GRID_VERSION,
+        totalSemesters: TOTAL_SEMESTERS,
       },
-      { name: 'Contaduría Pública', gridVersion: '1000', totalSemesters: 8 },
-      { name: 'Publicidad y Mercadeo', gridVersion: '1000', totalSemesters: 8 },
-    ];
-
-    for (const item of MUST_HAVE) {
-      await p.program.upsert({
-        where: { schoolId_name: { schoolId: te.id, name: item.name } },
-        update: {
-          gridVersion: item.gridVersion,
-          totalSemesters: item.totalSemesters,
-        },
-        create: { ...item, schoolId: te.id },
-      });
-    }
+    });
+  } else {
+    program = await prisma.program.update({
+      where: { id: program.id },
+      data: {
+        gridVersion: GRID_VERSION,
+        totalSemesters: TOTAL_SEMESTERS,
+      },
+    });
   }
-
-  console.log('🎉 Programas listos.');
+  console.log("✅ Core listo.");
 }

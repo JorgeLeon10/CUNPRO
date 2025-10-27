@@ -5,32 +5,48 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { ResultsService } from '../results/results.service';
-import { StartAttemptDto } from './dto/start-attempt.dto';
+  import { StartAttemptDto } from './dto/start-attempt.dto';
 import { AnswerOneDto } from './dto/answer-one.dto';
-import { Question, QuestionType, AttemptStatus } from '@prisma/client';
+import { QuestionType } from '@prisma/client';
 
+/** Respuesta mínima del estado de intento (para reanudar y avanzar) */
 type AttemptStateRes = {
   attemptId: number;
   status: 'IN_PROGRESS' | 'FINISHED' | 'TIMED_OUT';
   total: number;
   currentIndex: number;
-  questionId: number | null; // 👈 NUEVO
-  question: { id: number; text: string | null; type: any; options: any } | null;
+  questionId: number | null;
+  question: { id: number; text: string; type: any; options: any } | null;
+
+  // Nuevos campos
   subjectId: number;
   block: number;
   uiTemplate: 'P1' | 'P2' | 'P3';
 };
 
+/** ⭐️ Resumen de resultados de un intento */
+export type AttemptSummaryRes = {
+  attemptId: number;
+  subjectId: number;
+  block: number;
+  total: number;
+  correctCount: number;
+  score: number; // normalmente = correctCount
+  timedOut: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number; // (finishedAt - startedAt) o suma de timeMs si falta finishedAt
+  perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[];
+};
+
 @Injectable()
 export class AttemptsService {
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly resultsService: ResultsService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
+  /** crea (o devuelve) el intento único por usuario/materia/bloque */
   async startAttempt(userId: number, dto: StartAttemptDto) {
     const { subjectId, block } = dto;
+
     const existing = await this.prisma.attempt.findUnique({
       where: { userId_subjectId_block: { userId, subjectId, block } },
     });
@@ -39,12 +55,40 @@ export class AttemptsService {
       if (existing.status !== 'IN_PROGRESS') {
         throw new ForbiddenException('Ya presentaste esta racha.');
       }
+
+      // BACKFILL si el intento viejo no tiene questionOrder/total
+      const hasOrder =
+        Array.isArray(existing.questionOrder as any) &&
+        (existing.questionOrder as any[]).length > 0;
+
+      if (!hasOrder) {
+        const qIds = await this.prisma.question.findMany({
+          where: { subjectId, block },
+          select: { id: true },
+          orderBy: { id: 'asc' },
+        });
+        const order = qIds.map((q) => q.id);
+        const total = qIds.length;
+
+        const updated = await this.prisma.attempt.update({
+          where: { id: existing.id },
+          data: {
+            questionOrder: order as unknown as object,
+            total,
+            currentIndex: existing.currentIndex ?? 0,
+          },
+        });
+        return this.toStartRes(updated);
+      }
+
       return this.toStartRes(existing);
     }
 
+    // Conteo real de preguntas
     const qCount = await this.prisma.question.count({ where: { subjectId, block } });
     if (qCount === 0) throw new NotFoundException('No hay preguntas para este bloque.');
 
+    // Orden determinístico (puedes randomizar si quieres)
     const qIds = await this.prisma.question.findMany({
       where: { subjectId, block },
       select: { id: true },
@@ -54,24 +98,87 @@ export class AttemptsService {
 
     const attempt = await this.prisma.attempt.create({
       data: {
-        userId, subjectId, block, status: 'IN_PROGRESS',
-        total: qCount, questionOrder: order as any, currentIndex: 0,
+        userId,
+        subjectId,
+        block,
+        status: 'IN_PROGRESS',
+        total: qCount,
+        questionOrder: order as unknown as object,
+        currentIndex: 0,
       },
     });
 
     return this.toStartRes(attempt);
   }
 
+  /** progreso por materia para el usuario */
+  async getSubjectProgress(userId: number, subjectId: number) {
+    const blocksRaw = await this.prisma.question.findMany({
+      where: { subjectId },
+      distinct: ['block'],
+      select: { block: true },
+      orderBy: { block: 'asc' },
+    });
+    const totalRachas = blocksRaw.length;
+
+    const attempts = await this.prisma.attempt.findMany({
+      where: { userId, subjectId, status: { in: ['FINISHED', 'TIMED_OUT'] } },
+      orderBy: { block: 'asc' },
+    });
+    const completedBlocks = attempts.map((a) => a.block);
+    const completedRachas = attempts.length;
+
+    const subjectScore = attempts.reduce((acc, a) => acc + (a.score ?? 0), 0);
+    const subjectTotal = attempts.reduce((acc, a) => acc + (a.total ?? 0), 0);
+
+    const passed = subjectTotal > 0 ? subjectScore / subjectTotal >= 0.6 : false;
+
+    return {
+      subjectId,
+      totalRachas,
+      completedRachas,
+      completedBlocks,
+      subjectScore,
+      subjectTotal,
+      passed,
+    };
+  }
+
+  // === estado actual (reanudar) ===
   async getState(userId: number, attemptId: number): Promise<AttemptStateRes> {
-    // Usamos el helper para evitar repetir código
-    const attempt = await this.findAndValidateAttempt(userId, attemptId);
-    
-    const order = (attempt.questionOrder as number[]) ?? [];
-    const idx = attempt.currentIndex ?? 0;
+    const a = await this.prisma.attempt.findUnique({
+      where: { id: attemptId },
+      include: {
+        subject: { select: { uiTemplate: true } },
+      },
+    });
+    if (!a) throw new NotFoundException('Intento no encontrado.');
+    if (a.userId !== userId) throw new ForbiddenException();
+
+    let order = (a.questionOrder as number[]) ?? [];
+    if (!Array.isArray(order) || order.length === 0) {
+      const qIds = await this.prisma.question.findMany({
+        where: { subjectId: a.subjectId, block: a.block },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      });
+      order = qIds.map((q) => q.id);
+      await this.prisma.attempt.update({
+        where: { id: a.id },
+        data: {
+          questionOrder: order as unknown as object,
+          total: qIds.length,
+          currentIndex: a.currentIndex ?? 0,
+        },
+      });
+    }
+
+    const idx = a.currentIndex ?? 0;
     const qId = order[idx] ?? null;
 
     let question: any = null;
-    if (qId && attempt.status === 'IN_PROGRESS') {
+    if (qId) {
+      // ⛔️ solo campos públicos
       question = await this.prisma.question.findUnique({
         where: { id: qId },
         select: { id: true, text: true, type: true, options: true },
@@ -79,108 +186,214 @@ export class AttemptsService {
     }
 
     return {
-      attemptId: attempt.id,
-      status: attempt.status as any,
-      total: attempt.total,
+      attemptId: a.id,
+      status: a.status as any,
+      total: a.total,
       currentIndex: idx,
-      questionId: question?.id ?? null,   // 👈 agrega esta línea
+      questionId: qId,
       question,
-      subjectId: attempt.subjectId,
-      block: attempt.block,
-      uiTemplate: (attempt.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
+      subjectId: a.subjectId,
+      block: a.block,
+      uiTemplate: (a.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
     };
   }
-  
-  async answerOne(userId: number, attemptId: number, dto: AnswerOneDto): Promise<AttemptStateRes> {
-    // Usamos el helper para evitar repetir código
-    const attempt = await this.findAndValidateAttempt(userId, attemptId, { mustBeInProgress: true });
 
-    const order = (attempt.questionOrder as number[]) ?? [];
-    const idx = attempt.currentIndex ?? 0;
+  // === responder 1 pregunta y avanzar ===
+  async answerOne(
+    userId: number,
+    attemptId: number,
+    dto: AnswerOneDto,
+  ): Promise<AttemptStateRes> {
+    const a = await this.prisma.attempt.findUnique({
+      where: { id: attemptId },
+      include: { subject: { select: { uiTemplate: true } } },
+    });
+    if (!a) throw new NotFoundException('Intento no encontrado.');
+    if (a.userId !== userId) throw new ForbiddenException();
+    if (a.status !== 'IN_PROGRESS') {
+      throw new BadRequestException('Este intento ya no está en progreso.');
+    }
+
+    let order = (a.questionOrder as number[]) ?? [];
+    let idx = a.currentIndex ?? 0;
+
+    if (!Array.isArray(order) || !order[idx]) {
+      const qIds = await this.prisma.question.findMany({
+        where: { subjectId: a.subjectId, block: a.block },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+      });
+      order = qIds.map((q) => q.id);
+      await this.prisma.attempt.update({
+        where: { id: a.id },
+        data: {
+          questionOrder: order as unknown as object,
+          total: qIds.length,
+          currentIndex: idx,
+        },
+      });
+    }
+
     const expectedId = order[idx];
-
-    if (!expectedId || dto.questionId !== expectedId) {
+    if (!expectedId) throw new BadRequestException('No hay pregunta esperada en este paso.');
+    if (dto.questionId !== expectedId) {
       throw new BadRequestException('La pregunta no corresponde al paso actual.');
     }
-    
-    const question = await this.prisma.question.findUnique({
-      where: { id: expectedId }, select: { id: true, type: true, answer: true },
+
+    // Aquí sí leemos 'answer', pero SOLO en backend para corregir
+    const q = await this.prisma.question.findUnique({
+      where: { id: expectedId },
+      select: { id: true, type: true, answer: true },
     });
-    if (!question) throw new NotFoundException('Pregunta no encontrada.');
-    
-    const isCorrect = this.evaluateAnswer(question, dto.answerGiven);
+    if (!q) throw new NotFoundException('Pregunta no encontrada.');
+
+    const type = q.type as QuestionType;
+
+    const toStrArr = (v: unknown): string[] => {
+      if (!v) return [];
+      if (Array.isArray(v)) return v.map(String);
+      if (typeof v === 'string') return [v];
+      if (typeof v === 'number' || typeof v === 'boolean') return [String(v)];
+      return [];
+    };
+    const arraysEqual = (a1: string[], a2: string[]) =>
+      a1.length === a2.length && a1.every((x, i) => x === a2[i]);
+
+    const correct = toStrArr(q.answer as any);
+    const given = toStrArr(dto.answerGiven);
+    const isCorrect =
+      type === 'INTERACTIVE' || type === 'CASE_STUDY'
+        ? arraysEqual(given, correct)
+        : (given[0] ?? '') === (correct[0] ?? '');
 
     await this.prisma.attemptItem.create({
       data: {
-        attemptId: attempt.id, questionId: expectedId, answerGiven: dto.answerGiven as object,
-        isCorrect, timeMs: Math.max(0, Math.round(dto.timeMs ?? 0)),
+        attemptId: a.id,
+        questionId: expectedId,
+        answerGiven: dto.answerGiven as object,
+        isCorrect,
+        timeMs: Math.max(0, Math.round(dto.timeMs ?? 0)),
       },
     });
 
     const nextIndex = idx + 1;
 
-    if (nextIndex >= attempt.total) {
-      const blockScore = await this.calculateBlockScore(attemptId, order);
-      const finishedAttempt = await this.prisma.attempt.update({
-        where: { id: attempt.id },
-        data: { currentIndex: nextIndex, status: 'FINISHED', finishedAt: new Date(), score: blockScore },
+    if (nextIndex >= a.total) {
+      const correctCount = await this.prisma.attemptItem.count({
+        where: { attemptId: a.id, isCorrect: true },
       });
-      await this.resultsService.updateSubjectResult(userId, finishedAttempt.subjectId);
-      return this.getState(userId, attempt.id);
+
+      const updated = await this.prisma.attempt.update({
+        where: { id: a.id },
+        data: {
+          currentIndex: nextIndex,
+          status: 'FINISHED',
+          finishedAt: new Date(),
+          score: correctCount,
+        },
+      });
+
+      return {
+        attemptId: updated.id,
+        status: updated.status as any,
+        total: updated.total,
+        currentIndex: updated.currentIndex,
+        questionId: null,
+        question: null,
+        subjectId: updated.subjectId,
+        block: updated.block,
+        uiTemplate: (a.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
+      };
     }
 
-    await this.prisma.attempt.update({
-      where: { id: attempt.id }, data: { currentIndex: nextIndex },
+    const updated = await this.prisma.attempt.update({
+      where: { id: a.id },
+      data: { currentIndex: nextIndex },
     });
-    return this.getState(userId, attempt.id);
-  }
 
-  // Devolvemos la estructura completa que el frontend necesita ('subjectScore', 'passed', etc.).
-  async getSubjectProgress(userId: number, subjectId: number) {
-    const questionBlocks = await this.prisma.question.findMany({
-      where: { subjectId }, distinct: ['block'], select: { block: true },
+    const nextQId = order[nextIndex];
+    const nextQ = await this.prisma.question.findUnique({
+      where: { id: nextQId },
+      // ⛔️ solo públicos
+      select: { id: true, text: true, type: true, options: true },
     });
-    const totalRachas = questionBlocks.length;
-
-    const finishedAttempts = await this.prisma.attempt.findMany({
-      where: { userId, subjectId, status: 'FINISHED' },
-    });
-    const completedBlocks = finishedAttempts.map(a => a.block);
-    const completedRachas = completedBlocks.length;
-
-    const subjectScore = finishedAttempts.reduce((acc, a) => acc + (a.score ?? 0), 0);
-    const subjectTotal = finishedAttempts.reduce((acc, a) => acc + (a.total ?? 0), 0); // O podrías usar finishedAttempts.length * 100
-    const passed = subjectTotal > 0 ? (subjectScore / subjectTotal) >= 0.6 : false;
 
     return {
-      subjectId, totalRachas, completedRachas, completedBlocks,
-      subjectScore, subjectTotal, passed,
+      attemptId: updated.id,
+      status: updated.status as any,
+      total: updated.total,
+      currentIndex: updated.currentIndex,
+      questionId: nextQId ?? null,
+      question: nextQ ?? null,
+      subjectId: updated.subjectId,
+      block: updated.block,
+      uiTemplate: (a.subject?.uiTemplate ?? 'P1') as 'P1' | 'P2' | 'P3',
     };
   }
 
-  // --- MÉTODOS PRIVADOS --- //
-  
-  // Se añade un método privado para no repetir el código de buscar y validar un intento.
-  private async findAndValidateAttempt(
-    userId: number | string, attemptId: number, options: { mustBeInProgress?: boolean } = {},
-  ) {
-    const attempt = await this.prisma.attempt.findUnique({
-      where: { id: attemptId },
-      include: { subject: { select: { uiTemplate: true } } },
+  /** ⭐️ Resumen por id de intento */
+  async getAttemptSummary(userId: number, attemptId: number): Promise<AttemptSummaryRes> {
+    const a = await this.prisma.attempt.findUnique({ where: { id: attemptId } });
+    if (!a) throw new NotFoundException('Intento no encontrado.');
+    if (a.userId !== userId) throw new ForbiddenException();
+
+    const items = await this.prisma.attemptItem.findMany({
+      where: { attemptId: a.id },
+      select: { questionId: true, isCorrect: true, timeMs: true },
+      orderBy: { questionId: 'asc' },
     });
 
-    if (!attempt) throw new NotFoundException('Intento no encontrado.');
-    if (attempt.userId !== Number(userId)) {
-      throw new ForbiddenException('No tienes permiso para acceder a este intento.');
-    }
-    if (options.mustBeInProgress && attempt.status !== 'IN_PROGRESS') {
-      throw new BadRequestException('Este intento ya no está en progreso.');
-    }
-    return attempt;
+    const correctCount = items.filter((i) => i.isCorrect).length;
+    const startedAtIso = a.startedAt?.toISOString() ?? new Date().toISOString();
+    const finishedAtIso = a.finishedAt ? a.finishedAt.toISOString() : null;
+
+    const durationMs =
+      a.startedAt && a.finishedAt
+        ? Math.max(0, a.finishedAt.getTime() - a.startedAt.getTime())
+        : items.reduce((acc, it) => acc + Math.max(0, it.timeMs ?? 0), 0);
+
+    return {
+      attemptId: a.id,
+      subjectId: a.subjectId,
+      block: a.block,
+      total: a.total ?? items.length,
+      correctCount,
+      score: a.score ?? correctCount,
+      timedOut: a.timedOut ?? false,
+      startedAt: startedAtIso,
+      finishedAt: finishedAtIso,
+      durationMs,
+      perQuestion: items.map((it) => ({
+        questionId: it.questionId,
+        isCorrect: it.isCorrect,
+        timeMs: Math.max(0, it.timeMs ?? 0),
+      })),
+    };
   }
-  
-  // Ajuste 'toStartRes' para que devuelva todos los campos que el frontend espera.
-  private toStartRes(a: { id: number; subjectId: number; block: number; total: number; startedAt: Date; }) {
+
+  /** ⭐️ Último intento finalizado por materia (para “Resultados recientes”) */
+  async getLastAttemptSummary(userId: number, subjectId: number): Promise<AttemptSummaryRes> {
+    const latest = await this.prisma.attempt.findFirst({
+      where: { userId, subjectId, status: { in: ['FINISHED', 'TIMED_OUT'] } },
+      orderBy: [{ finishedAt: 'desc' }, { startedAt: 'desc' }, { id: 'desc' }],
+    });
+
+    if (!latest) {
+      throw new NotFoundException('Aún no hay intentos finalizados para esta materia.');
+    }
+
+    return this.getAttemptSummary(userId, latest.id);
+  }
+
+  /** respuesta estándar de inicio */
+  private toStartRes(a: {
+    id: number;
+    subjectId: number;
+    block: number;
+    status: string;
+    total: number;
+    startedAt: Date;
+  }) {
     return {
       attemptId: a.id,
       subjectId: a.subjectId,
@@ -190,83 +403,4 @@ export class AttemptsService {
       startedAt: a.startedAt.toISOString(),
     };
   }
-
-  private evaluateAnswer(question: { type: string; answer: any }, answerGiven: any): boolean {
-    const toStrArr = (v: unknown): string[] => {
-      if (v == null) return [];
-      if (Array.isArray(v)) return v.map(String).sort();
-      return [String(v)];
-    };
-    const correct = toStrArr(question.answer);
-    const given = toStrArr(answerGiven);
-    if (correct.length !== given.length) return false;
-    return correct.every((val, index) => val === given[index]);
-  }
-
-  private async calculateBlockScore(attemptId: number, questionOrder: number[]): Promise<number> {
-    const allItems = await this.prisma.attemptItem.findMany({
-      where: { attemptId }, select: { questionId: true, isCorrect: true },
-    });
-    const allQuestions = await this.prisma.question.findMany({
-      where: { id: { in: questionOrder } }, select: { id: true, type: true },
-    });
-    const CASE_STUDY_WEIGHT = 0.5;
-    const OTHER_WEIGHT = 0.5;
-    const caseStudyQs = allQuestions.filter((q) => q.type === 'CASE_STUDY');
-    const otherQs = allQuestions.filter((q) => q.type !== 'CASE_STUDY');
-    const weightPerCaseStudyQ = caseStudyQs.length > 0 ? CASE_STUDY_WEIGHT / caseStudyQs.length : 0;
-    const weightPerOtherQ = otherQs.length > 0 ? OTHER_WEIGHT / otherQs.length : 0;
-    let weightedScore = 0;
-    for (const item of allItems) {
-      if (!item.isCorrect) continue;
-      const question = allQuestions.find((q) => q.id === item.questionId);
-      if (!question) continue;
-      weightedScore += (question.type === 'CASE_STUDY') ? weightPerCaseStudyQ : weightPerOtherQ;
-    }
-    return Math.round(weightedScore * 100);
-  }
-
-   /** Devuelve el resumen del último intento del usuario en la materia (o null si no hay) */
-    async getLastAttemptSummary(userId: number, subjectId: number) {
-    // ordena por finishedAt y luego por startedAt (o id si prefieres)
-    const last = await this.prisma.attempt.findFirst({
-      where: { userId, subjectId },
-      orderBy: [
-        { finishedAt: 'desc' },
-        { startedAt: 'desc' }, // <- usa 'id' si no tienes startedAt
-      ],
-    });
-
-    if (!last) return null;
-
-    const items = await this.prisma.attemptItem.findMany({
-      where: { attemptId: last.id },
-      select: { questionId: true, isCorrect: true, timeMs: true },
-    });
-
-    const correctCount = items.filter(i => i.isCorrect).length;
-    const durationMs =
-      (last.finishedAt ? last.finishedAt.getTime() : Date.now()) -
-      last.startedAt.getTime();
-
-    return {
-      attemptId: last.id,
-      subjectId,
-      block: last.block,
-      total: last.total,
-      correctCount,
-      score:
-        last.score ??
-        Math.round((correctCount / Math.max(1, last.total ?? 0)) * 100),
-      timedOut: last.status === 'TIMED_OUT',
-      startedAt: last.startedAt.toISOString(),
-      finishedAt: last.finishedAt ? last.finishedAt.toISOString() : null,
-      durationMs,
-      perQuestion: items.map(i => ({
-        questionId: i.questionId,
-        isCorrect: i.isCorrect,
-        timeMs: i.timeMs ?? 0,
-      })),
-    };
-  }
-} 
+}

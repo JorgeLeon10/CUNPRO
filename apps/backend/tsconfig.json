@@ -12,11 +12,8 @@
     "incremental": true,
     "skipLibCheck": true,
 
-    "baseUrl": ".",                          // <- IMPORTANTE
-    "paths": { "@/*": ["src/*"] },           // <- SOLO este alias; nada de "@prisma/*"
-
-    "types": ["node"],
+    "types": ["node"],                 // <- sin "bcryptjs"
     "typeRoots": ["./node_modules/@types"]
   },
-  "include": ["src", "src/types"]
+  "include": ["src", "src/types"]      // <- importante para el paso 2
 }
