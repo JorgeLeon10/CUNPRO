@@ -327,7 +327,7 @@ export default function ResultadosHomologacion() {
 
   return (
     <div
-      className="min-h-screen text-white relative pt-10" // <-- MODIFICACIÓN AQUÍ
+      className="min-h-screen text-white relative"
       style={{
         background: "linear-gradient(to bottom, #001f4d, #0b0046, #0a1a2f)",
       }}

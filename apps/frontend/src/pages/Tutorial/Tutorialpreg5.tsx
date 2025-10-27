@@ -1,6 +1,3 @@
-// src/pages/tutorial/Tutorialpreg5.tsx
-
-// --- IMPORTACIONES ---
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Lottie from "lottie-react";
@@ -8,10 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
 import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import cunjrRiv from "@/assets/Rive/cunjr.riv";
-import tutorialVideo from "@/assets/Videos/Tutorial/interactivatres.mp4";
+
+// Importaciones para el flujo del tutorial
+import tutorialVideo from "@/assets/Videos/Tutorial/interactivatres.mp4"; // Video para esta pregunta
 import TutorialCursor from "@/assets/Animations/TutorialCursor.json";
 
-// --- TIPOS Y CONSTANTES ---
+// Tipo para las palabras clave, ahora local al archivo
 type PalabraClave = {
   id: string;
   texto: string;
@@ -20,121 +19,19 @@ type PalabraClave = {
 const RIVE_STATE_MACHINE = "State Machine 1";
 const BLANK_PLACEHOLDER = "__BLANK__";
 
-// ============================================================================
-// --- NUEVOS COMPONENTES MODULARES PARA EL PROMPT ---
-// ============================================================================
-
-const ActionButton = ({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <motion.button
-    onClick={onClick}
-    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full
-               bg-sky-500 hover:bg-sky-400
-               transition-all duration-300 ease-in-out
-               shadow-[0_0_25px_rgba(56,189,248,0.3)]
-               focus:outline-none focus:ring-4 focus:ring-sky-500/50"
-    whileHover={{
-      scale: 1.05,
-      y: -2,
-      boxShadow: "0 0 35px rgba(56,189,248,0.5)",
-    }}
-    whileTap={{ scale: 0.95, y: 0 }}
-  >
-    <span className="absolute inset-0 overflow-hidden rounded-full">
-      <span className="absolute inset-0 -translate-x-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] transition-transform duration-1000 ease-out group-hover:translate-x-full" />
-    </span>
-    <span className="relative">{children}</span>
-  </motion.button>
-);
-
-const FloatingLottie = () => (
-  <motion.div
-    animate={{ y: [-10, 10, -10], scale: [1, 1.05, 1], rotate: [-3, 3, -3] }}
-    transition={{ repeat: Infinity, duration: 8, ease: "easeInOut" }}
-    className="absolute -top-40 z-10"
-  >
-    <Lottie
-      animationData={TutorialCursor}
-      loop
-      autoplay
-      style={{ width: 200, height: 200 }}
-    />
-  </motion.div>
-);
-
-const TutorialPrompt5 = ({
-  handleStartInteraction,
-}: {
-  handleStartInteraction: () => void;
-}) => (
-  <motion.div
-    key="prompt-view-5"
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    className="fixed inset-0 z-50 flex items-center justify-center p-4"
-  >
-    <div className="absolute inset-0 bg-slate-900/50 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(56,189,248,0.2),rgba(255,255,255,0))] backdrop-blur-xl" />
-    <div className="relative flex flex-col items-center">
-      <FloatingLottie />
-      <motion.div
-        initial={{ scale: 0.95, opacity: 0, y: 20 }}
-        animate={{
-          scale: 1,
-          opacity: 1,
-          y: 0,
-          transition: {
-            type: "spring",
-            stiffness: 90,
-            damping: 20,
-            delay: 0.2,
-          },
-        }}
-        exit={{ scale: 0.95, opacity: 0, y: 20 }}
-        className="relative p-8 text-center w-full max-w-md rounded-3xl
-                       bg-slate-900/60 border border-sky-300/20
-                       shadow-2xl shadow-sky-500/10"
-      >
-        <motion.div
-          animate={{ opacity: [0, 0.6, 0] }}
-          transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-          className="absolute inset-0 rounded-3xl border-2 border-sky-400/80 blur-lg pointer-events-none"
-        />
-        <div className="relative z-10 pt-8">
-          <h2 className="text-3xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-300 sm:text-4xl">
-            ¡Ahora inténtalo tú!
-          </h2>
-          <p className="mt-4 text-base font-medium text-slate-400 leading-relaxed">
-            Arrastra las palabras para completar el texto.
-          </p>
-          <div className="mt-10">
-            <ActionButton onClick={handleStartInteraction}>
-              Iniciar
-            </ActionButton>
-          </div>
-        </div>
-      </motion.div>
-    </div>
-  </motion.div>
-);
-
-// ============================================================================
-// --- COMPONENTE PRINCIPAL ---
-// ============================================================================
-
 const Tutorialpreg5: React.FC = () => {
   const navigate = useNavigate();
+
+  // --- Estados de la Lógica de la Pregunta (de InteractivaV3) ---
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [isComplete, setIsComplete] = useState(false);
+
+  // --- Estado del Flujo del Tutorial ---
   const [tutorialPhase, setTutorialPhase] = useState<
     "video" | "prompt" | "interactive"
   >("video");
 
+  // --- Contenido Hardcodeado para esta Página de Tutorial ---
   const enunciado =
     "Completa el párrafo con las palabras clave correctas para describir el ciclo económico.";
   const textoPrincipal = `El ciclo económico se compone de varias fases. La fase de ${BLANK_PLACEHOLDER} se caracteriza por un aumento en la producción y el empleo. Le sigue la fase de auge, que puede llevar a una ${BLANK_PLACEHOLDER} si la demanda supera la oferta. Eventualmente, esto puede conducir a una ${BLANK_PLACEHOLDER}, donde la actividad económica disminuye, y finalmente a una fase de recuperación.`;
@@ -144,13 +41,14 @@ const Tutorialpreg5: React.FC = () => {
     { id: "3", texto: "recesión" },
   ];
 
+  // --- Lógica de la Pregunta (adaptada de InteractivaV3) ---
   const { segmentos, numSlots } = useMemo(() => {
     const parts = textoPrincipal.split(BLANK_PLACEHOLDER);
     return { segmentos: parts, numSlots: parts.length - 1 };
   }, [textoPrincipal]);
 
   const [droppedItems, setDroppedItems] = useState<(PalabraClave | null)[]>(
-    () => Array(numSlots).fill(null)
+    () => Array(numSlots).fill(null),
   );
 
   const { RiveComponent } = useRive({
@@ -167,6 +65,7 @@ const Tutorialpreg5: React.FC = () => {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
+  // Efecto que revisa si la pregunta está completa
   useEffect(() => {
     const isQuestionComplete = droppedItems.every((item) => item !== null);
     setIsComplete(isQuestionComplete);
@@ -174,9 +73,10 @@ const Tutorialpreg5: React.FC = () => {
 
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((item) => item?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
 
+  // Handlers de Drag & Drop
   const handleDragStart = (e: React.DragEvent, item: PalabraClave) => {
     e.dataTransfer.setData("application/json", JSON.stringify(item));
     setDraggedItemId(item.id);
@@ -187,7 +87,7 @@ const Tutorialpreg5: React.FC = () => {
     e.preventDefault();
     try {
       const item = JSON.parse(
-        e.dataTransfer.getData("application/json")
+        e.dataTransfer.getData("application/json"),
       ) as PalabraClave;
       const newDroppedItems = [...droppedItems];
       const oldIndex = newDroppedItems.findIndex((d) => d?.id === item.id);
@@ -204,16 +104,18 @@ const Tutorialpreg5: React.FC = () => {
   };
   const handleRemove = (id: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === id ? null : item))
+      prev.map((item) => (item?.id === id ? null : item)),
     );
   };
 
+  // Handlers para el flujo del tutorial y navegación
   const handleShowPrompt = () => setTutorialPhase("prompt");
   const handleStartInteraction = () => setTutorialPhase("interactive");
-  const handleContinue = () => navigate("/Tutorialpreg6");
+  const handleContinue = () => navigate("/Tutorialpreg6"); // Navega al dashboard al finalizar
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] flex items-center justify-center p-4">
+      {/* --- Lógica del Overlay y Pop-up del Tutorial --- */}
       <div
         className={
           tutorialPhase !== "interactive"
@@ -225,10 +127,10 @@ const Tutorialpreg5: React.FC = () => {
         {tutorialPhase === "video" && (
           <motion.div
             key="video-view"
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/50 backdrop-blur-lg"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
           >
             <motion.div
-              className="relative bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"
+              className="relative bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-3xl text-center"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -255,14 +157,41 @@ const Tutorialpreg5: React.FC = () => {
             </motion.div>
           </motion.div>
         )}
-
-        {/* ----> INICIO DEL CAMBIO <---- */}
         {tutorialPhase === "prompt" && (
-          <TutorialPrompt5 handleStartInteraction={handleStartInteraction} />
+          <motion.div
+            key="prompt-view"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1, transition: { delay: 0.2 } }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative bg-white text-black p-8 rounded-xl shadow-lg text-center w-full max-w-sm"
+            >
+              <div className="flex items-center justify-center -mt-20 mb-2">
+                <Lottie
+                  animationData={TutorialCursor}
+                  loop
+                  autoplay
+                  style={{ width: 180, height: 180 }}
+                />
+              </div>
+              <p className="text-lg font-semibold mb-1">¡Ahora inténtalo tú!</p>
+              <p className="text-base font-medium text-gray-600 mb-6">
+                Arrastra las palabras para completar el texto.
+              </p>
+              <motion.button
+                onClick={handleStartInteraction}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-2 rounded-lg text-base font-semibold transition shadow"
+              >
+                Iniciar
+              </motion.button>
+            </motion.div>
+          </motion.div>
         )}
-        {/* ----> FIN DEL CAMBIO <---- */}
       </AnimatePresence>
 
+      {/* --- Contenido de la Pregunta (Layout de InteractivaV3) --- */}
       <div className="w-full max-w-6xl mx-auto text-white font-inter flex flex-col">
         <div className="w-full max-w-2xl mx-auto h-6 mb-8 md:mb-10">
           <RiveComponent />

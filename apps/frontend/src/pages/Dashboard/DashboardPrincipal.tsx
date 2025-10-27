@@ -25,9 +25,7 @@ import {
 import type { IconType } from "react-icons";
 import { FiMessageSquare } from "react-icons/fi";
 
-import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_kun_animation_trophy.riv";
-
-
+import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
 
 import RiveButtonBasic from "@/components/DashboardPrincipal/RiveButton";
 
@@ -56,6 +54,8 @@ import V9 from "@/assets/Videos/Anuncio9.mp4";
 import { useAuth } from "@/context/useAuth";
 import { apiGetSemestersSummary } from "@/services/questionService";
 import type { SemesterSummary } from "@/types/academico";
+import { getAllSemestersProgress, getGlobalProgress } from "@/services/ProgressServicesUI";
+import { FiCheckCircle } from "react-icons/fi";
 
 // 👇 Nuevo: usa el menú desacoplado
 import Menu from "@/components/Ui/Menu";
@@ -396,23 +396,44 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   );
 };
 
-/* ================= ProgressBar ================= */
-type BarColor = "red-500" | "gray-500" | "green-500";
+/* ================= ProgressBar (paleta elegante) ================= */
+type BarColor =
+  | "indigo"
+  | "violet"
+  | "emerald"
+  | "teal"
+  | "cyan"
+  | "blue"
+  | "amber"
+  | "rose"
+  | "slate"; // neutral (sin datos)
+
+const BAR_CLS: Record<BarColor, string> = {
+  indigo:  "bg-gradient-to-r from-indigo-400 to-indigo-600",
+  violet:  "bg-gradient-to-r from-violet-400 to-violet-600",
+  emerald: "bg-gradient-to-r from-emerald-400 to-emerald-600",
+  teal:    "bg-gradient-to-r from-teal-400 to-teal-600",
+  cyan:    "bg-gradient-to-r from-cyan-400 to-cyan-600",
+  blue:    "bg-gradient-to-r from-sky-400 to-blue-600",
+  amber:   "bg-gradient-to-r from-amber-400 to-amber-600",
+  rose:    "bg-gradient-to-r from-rose-400 to-rose-600",
+  slate:   "bg-slate-300", // para 0/0
+};
+
 const ProgressBar: React.FC<{
   completed: number;
   total: number;
   color: BarColor;
 }> = ({ completed, total, color }) => {
   const pct = total > 0 ? (completed / total) * 100 : 0;
-  const map = {
-    "red-500": "bg-red-500",
-    "gray-500": "bg-gray-500",
-    "green-500": "bg-green-500",
-  } as const;
   return (
-    <div className="w-full h-2 bg-indigo-200 rounded-full overflow-hidden">
+    <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden ring-1 ring-slate-300/60">
       <div
-        className={`h-full ${map[color]} transition-all duration-500`}
+        className={[
+          "h-full transition-[width] duration-500 ease-out",
+          "shadow-[0_0_8px_rgba(0,0,0,0.08)]",
+          BAR_CLS[color],
+        ].join(" ")}
         style={{ width: `${pct}%` }}
       />
     </div>
@@ -429,17 +450,30 @@ type UISemester = {
   color: BarColor;
 };
 
+// paleta rotativa
+const BAR_KEYS: BarColor[] = [
+  "indigo",
+  "violet",
+  "emerald",
+  "teal",
+  "cyan",
+  "blue",
+  "amber",
+  "rose",
+];
+
 const toUISemester = (s: SemesterSummary): UISemester => {
   const anyS = s as unknown as Record<string, unknown>;
-  const id = (anyS["id"] as number) ?? (anyS["semester"] as number) ?? 0;
+  const id =
+    (anyS["id"] as number) ?? (anyS["semester"] as number) ?? 0;
   const total =
     (anyS["total"] as number) ?? (anyS["totalSubjects"] as number) ?? 0;
   const completed =
     (anyS["completed"] as number) ?? (anyS["completedSubjects"] as number) ?? 0;
 
-  const ratio = total > 0 ? completed / total : 0;
-  const color: BarColor =
-    ratio >= 0.66 ? "green-500" : ratio > 0 ? "gray-500" : "red-500";
+  const color: BarColor = total === 0
+    ? "slate"
+    : BAR_KEYS[(Math.max(1, id) - 1) % BAR_KEYS.length];
 
   return {
     id,
@@ -451,6 +485,7 @@ const toUISemester = (s: SemesterSummary): UISemester => {
   };
 };
 
+
 /* ================= Main Dashboard ================= */
 const Dashboard: React.FC = () => {
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -459,6 +494,8 @@ const Dashboard: React.FC = () => {
   const [semesters, setSemesters] = useState<UISemester[]>([]);
   const [isSemestersLoading, setIsSemestersLoading] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [globalProgress, setGlobalProgress] = useState<{ progress: number }>({ progress: 0 });
+
 
   // Rive Trofeo (header)
   const trophyRef = useRef<HTMLDivElement | null>(null);
@@ -474,10 +511,49 @@ const Dashboard: React.FC = () => {
     "isHovering"
   );
 
+  //Ui materia useEffect
+  useEffect(() => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pid = Number((user as any)?.programId);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const uid = Number((user as any)?.id);
+
+  if (!isAuthLoading && Number.isFinite(pid) && pid > 0 && Number.isFinite(uid)) {
+    setIsSemestersLoading(true);
+    apiGetSemestersSummary(pid)
+      .then(async (data) => {
+        const list = (data || []).map(toUISemester);
+        const semesterIds = list.map((s) => s.id);
+        const progMap = await getAllSemestersProgress(uid, pid, semesterIds);
+        // fusionar
+        const merged = list.map((s) => {
+        const p = progMap[s.id];
+        const completed = p?.completedSubjects ?? s.completed;
+        const total = p?.totalSubjects ?? s.total;
+        return {
+          ...s,
+          completed,
+          total,
+          _complete: !!p?.completeSemester,
+          _pct: p?.progress ?? 0,
+        };
+      });
+        setSemesters(merged);
+      })
+      .catch((err) => {
+        console.error("Error cargando el resumen de semestres:", err);
+        setSemesters([]);
+      })
+      .finally(() => setIsSemestersLoading(false));
+  }
+}, [isAuthLoading, user]);
+
+
   // Carga semestres (validando programId)
   useEffect(() => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const pid = Number((user as any)?.programId);
+    
 
     if (!isAuthLoading && (!Number.isFinite(pid) || pid <= 0)) {
       console.warn(
@@ -498,6 +574,17 @@ const Dashboard: React.FC = () => {
           setSemesters([]);
         })
         .finally(() => setIsSemestersLoading(false));
+    }
+
+
+        if (!isAuthLoading && user) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const uid = Number((user as any)?.id);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pid = Number((user as any)?.programId);
+      if (uid && pid) {
+        getGlobalProgress(uid, pid).then((res) => setGlobalProgress(res));
+      }
     }
     // 👇 incluye 'user' además de isAuthLoading
   }, [isAuthLoading, user]);
@@ -612,16 +699,16 @@ const Dashboard: React.FC = () => {
             </div>
 
             <div className="mt-4">
-              <p className="text-sm font-semibold text-gray-400 mb-1">
-                Avance 50%
-              </p>
-              <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-yellow-400 transition-all duration-500"
-                  style={{ width: "50%" }}
-                />
-              </div>
+            <p className="text-sm font-semibold text-gray-500 mb-1">
+              Avance {globalProgress.progress}%
+            </p>
+            <div className="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-yellow-400 to-amber-500 transition-all duration-700 ease-out shadow-[0_0_10px_rgba(255,193,7,0.35)]"
+                style={{ width: `${globalProgress.progress}%` }}
+              />
             </div>
+          </div>
           </motion.div>
 
           {/* Botones (Rive en XL/LG, estático en MD/SM) */}
@@ -683,27 +770,28 @@ const Dashboard: React.FC = () => {
 };
 
 /* ================= Tarjeta de Semestre ================= */
-const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
+const SemesterCard: React.FC<{ semester: UISemester & { _complete?: boolean } }> = ({ semester }) => {
   const navigate = useNavigate();
   const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
 
   return (
     <div
       onClick={handleClick}
-      className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
+      className="relative bg-white text-slate-900 rounded-xl border shadow p-4 cursor-pointer hover:shadow-md transition"
     >
+      {semester._complete && (
+        <span className="absolute -top-2 -right-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold px-2 py-1 ring-1 ring-emerald-200">
+          <FiCheckCircle className="h-4 w-4" /> Completado
+        </span>
+      )}
       <div>
         <p className="text-xs font-semibold leading-snug text-slate-500">
-          {semester.subtitle}
+          Materias del plan
         </p>
         <h3 className="text-lg font-semibold">{semester.title}</h3>
       </div>
       <div className="mt-2">
-        <ProgressBar
-          completed={semester.completed}
-          total={semester.total}
-          color={semester.color}
-        />
+        <ProgressBar completed={semester.completed} total={semester.total} color={semester.color} />
         <p className="text-right text-sm font-bold text-gray-400 mt-1">
           {semester.completed}/{semester.total}
         </p>

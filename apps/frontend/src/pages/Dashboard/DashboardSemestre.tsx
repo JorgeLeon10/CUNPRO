@@ -31,7 +31,22 @@ import { apiGetSubjectsBySemester } from "../../services/questionService";
 // ✅ Nuevo: Importación del componente de menú
 import Menu from "@/components/Ui/Menu";
 
+// Progreso
+import { getSemesterProgress, type SemesterProgressRes } from "@/services/ProgressServicesUI";
+import { FiCheckCircle, FiPlayCircle, FiLock } from "react-icons/fi";
+
 const RIVE_STATE_MACHINE = "State Machine 1";
+
+
+
+// util preguntas
+const questionsForCredits = (credits: number) => {
+  if (credits === 3) return 30;
+  if (credits === 2) return 24;
+  return Math.max(credits * 10, 10);
+};
+
+type SubjectCardUI = Subject & { completed?: boolean; passed?: boolean; questions?: number };
 
 const fadeUp = {
   hidden: { opacity: 0, y: 10 },
@@ -184,16 +199,21 @@ const ImageSlider: React.FC<{
 };
 /* ================= fin ImageSlider ================= */
 
+
+
+
 /* ================= componente principal ================= */
 const DashboardSemestre: React.FC = () => {
   const { id: semesterIdParam } = useParams(); // /dashboard/semestre/:id
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjects, setSubjects] = useState<SubjectCardUI[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   // ✅ Nuevo: Estado para controlar el menú
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  const [semProgress, setSemProgress] = useState<SemesterProgressRes | null>(null);
 
   const { play } = useAudio();
 
@@ -210,27 +230,77 @@ const DashboardSemestre: React.FC = () => {
   );
   const handleClick = () => onClickInput?.fire();
 
-  // Carga de materias del semestre
-  useEffect(() => {
-    const numericSemesterId = semesterIdParam
-      ? parseInt(semesterIdParam, 10)
-      : 0;
 
-    if (numericSemesterId > 0) {
-      setIsLoading(true);
-      // ▼▼▼ 3. USA LA FUNCIÓN IMPORTADA Y CORRECTA ▼▼▼
-      apiGetSubjectsBySemester(numericSemesterId)
-        .then((data) => setSubjects(data || []))
-        .catch((error) => {
-          console.error("Error al cargar las materias del semestre:", error);
-          setSubjects([]);
-        })
-        .finally(() => setIsLoading(false));
-    } else {
-      setIsLoading(false);
-      setSubjects([]);
-    }
-  }, [semesterIdParam]);
+
+  // Carga combinada: materias + progreso (filtrando por programId)
+useEffect(() => {
+  const semesterNum = semesterIdParam ? parseInt(semesterIdParam, 10) : 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const uid = Number((user as any)?.id);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pid = Number((user as any)?.programId);
+
+  if (!Number.isFinite(semesterNum) || semesterNum <= 0) {
+    setSubjects([]);
+    setSemProgress(null);
+    setIsLoading(false);
+    return;
+  }
+
+  setIsLoading(true);
+
+  const subjectsPromise = apiGetSubjectsBySemester(semesterNum, pid)
+    .catch(() => [] as Subject[]);
+  const progressPromise =
+    Number.isFinite(uid) && Number.isFinite(pid)
+      ? getSemesterProgress(uid, pid, semesterNum).catch(() => null)
+      : Promise.resolve(null);
+
+  Promise.all([subjectsPromise, progressPromise])
+    .then(([subs, prog]) => {
+      setSemProgress(prog);
+
+      const byId = new Map<number, { completed: boolean; passed: boolean }>();
+      prog?.subjects.forEach((s) =>
+        byId.set(s.id, { completed: s.completed, passed: s.passed })
+      );
+
+      const withUI: SubjectCardUI[] = (subs || []).map((s) => {
+        const st = byId.get(s.id);
+        return {
+          ...s,
+          completed: st?.completed ?? false,
+          passed: st?.passed ?? false,
+          questions: questionsForCredits(s.credits),
+        };
+      });
+
+      setSubjects(withUI);
+    })
+    .finally(() => setIsLoading(false));
+}, [semesterIdParam, user]);
+
+
+  const StatusChip: React.FC<{ completed?: boolean; passed?: boolean }> = ({
+  completed,
+  passed,
+}) => {
+  // Si pasó o completó, mostramos "Completado"
+  if (passed || completed) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold px-2 py-1 ring-1 ring-emerald-200">
+        <FiCheckCircle className="h-4 w-4" /> Completado
+      </span>
+    );
+  }
+
+  // Default: "Iniciar"
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold px-2 py-1 ring-1 ring-slate-200">
+      <FiPlayCircle className="h-4 w-4" /> Iniciar
+    </span>
+  );
+};
 
   // Estados de carga / error
   if (isLoading) {
@@ -260,6 +330,11 @@ const DashboardSemestre: React.FC = () => {
     subtitle: "Materias del plan académico",
     subjects,
   };
+
+  const completedSubjects = semProgress?.completedSubjects ?? 0;
+  const totalSubjects = semProgress?.totalSubjects ?? subjects.length;
+  const pct = semProgress?.progress ?? (totalSubjects ? Math.round((completedSubjects / totalSubjects) * 100) : 0);
+
 
   const handleStart = () => {
     play("ui.continue");
@@ -326,23 +401,25 @@ const DashboardSemestre: React.FC = () => {
           className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]"
         >
           <div className="relative z-10">
-            <p className="text-sm font-semibold text-gray-500">
-              {semesterData.subtitle}
-            </p>
-            <h2 className="text-2xl font-bold">{semesterData.title}</h2>
-            <p className="text-md mt-2 font-semibold text-gray-500">
-              0/{semesterData.subjects.length}
-            </p>
-            <p className="text-sm font-medium text-gray-400 mt-4 mb-1">
-              Avance 50%
-            </p>
-            <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-purple-400 transition-all duration-500"
-                style={{ width: "50%" }}
-              />
+              <p className="text-sm font-semibold text-gray-500">
+                {semesterData.subtitle}
+              </p>
+              <h2 className="text-2xl font-bold">{semesterData.title}</h2>
+
+              {/* x/y real desde backend */}
+              <p className="text-md mt-2 font-semibold text-gray-500">
+                {completedSubjects}/{totalSubjects}
+              </p>
+
+              {/* barra real */}
+              <p className="text-sm font-medium text-gray-400 mt-4 mb-1">Avance {pct}%</p>
+              <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-purple-400 transition-all duration-500"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
             </div>
-          </div>
 
           {/* Rive */}
           <div
@@ -363,44 +440,75 @@ const DashboardSemestre: React.FC = () => {
       </motion.div>
 
       {/* Tarjetas de materias */}
-      <motion.div
+        <motion.div
         variants={stagger}
         initial="hidden"
         animate="show"
         className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6"
       >
-        {subjects.map((subject) => (
-          <motion.div
-            key={subject.id}
-            role="button"
-            tabIndex={0}
-            variants={fadeUp}
-            whileHover={{ y: -3, scale: 1.01 }}
-            transition={{ type: "spring", stiffness: 260, damping: 18 }}
-            onClick={() => {
-              play("feedback.correct");
-              // Ajusta la ruta si tu MateriaView está colgado de /dashboard o de /
-              navigate(`/dashboard/materia/${subject.id}`);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter")
+        {subjects.map((subject) => {
+          const isDisabled = subject.completed || subject.passed;
+
+          return (
+            <motion.div
+              key={subject.id}
+              role="button"
+              tabIndex={0}
+              variants={fadeUp}
+              whileHover={isDisabled ? {} : { y: -3, scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+              onClick={() => {
+                if (isDisabled) return; // bloqueo navegación
+                play("feedback.correct");
                 navigate(`/dashboard/materia/${subject.id}`);
-            }}
-            className="bg-white text-slate-900 rounded-xl p-6 flex justify-between items-start shadow-sm cursor-pointer"
-          >
-            <div>
-              <p className="text-sm font-semibold mb-2">{subject.name}</p>
-              <div className="flex items-center gap-3 text-sm text-gray-500">
-                <span className="text-pink-600 font-bold">00</span>
-                <div className="flex items-center gap-1">
-                  <FaClock />
-                  <span>{subject.credits} créditos</span>
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !isDisabled)
+                  navigate(`/dashboard/materia/${subject.id}`);
+              }}
+              className={[
+                "relative bg-white text-slate-900 rounded-xl p-5 shadow-sm transition-all select-none",
+                isDisabled
+                  ? "opacity-80 cursor-default grayscale-[20%]"
+                  : "hover:shadow-md cursor-pointer",
+              ].join(" ")}
+            >
+              {/* Barra superior: chip (izq) + candado (der) */}
+              <div className="mb-2 flex items-start justify-between">
+                <StatusChip completed={subject.completed} passed={subject.passed} />
+                {isDisabled && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.8, y: -5 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.25 }}
+                    className="bg-white/90 rounded-full p-1.5 shadow-md ring-1 ring-slate-200 backdrop-blur-sm"
+                    aria-label="Materia completada"
+                    title="Materia completada"
+                  >
+                    <FiLock className="text-slate-600 h-4 w-4" />
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Contenido */}
+              <div className="pr-1">
+                <p className="text-sm font-semibold mb-2">{subject.name}</p>
+
+                <div className="flex items-center gap-3 text-xs text-gray-500">
+                  <span className="inline-flex items-center gap-1 font-bold text-slate-600">
+                    {String(subject.questions).padStart(2, "0")}
+                    <span className="font-normal text-gray-400">&nbsp;preguntas</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1">
+                    <FaClock className="opacity-70" />
+                    <span>{subject.credits} créditos</span>
+                  </span>
                 </div>
               </div>
-            </div>
-            <div className="text-2xl">🧠</div>
-          </motion.div>
-        ))}
+            </motion.div>
+          );
+        })}
       </motion.div>
     </div>
   );

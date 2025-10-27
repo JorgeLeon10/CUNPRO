@@ -126,6 +126,7 @@ export type LastAttemptSummary = {
   perQuestion: { questionId: number; isCorrect: boolean; timeMs: number }[];
 };
 
+
 export async function getLastAttemptSummary(
   subjectId: number
 ): Promise<LastAttemptSummary | null> {

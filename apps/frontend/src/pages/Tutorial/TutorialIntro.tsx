@@ -10,9 +10,10 @@ import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
 import IconRegistry from "@/components/Ui/IconRegistry";
 import TutorialCursor from "../../assets/Animations/TutorialCursor.json";
 import { useAudio } from "../audio/useAudio";
+// <--- AJUSTE REALIZADO: Se importa el video desde la carpeta de assets.
 import tutorialVideo from "@/assets/Videos/Tutorial/interactivauno.mp4";
 
-// --- TIPOS Y DATOS ---
+// --- TIPOS Y DATOS (sin cambios) ---
 import type { IconName } from "@/components/Ui/IconRegistry";
 
 type OpcionTutorial = {
@@ -27,128 +28,24 @@ const opcionesTutorial: OpcionTutorial[] = [
   { id: "consumo", label: "Consumo", icon: "FaShoppingCart" },
 ];
 
-// ============================================================================
-// --- NUEVOS COMPONENTES MODULARES PARA EL PROMPT ---
-// Estos componentes encapsulan el nuevo diseño del pop-up del tutorial.
-// ============================================================================
-
-const FloatingLottie = () => (
-  <motion.div
-    animate={{ y: [-10, 10, -10], scale: [1, 1.05, 1], rotate: [-3, 3, -3] }}
-    transition={{ repeat: Infinity, duration: 8, ease: "easeInOut" }}
-    className="absolute -top-40 z-10"
-  >
-    <Lottie
-      animationData={TutorialCursor}
-      loop
-      autoplay
-      style={{ width: 200, height: 200 }}
-    />
-  </motion.div>
-);
-
-const ContentModal = ({ children }: { children: React.ReactNode }) => (
-  <motion.div
-    initial={{ scale: 0.95, opacity: 0, y: 20 }}
-    animate={{
-      scale: 1,
-      opacity: 1,
-      y: 0,
-      transition: { type: "spring", stiffness: 90, damping: 20, delay: 0.2 },
-    }}
-    exit={{ scale: 0.95, opacity: 0, y: 20 }}
-    className="relative p-8 text-center w-full max-w-md rounded-3xl
-               bg-slate-900/60 border border-sky-300/20
-               shadow-2xl shadow-sky-500/10"
-  >
-    <motion.div
-      animate={{ opacity: [0, 0.6, 0] }}
-      transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-      className="absolute inset-0 rounded-3xl border-2 border-sky-400/80 blur-lg pointer-events-none"
-    />
-    <div className="relative z-10">{children}</div>
-  </motion.div>
-);
-
-const ActionButton = ({
-  onClick,
-  children,
-}: {
-  onClick: () => void;
-  children: React.ReactNode;
-}) => (
-  <motion.button
-    onClick={onClick}
-    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full
-               bg-sky-500 hover:bg-sky-400
-               transition-all duration-300 ease-in-out
-               shadow-[0_0_25px_rgba(56,189,248,0.3)]
-               focus:outline-none focus:ring-4 focus:ring-sky-500/50"
-    whileHover={{
-      scale: 1.05,
-      y: -2,
-      boxShadow: "0 0 35px rgba(56,189,248,0.5)",
-    }}
-    whileTap={{ scale: 0.95, y: 0 }}
-  >
-    <span className="absolute inset-0 overflow-hidden rounded-full">
-      <span className="absolute inset-0 -translate-x-full bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.4),transparent)] transition-transform duration-1000 ease-out group-hover:translate-x-full" />
-    </span>
-    <span className="relative">{children}</span>
-  </motion.button>
-);
-
-const PromptView = ({
-  handleStartInteraction,
-}: {
-  handleStartInteraction: () => void;
-}) => (
-  <motion.div
-    key="prompt-view"
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    className="fixed inset-0 z-50 flex items-center justify-center p-4"
-  >
-    <div className="absolute inset-0 bg-slate-900/50 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(56,189,248,0.2),rgba(255,255,255,0))] backdrop-blur-xl" />
-    <div className="relative flex flex-col items-center">
-      <FloatingLottie />
-      <ContentModal>
-        <h2 className="text-3xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-300 sm:text-4xl">
-          ¡Ahora inténtalo tú!
-        </h2>
-        <p className="mt-4 text-base font-medium text-slate-400 leading-relaxed">
-          Arrastra los conceptos a la secuencia correcta para continuar.
-        </p>
-        <div className="mt-10">
-          <ActionButton onClick={handleStartInteraction}>Empezar</ActionButton>
-        </div>
-      </ContentModal>
-    </div>
-  </motion.div>
-);
-
-// ============================================================================
-// --- COMPONENTE PRINCIPAL ---
-// ============================================================================
-
+// --- COMPONENTE PRINCIPAL (refactorizado) ---
 const TutorialIntro: React.FC = () => {
   const navigate = useNavigate();
   const { play } = useAudio();
 
-  // --- Estados de la Lógica de la Pregunta ---
+  // --- Estados de la Lógica de la Pregunta (sin cambios) ---
   const [droppedItems, setDroppedItems] = useState<(OpcionTutorial | null)[]>(
-    () => Array(opcionesTutorial.length).fill(null)
+    () => Array(opcionesTutorial.length).fill(null),
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
-  // --- Estados del Tutorial ---
+  // --- Estados del Tutorial (NUEVA LÓGICA) ---
   const [tutorialPhase, setTutorialPhase] = useState<
     "video" | "prompt" | "interactive"
   >("video");
   const isComplete = droppedItems.every((item) => item !== null);
 
-  // --- Lógica de Rive ---
+  // --- Lógica de Rive y otros hooks (sin cambios) ---
   const { RiveComponent } = useRive({
     src: barraTiempoRiv,
     stateMachines: "State Machine 1",
@@ -156,10 +53,12 @@ const TutorialIntro: React.FC = () => {
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
 
-  // --- Lógica de Drag & Drop ---
+  // Eliminado: isMobile state y useEffect asociado (no se usaba).
+
+  // --- Lógica de Drag & Drop (sin cambios) ---
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((i) => i?.id === id),
-    [droppedItems]
+    [droppedItems],
   );
   const handleDragStart = (e: React.DragEvent<HTMLElement>, itemId: string) => {
     e.dataTransfer.setData("item", itemId);
@@ -171,7 +70,7 @@ const TutorialIntro: React.FC = () => {
     e.preventDefault();
   const handleDrop = (
     slotIndex: number,
-    e: React.DragEvent<HTMLDivElement>
+    e: React.DragEvent<HTMLDivElement>,
   ) => {
     e.preventDefault();
     const itemId = e.dataTransfer.getData("item");
@@ -194,12 +93,12 @@ const TutorialIntro: React.FC = () => {
   };
   const handleRemove = (itemIdToRemove: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === itemIdToRemove ? null : item))
+      prev.map((item) => (item?.id === itemIdToRemove ? null : item)),
     );
     play("ui.popup");
   };
 
-  // --- Handlers para el Flujo del Tutorial ---
+  // --- Handlers para el Nuevo Flujo ---
   const handleShowPrompt = () => {
     play("ui.continue");
     setTutorialPhase("prompt");
@@ -212,7 +111,7 @@ const TutorialIntro: React.FC = () => {
 
   const handleContinue = () => {
     play("ui.continue");
-    navigate("/tutorialpreg3");
+    navigate("/tutorialpreg2");
   };
 
   // --- Renderizado del Componente ---
@@ -318,7 +217,7 @@ const TutorialIntro: React.FC = () => {
           </div>
         </div>
 
-        {/* Botón para avanzar */}
+        {/* Botón para avanzar (aparece al completar la actividad) */}
         {isComplete && tutorialPhase === "interactive" && (
           <motion.button
             initial={{ opacity: 0, y: 20 }}
@@ -331,7 +230,7 @@ const TutorialIntro: React.FC = () => {
         )}
       </div>
 
-      {/* --- Overlays del Tutorial --- */}
+      {/* --- Lógica del Overlay y Pop-up del Tutorial --- */}
       <AnimatePresence>
         {tutorialPhase === "video" && (
           <motion.div
@@ -341,9 +240,9 @@ const TutorialIntro: React.FC = () => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-40 flex flex-col items-center justify-center p-4"
           >
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-lg" />
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
             <motion.div
-              className="relative z-10 bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-6xl text-center"
+              className="relative z-10 bg-white/10 p-4 md:p-6 rounded-2xl shadow-2xl w-full max-w-3xl text-center"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
@@ -353,6 +252,7 @@ const TutorialIntro: React.FC = () => {
               </h2>
               <div className="aspect-video w-full bg-black rounded-lg overflow-hidden border border-white/20">
                 <video
+                  // <--- AJUSTE REALIZADO: Se usa la variable importada del video.
                   src={tutorialVideo}
                   className="w-full h-full object-cover"
                   autoPlay
@@ -373,12 +273,44 @@ const TutorialIntro: React.FC = () => {
           </motion.div>
         )}
 
-        {/* ----> INICIO DEL CAMBIO <---- */}
-        {/* El código antiguo fue reemplazado por este componente único. */}
         {tutorialPhase === "prompt" && (
-          <PromptView handleStartInteraction={handleStartInteraction} />
+          <motion.div
+            key="prompt-view"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          >
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1, transition: { delay: 0.2 } }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative bg-white text-black p-8 rounded-xl shadow-lg text-center w-full max-w-sm"
+            >
+              <div className="flex items-center justify-center -mt-20 mb-2">
+                <Lottie
+                  animationData={TutorialCursor}
+                  loop
+                  autoplay
+                  style={{ width: 180, height: 180 }}
+                />
+              </div>
+              <p className="text-lg font-semibold mb-1">¡Ahora inténtalo tú!</p>
+              <p className="text-base font-medium text-gray-600 mb-6">
+                Arrastra los conceptos a la secuencia.
+              </p>
+              <motion.button
+                onClick={handleStartInteraction}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-2 rounded-lg text-base font-semibold transition shadow"
+                whileHover={{ scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+              >
+                Iniciar
+              </motion.button>
+            </motion.div>
+          </motion.div>
         )}
-        {/* ----> FIN DEL CAMBIO <---- */}
       </AnimatePresence>
     </div>
   );

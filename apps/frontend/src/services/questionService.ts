@@ -13,9 +13,13 @@ export async function apiGetSemestersSummary(programId: number) {
 
 // ► Materias de un semestre (opcionalmente filtradas por programa)
 export async function apiGetSubjectsBySemester(semester: number, programId?: number) {
-  const { data } = await api.get<SubjectLite[]>("/questions/subjects-by-semester", {
-    params: { semester, ...(programId ? { programId } : {}) },
-  });
+  const params = new URLSearchParams();
+  params.set("semester", String(semester));
+  if (Number.isFinite(programId)) params.set("programId", String(programId));
+
+  const { data } = await api.get<SubjectLite[]>(
+    `/questions/subjects-by-semester?${params.toString()}`
+  );
   return data;
 }
 

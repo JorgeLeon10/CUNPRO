@@ -25,7 +25,8 @@ const DURACION_DESCANSO = 5 * 60; // 5 minutos
 
 type FaseVista = "bienvenida" | "fin-racha" | "fin-materia" | "racha-vacia";
 type Racha = { id: number; preguntas: PreguntaConfig[] };
-type MateriaUI = { nombre?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
+type MateriaUI = { nombre?: string; codigo?: string; uiTemplate?: UiTemplate; rachas: Racha[] };
+
 
 function MateriaViewInner() {
   const { idMateria } = useParams<{ idMateria: string }>();
@@ -50,104 +51,146 @@ function MateriaViewInner() {
     idMateria && !isNaN(Number(idMateria)) ? Number(idMateria) : undefined;
 
     useEffect(() => {
-    const fetchAll = async () => {
-      if (!subjectId) {
-        setEstado("error");
-        setError("ID de materia inválido.");
-        return;
-      }
+  const fetchAll = async () => {
+    if (!subjectId) {
+      setEstado("error");
+      setError("ID de materia inválido.");
+      return;
+    }
 
-      try {
-        setEstado("cargando");
+    try {
+      setEstado("cargando");
 
-        const blocks = await apiGetBlocks(subjectId);
-        console.debug("[blocks desde BE]", blocks);
+      const blocks = await apiGetBlocks(subjectId);
+      console.debug("[blocks desde BE]", blocks);
 
-        let subjectName: string | undefined;
-        let uiTemplate: UiTemplate | undefined;
+      // buffers locales para ir llenando solo una vez
+      let subjectName: string | undefined;
+      let subjectCode: string | undefined; // 👈 nuevo
+      let uiTemplate: UiTemplate | undefined;
 
-        const rachasCrudas: Racha[] = await Promise.all(
-          blocks.map(async (b: number) => {           // 👈 tipa b como number
-            const data = await apiGetQuestions(subjectId, b);
+      const rachasCrudas: Racha[] = await Promise.all(
+        blocks.map(async (b: number) => {
+          const data = await apiGetQuestions(subjectId, b);
 
-            if (!subjectName && data?.subject?.name) subjectName = data.subject.name;
-            if (!uiTemplate && data?.subject?.uiTemplate)
-              uiTemplate = data.subject.uiTemplate as UiTemplate;
-
-            const raw = Array.isArray(data?.items)
-              ? (data.items as unknown as QuestionBE[])
-              : [];
-            const preguntas: PreguntaConfig[] = raw
-            .map((q) => mapQuestionBE(q)) // <- evita que se pase el index
-            .filter(Boolean);
-            return { id: b, preguntas };
-          }),
-        );
-
-        const rachas = rachasCrudas.filter(
-          (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0,
-        );
-
-        setMateria({ nombre: subjectName, uiTemplate, rachas });
-        setEstado("ok");
-
-        // comportamiento por defecto
-        setFase("bienvenida");
-        setRachaActualIndex(0);
-
-        // Si vienes de una racha recién terminada, abrir RachaIntermedia
-        if (afterAttempt) {
-          const idx = rachas.findIndex(r => Number(r.id) === Number(finishedBlock));
-          if (idx >= 0) {
-            const esUltima = idx >= rachas.length - 1;
-            if (esUltima) setFase("fin-materia");
-            else {
-              setRachaActualIndex(idx);
-              setFase("fin-racha");
-            }
+          // name siempre existe en el backend según tu screenshot actual
+          if (!subjectName && data?.subject?.name) {
+            subjectName = data.subject.name;
           }
-          // limpiar el state para no repetir al refrescar
-          navigate(".", { replace: true, state: null });
-        }
-      } catch (e: unknown) {
-        const msg =
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (e as any)?.response?.data?.message ||
-          (e as Error)?.message ||
-          "Error cargando preguntas.";
-        setEstado("error");
-        setError(msg);
-      }
-    };
 
-    fetchAll();
-  }, [subjectId, afterAttempt, finishedBlock, navigate]); 
+          // code puede que exista o no, por eso hacemos "as any"
+          // sin matar el tipado general
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          if (!subjectCode && (data as any)?.subject?.code) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            subjectCode = (data as any).subject.code;
+          }
+
+          if (!uiTemplate && data?.subject?.uiTemplate) {
+            uiTemplate = data.subject.uiTemplate as UiTemplate;
+          }
+
+          const raw = Array.isArray(data?.items)
+            ? (data.items as unknown as QuestionBE[])
+            : [];
+
+          const preguntas: PreguntaConfig[] = raw
+            .map((q) => mapQuestionBE(q))
+            .filter(Boolean);
+
+          return { id: b, preguntas };
+        })
+      );
+
+      const rachas = rachasCrudas.filter(
+        (r) => Array.isArray(r.preguntas) && r.preguntas.length > 0
+      );
+
+      // guardamos todo en estado "materia"
+      setMateria({
+        nombre: subjectName,
+        codigo: subjectCode, // puede ser undefined si backend no manda code
+        uiTemplate,
+        rachas,
+      });
+
+      setEstado("ok");
+
+      // estado inicial de la vista
+      setFase("bienvenida");
+      setRachaActualIndex(0);
+
+      // si vienes de un bloque que ya terminó:
+      if (afterAttempt) {
+        const idx = rachas.findIndex(
+          (r) => Number(r.id) === Number(finishedBlock)
+        );
+        if (idx >= 0) {
+          const esUltima = idx >= rachas.length - 1;
+          if (esUltima) {
+            setFase("fin-materia");
+          } else {
+            setRachaActualIndex(idx);
+            setFase("fin-racha");
+          }
+        }
+        // limpiar el state para no repetir al refrescar
+        navigate(".", { replace: true, state: null });
+      }
+    } catch (e: unknown) {
+      const msg =
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (e as any)?.response?.data?.message ||
+        (e as Error)?.message ||
+        "Error cargando preguntas.";
+      setEstado("error");
+      setError(msg);
+    }
+  };
+
+  fetchAll();
+}, [subjectId, afterAttempt, finishedBlock, navigate]);
+
 
 
   // ======== INICIAR RACHA → IR A /exam/:attemptId ========
-  const startRachaByIndex = useCallback(
-    async (index: number) => {
-      if (!materia || !subjectId) return;
-      const racha = materia.rachas[index];
-      if (!racha) return;
+      const startRachaByIndex = useCallback(
+  async (index: number) => {
+    if (!materia || !subjectId) return;
+    const racha = materia.rachas[index];
+    if (!racha) return;
 
-      try {
-        const res = await startAttempt(Number(subjectId), Number(racha.id));
-        // startAttempt ya guarda EXAM_ATTEMPT_ID en sessionStorage
-        navigate(`/exam/${res.attemptId}`, { replace: true });
-      } catch (err) {
-        console.error("No se pudo iniciar la racha:", err);
-        setError(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (err as any)?.response?.data?.message ||
-            (err as Error).message ||
-            "No se pudo iniciar la racha. Intenta de nuevo.",
-        );
-        setEstado("error");
-      }
-    },
-    [materia, subjectId, navigate],
-  );
+    try {
+      // 1. Prepara strings seguros
+      const nombreSeguro =
+        (materia.nombre && materia.nombre.trim()) ||
+        `Materia ${subjectId}`;
+      const codigoSeguro =
+        (materia.codigo && materia.codigo.trim()) ||
+        ""; // si no hay código, dejamos string vacío
+
+      // 2. GUARDA en sessionStorage ANTES de navegar
+      sessionStorage.setItem("CURRENT_SUBJECT_NAME", nombreSeguro);
+      sessionStorage.setItem("CURRENT_SUBJECT_CODE", codigoSeguro);
+
+      // 3. crea attempt en backend
+      const res = await startAttempt(Number(subjectId), Number(racha.id));
+
+      // 4. navega al examen
+      navigate(`/exam/${res.attemptId}`, { replace: true });
+    } catch (err) {
+      console.error("No se pudo iniciar la racha:", err);
+      setError(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (err as any)?.response?.data?.message ||
+          (err as Error).message ||
+          "No se pudo iniciar la racha. Intenta de nuevo."
+      );
+      setEstado("error");
+    }
+  },
+  [materia, subjectId, navigate],
+);
 
   const handleSiguienteRacha = useCallback(() => {
     if (!materia) return;

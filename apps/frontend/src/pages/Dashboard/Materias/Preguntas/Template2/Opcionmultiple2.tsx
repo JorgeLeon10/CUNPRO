@@ -134,7 +134,7 @@ export default function OpcionMultipleV2({
               >
                 {/* letra decorativa si existe */}
                 {op.letter && (
-                  <span className="absolute left-3 top-3 w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
+                  <span className="absolute left-3 top-3 w-5 h-5 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
                     {op.letter}
                   </span>
                 )}
@@ -175,7 +175,7 @@ export default function OpcionMultipleV2({
                 whileTap={{ scale: 0.98 }}
               >
                 {op.letter && (
-                  <span className="absolute left-3 top-3 w-7 h-7 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
+                  <span className="absolute left-3 top-3 w-5 h-5 rounded-md flex items-center justify-center font-bold text-xs bg-white/10 text-white/70">
                     {op.letter}
                   </span>
                 )}

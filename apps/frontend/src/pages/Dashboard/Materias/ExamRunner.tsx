@@ -40,6 +40,7 @@ export default function ExamRunner() {
   const nav = useNavigate();
   const aId = Number(attemptId);
   const attemptIdStr = attemptId ?? String(aId);
+  const [subjectName, setSubjectName] = useState<string>("");
 
   const [state, setState] = useState<{
     attemptId: number;
@@ -66,8 +67,43 @@ export default function ExamRunner() {
   // Hook persistente de tiempo (rehidrata en F5 y cambia al cambiar questionId)
   const qIdForTimer = state?.questionId ?? null; // clave segura mientras carga
   const { remaining, clearFor, isRehydrated } = usePersistentQuestionTimer(aId, qIdForTimer, LIMIT_SEC, 1000);
+
+
+  useEffect(() => {
+  // lee lo que guardamos en MateriaView
+  const n = sessionStorage.getItem("CURRENT_SUBJECT_NAME") || "";
+  const c = sessionStorage.getItem("CURRENT_SUBJECT_CODE") || "";
+  const composed = c ? `${n} (${c})` : n;
+
+  if (composed.trim()) {
+    setSubjectName(composed.trim());
+    return;
+  }
+
+  // fallback ultra defensivo (casi nunca va a correr)
+  (async () => {
+    if (!state?.subjectId) return;
+    try {
+      // si más adelante tienes apiGetSubjectById:
+      // const subj = await apiGetSubjectById(state.subjectId);
+      // setSubjectName(`${subj.name}${subj.code ? ` (${subj.code})` : ""}`);
+    } catch (err) {
+      console.warn("No pude obtener info de la materia", err);
+    }
+  })();
+}, [state?.subjectId]);
+
+
+
+   useEffect(() => {
+    // Intentamos recuperar el nombre guardado en MateriaView
+    const n = sessionStorage.getItem("CURRENT_SUBJECT_NAME") || "";
+    const c = sessionStorage.getItem("CURRENT_SUBJECT_CODE") || "";
+    // Ejemplo visual: "Administración de Empresas (AED04)"
+    const composed = c ? `${n} (${c})` : n;
+    setSubjectName(composed.trim());
+  }, []);
   // ===== helper: normalizar respuesta a IDs usando __meta del mapper =====
-// ===== helper: normalizar respuesta a IDs o texto según tipo =====
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeAnswer(q: any | null, raw: any) {
   if (!q) return raw;
@@ -112,6 +148,8 @@ function normalizeAnswer(q: any | null, raw: any) {
 
   return raw;
 }
+
+
 
   // Carga/rehidratación inicial
   useEffect(() => {
@@ -257,42 +295,59 @@ function normalizeAnswer(q: any | null, raw: any) {
   const ss = String(remaining % 60).padStart(2, "0");
 
   return (
-  <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-6">
-    {/* HEADER STICKY: barra + contador + “Pregunta x / y” */}
-    <header >
-      <div className="max-w-5xl mx-auto px-4 py-2">
-        <div className="flex items-center gap-3">
-          {/* 👇 subimos el alto para que no se vea pequeña */}
-          <div className="flex-1 h-[70px] md:h-[60px]">
-            <PreguntaTimerBar
-              totalSec={LIMIT_SEC}
-              remainingSec={remaining}
-              questionKey={state.questionId ?? state.currentIndex}
-              className="w-full h-full"
-            />
-          </div>
-
-          {/* Cronómetro numérico */}
-          <div className="ml-auto shrink-0 whitespace-nowrap font-mono text-white/90 z-[60]">
-            {mm}:{ss}
-          </div>
-        </div>
-
-        <div className="mt-1 text-center text-white/80 text-sm">
-          Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}
-        </div>
+    <div className="min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white p-4 md:p-6">
+    {/* HEADER barra + contador + “Pregunta x / y” */}
+<header>
+  <div className="max-w-5xl mx-auto px-4 py-2">
+    {/* Línea superior sutil: materia + racha */}
+    <div className="flex justify-between items-center text-[11px] text-white/60 mb-1">
+      <div className="truncate">
+        {subjectName && (
+          <span className="italic tracking-wide">
+            {subjectName}
+          </span>
+        )}
       </div>
-    </header>
+      {state?.block && (
+        <div className="flex items-center gap-1">
+          <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_6px_rgba(74,222,128,0.8)]" />
+          <span className="uppercase tracking-widest font-medium">
+            Racha {state.block}
+          </span>
+        </div>
+      )}
+    </div>
 
-    {/* Spacer para que el contenido no quede oculto por el header en móvil */}
-    <div className="h-[56px] md:hidden" />
+    {/* Barra + contador */}
+    <div className="flex items-center gap-3">
+      <div className="flex-1 h-[70px] md:h-[60px]">
+        <PreguntaTimerBar
+          totalSec={LIMIT_SEC}
+          remainingSec={remaining}
+          questionKey={state.questionId ?? state.currentIndex}
+          className="w-full h-full"
+        />
+      </div>
 
-    {/* Contenido */}
-    <div className="mx-auto px-4">
-      {(() => {
-  const P = Plantilla;
-  return P && qFE ? (
-            // 👇 clave única por pregunta + questionKey para los resets internos de la plantilla
+      {/* Cronómetro numérico */}
+      <div className="ml-auto shrink-0 whitespace-nowrap font-mono text-white/90 z-[60] text-lg md:text-xl font-semibold">
+        {mm}:{ss}
+      </div>
+    </div>
+
+    {/* Texto pregunta */}
+    <div className="mt-1 text-center text-white/80 text-sm">
+      Pregunta <span className="font-semibold">{state.currentIndex + 1}</span> / {state.total}
+    </div>
+  </div>
+</header>
+
+
+      {/* CONTENIDO PREGUNTA */}
+      <div className="max-w-7xl mx-auto px-2 md:px-4 pt-6">
+        {(() => {
+          const P = Plantilla;
+          return P && qFE ? (
             <P
               key={state.questionId}
               questionKey={state.questionId}
@@ -306,20 +361,21 @@ function normalizeAnswer(q: any | null, raw: any) {
           );
         })()}
 
-      <div className="flex justify-center mt-8 mb-8">
-        <button
-          onClick={() => onResponder(respuestaActual)}
-          disabled={!puedeContinuar}
-          className={`mx-auto block px-8 py-3 rounded-full shadow-lg transition-all transform font-bold text-lg ${
-            puedeContinuar
-              ? "bg-green-500 hover:bg-green-600 text-white hover:scale-105"
-              : "bg-gray-600 text-gray-400 cursor-not-allowed"
-          }`}
-        >
-          {state.currentIndex < state.total - 1 ? "Continuar" : "Finalizar Racha"}
-        </button>
+        {/* BOTÓN CONTINUAR */}
+        <div className="flex justify-center mt-8 mb-16">
+          <button
+            onClick={() => onResponder(respuestaActual)}
+            disabled={!puedeContinuar}
+            className={`mx-auto block px-8 py-3 rounded-full shadow-lg transition-all transform font-bold text-lg ${
+              puedeContinuar
+                ? "bg-green-500 hover:bg-green-600 text-white hover:scale-105"
+                : "bg-gray-600 text-gray-400 cursor-not-allowed"
+            }`}
+          >
+            {state.currentIndex < state.total - 1 ? "Continuar" : "Finalizar Racha"}
+          </button>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
 }
