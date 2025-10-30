@@ -1,16 +1,17 @@
 // src/pages/tutorial/TutorialIntro.tsx
-
 // --- IMPORTACIONES ---
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Lottie from "lottie-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
-import barraTiempoRiv from "@/assets/Rive/barradetiempo.riv";
+// Eliminado Rive para usar Lottie .json en la barra
 import IconRegistry from "@/components/Ui/IconRegistry";
 import TutorialCursor from "../../assets/Animations/TutorialCursor.json";
+import animationData from "@/assets/Animations/mascota_cun_mover.json";
 import { useAudio } from "../audio/useAudio";
 import tutorialVideo from "@/assets/Videos/Tutorial/interactivauno.mp4";
+// Barra de tiempo en Lottie (.json). Cambia la ruta/nombre si tu asset difiere
+import barraTiempoJson from "../../assets/Animations/BarraTiempoNew.json";
 
 // --- TIPOS Y DATOS ---
 import type { IconName } from "@/components/Ui/IconRegistry";
@@ -21,17 +22,21 @@ type OpcionTutorial = {
   icon: IconName;
 };
 
+// Opciones visibles en la paleta (coinciden con el copy de la captura)
 const opcionesTutorial: OpcionTutorial[] = [
-  { id: "produccion", label: "Producción", icon: "MdPrecisionManufacturing" },
-  { id: "distribucion", label: "Distribución", icon: "FaTruck" },
-  { id: "consumo", label: "Consumo", icon: "FaShoppingCart" },
+  {
+    id: "organizacion",
+    label: "Organización",
+    icon: "MdPrecisionManufacturing",
+  },
+  { id: "control", label: "Control", icon: "FaSearch" },
+  { id: "direccion", label: "Dirección", icon: "FaExchangeAlt" },
+  { id: "planeacion", label: "Planeación", icon: "FaClipboardList" },
 ];
 
 // ============================================================================
-// --- NUEVOS COMPONENTES MODULARES PARA EL PROMPT ---
-// Estos componentes encapsulan el nuevo diseño del pop-up del tutorial.
+// --- COMPONENTES MODULARES ---
 // ============================================================================
-
 const FloatingLottie = () => (
   <motion.div
     animate={{ y: [-10, 10, -10], scale: [1, 1.05, 1], rotate: [-3, 3, -3] }}
@@ -57,9 +62,7 @@ const ContentModal = ({ children }: { children: React.ReactNode }) => (
       transition: { type: "spring", stiffness: 90, damping: 20, delay: 0.2 },
     }}
     exit={{ scale: 0.95, opacity: 0, y: 20 }}
-    className="relative p-8 text-center w-full max-w-md rounded-3xl
-               bg-slate-900/60 border border-sky-300/20
-               shadow-2xl shadow-sky-500/10"
+    className="relative p-8 text-center w-full max-w-md rounded-3xl bg-slate-900/60 border border-sky-300/20 shadow-2xl shadow-sky-500/10"
   >
     <motion.div
       animate={{ opacity: [0, 0.6, 0] }}
@@ -79,11 +82,7 @@ const ActionButton = ({
 }) => (
   <motion.button
     onClick={onClick}
-    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full
-               bg-sky-500 hover:bg-sky-400
-               transition-all duration-300 ease-in-out
-               shadow-[0_0_25px_rgba(56,189,248,0.3)]
-               focus:outline-none focus:ring-4 focus:ring-sky-500/50"
+    className="relative group px-10 py-3 font-semibold text-white text-lg rounded-full bg-sky-500 hover:bg-sky-400 transition-all duration-300 ease-in-out shadow-[0_0_25px_rgba(56,189,248,0.3)] focus:outline-none focus:ring-4 focus:ring-sky-500/50"
     whileHover={{
       scale: 1.05,
       y: -2,
@@ -131,32 +130,41 @@ const PromptView = ({
 // ============================================================================
 // --- COMPONENTE PRINCIPAL ---
 // ============================================================================
-
 const TutorialIntro: React.FC = () => {
   const navigate = useNavigate();
   const { play } = useAudio();
 
-  // --- Estados de la Lógica de la Pregunta ---
+  // Estados de la pregunta
   const [droppedItems, setDroppedItems] = useState<(OpcionTutorial | null)[]>(
     () => Array(opcionesTutorial.length).fill(null)
   );
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
 
-  // --- Estados del Tutorial ---
+  // Estados del tutorial
   const [tutorialPhase, setTutorialPhase] = useState<
     "video" | "prompt" | "interactive"
   >("video");
   const isComplete = droppedItems.every((item) => item !== null);
 
-  // --- Lógica de Rive ---
-  const { RiveComponent } = useRive({
-    src: barraTiempoRiv,
-    stateMachines: "State Machine 1",
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-  });
+  // Temporizador header
+  const [secondsLeft, setSecondsLeft] = useState(85);
+  useEffect(() => {
+    if (tutorialPhase !== "interactive") return;
+    const id = setInterval(
+      () => setSecondsLeft((s) => (s > 0 ? s - 1 : 0)),
+      1000
+    );
+    return () => clearInterval(id);
+  }, [tutorialPhase]);
+  const timeLabel = useMemo(() => {
+    const m = Math.floor(secondsLeft / 60)
+      .toString()
+      .padStart(2, "0");
+    const s = (secondsLeft % 60).toString().padStart(2, "0");
+    return `${m}:${s}`;
+  }, [secondsLeft]);
 
-  // --- Lógica de Drag & Drop ---
+  // Drag & Drop
   const isInDropzone = useCallback(
     (id: string) => droppedItems.some((i) => i?.id === id),
     [droppedItems]
@@ -178,47 +186,112 @@ const TutorialIntro: React.FC = () => {
     if (!itemId) return;
     const itemData = opcionesTutorial.find((i) => i.id === itemId);
     if (!itemData) return;
-    const newDroppedItems = [...droppedItems];
-    const oldIndex = newDroppedItems.findIndex((d) => d?.id === itemId);
-    if (oldIndex > -1) {
-      [newDroppedItems[oldIndex], newDroppedItems[slotIndex]] = [
-        newDroppedItems[slotIndex],
-        newDroppedItems[oldIndex],
-      ];
+    const next = [...droppedItems];
+    const oldIdx = next.findIndex((d) => d?.id === itemId);
+    if (oldIdx > -1) {
+      [next[oldIdx], next[slotIndex]] = [next[slotIndex], next[oldIdx]];
     } else {
-      newDroppedItems[slotIndex] = itemData;
+      next[slotIndex] = itemData;
     }
-    setDroppedItems(newDroppedItems);
+    setDroppedItems(next);
     setDraggedItemId(null);
     play("feedback.drop");
   };
-  const handleRemove = (itemIdToRemove: string) => {
+  const handleRemove = (idToRemove: string) => {
     setDroppedItems((prev) =>
-      prev.map((item) => (item?.id === itemIdToRemove ? null : item))
+      prev.map((it) => (it?.id === idToRemove ? null : it))
     );
     play("ui.popup");
   };
+  const handleQuickPlace = useCallback(
+    (itemId: string) => {
+      if (isInDropzone(itemId)) return;
+      const firstEmpty = droppedItems.findIndex((i) => i === null);
+      if (firstEmpty === -1) return;
+      const itemData = opcionesTutorial.find((i) => i.id === itemId);
+      if (!itemData) return;
+      setDroppedItems((prev) => {
+        const n = [...prev];
+        n[firstEmpty] = itemData;
+        return n;
+      });
+      play("feedback.drop");
+    },
+    [droppedItems, isInDropzone, play]
+  );
 
-  // --- Handlers para el Flujo del Tutorial ---
+  // Flujo
   const handleShowPrompt = () => {
     play("ui.continue");
     setTutorialPhase("prompt");
   };
-
   const handleStartInteraction = () => {
     play("misc.transition1");
     setTutorialPhase("interactive");
   };
-
   const handleContinue = () => {
     play("ui.continue");
-    navigate("/tutorialpreg3");
+    navigate("/tutorialpreg4");
   };
 
-  // --- Renderizado del Componente ---
+  const filledCount = droppedItems.filter(Boolean).length;
+  const totalSlots = opcionesTutorial.length;
+
+  const SlotCircle: React.FC<{ idx: number; item: OpcionTutorial | null }> = ({
+    idx,
+    item,
+  }) => {
+    const isDraggingOver = !!draggedItemId && !item;
+    return (
+      <div className="relative flex items-center justify-center">
+        <div
+          onDrop={(e) => handleDrop(idx, e)}
+          onDragOver={handleDragOver}
+          className={
+            `relative z-[1] w-32 h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 flex items-center justify-center rounded-full transition-all duration-300 ` +
+            (!item
+              ? `border-2 border-dashed ${
+                  isDraggingOver
+                    ? "border-sky-400 bg-sky-400/10 scale-105"
+                    : "border-white/25 bg-white/5"
+                }`
+              : "bg-white shadow-xl")
+          }
+          role="button"
+          aria-label={`Soltar en el espacio ${idx + 1}`}
+          tabIndex={0}
+        >
+          {!item && (
+            <div className="w-[85%] h-[85%] opacity-50 pointer-events-none">
+              <Lottie animationData={animationData} loop autoplay />
+            </div>
+          )}
+          {item && (
+            <div
+              draggable
+              onDragStart={(e) => handleDragStart(e, item.id)}
+              onDragEnd={handleDragEnd}
+              onClick={() => handleRemove(item.id)}
+              title="Clic para quitar"
+              className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 bg-white rounded-full flex flex-col items-center justify-center text-center p-2 cursor-pointer transition-transform hover:scale-105"
+            >
+              <IconRegistry
+                name={item.icon}
+                className="text-4xl lg:text-5xl text-indigo-900"
+              />
+              <span className="text-xs md:text-sm font-bold text-indigo-900 mt-2 px-1">
+                {item.label}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f]">
-      {/* Capa que deshabilita la interacción durante las fases de 'video' y 'prompt'. */}
+    <div className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white select-none">
+      {/* Bloqueo de clics durante video/prompt */}
       <div
         className={
           tutorialPhase !== "interactive"
@@ -227,71 +300,76 @@ const TutorialIntro: React.FC = () => {
         }
       />
 
-      {/* --- UI de la Pregunta Interactiva --- */}
-      <div className="w-full max-w-5xl mx-auto flex flex-col items-center justify-start py-6 px-4 text-white">
-        {/* Sección de Título y Barra de Tiempo */}
-        <div id="barra-tiempo-tutorial" className="w-full text-center mb-8">
-          <h1 className="text-2xl md:text-3xl font-bold leading-tight">
-            Tutorial Interactivo
-          </h1>
-          <p className="text-base md:text-lg font-medium text-white/90 mt-2 leading-snug">
-            Aprende a resolver esta pregunta
-          </p>
-          <div className="w-full max-w-2xl mx-auto mt-6 h-8">
-            <RiveComponent />
+      {/* HEADER unificado */}
+      <header className="w-full px-5 md:px-10 pt-6">
+        {/* Fila superior */}
+        <div className="mx-auto max-w-6xl grid grid-cols-2 items-center gap-4">
+          <div className="text-sm md:text-base text-white/80">
+            Fundamentos de Mercadeo
+          </div>
+          <div className="flex items-center justify-end gap-2 text-xs md:text-sm text-white/80">
+            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400" />
+            <span>RACHA 1</span>
           </div>
         </div>
 
-        {/* Zona de Slots */}
-        <div
-          id="zona-slots-tutorial"
-          className="flex flex-col md:flex-row items-center justify-center gap-0 mb-12"
-        >
-          {Array.from({ length: opcionesTutorial.length }).map((_, idx) => {
-            const item = droppedItems[idx];
-            return (
-              <React.Fragment key={`slot-wrapper-${idx}`}>
-                <div
-                  onDrop={(e) => handleDrop(idx, e)}
-                  onDragOver={handleDragOver}
-                  className={`w-32 h-32 md:w-36 md:h-36 lg:w-40 lg:h-40 bg-white/5 rounded-full flex items-center justify-center border-2 border-dashed transition-all duration-300 ${
-                    draggedItemId && !item
-                      ? "border-blue-500 bg-blue-500/10 scale-105"
-                      : "border-white/20"
-                  }`}
-                >
-                  {item && (
-                    <div
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, item.id)}
-                      onDragEnd={handleDragEnd}
-                      onClick={() => handleRemove(item.id)}
-                      title="Clic para quitar"
-                      className="w-28 h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 bg-white rounded-full flex flex-col items-center justify-center text-center p-2 shadow-lg cursor-pointer transition-transform hover:scale-105"
-                    >
-                      <IconRegistry
-                        name={item.icon}
-                        className="text-4xl lg:text-5xl text-indigo-900"
-                      />
-                      <span className="text-xs md:text-sm font-bold text-indigo-900 mt-2 px-1">
-                        {item.label}
-                      </span>
-                    </div>
-                  )}
-                </div>
-                {idx < opcionesTutorial.length - 1 && (
-                  <div className="w-1 h-8 md:w-8 md:h-1 lg:w-16 bg-white/20" />
-                )}
-              </React.Fragment>
-            );
-          })}
+        {/* Fila inferior: barra + cronómetro; etiqueta DEBAJO de la animación */}
+        <div className="mx-auto max-w-6xl mt-3 flex items-center gap-4">
+          <div className="flex-1">
+            <Lottie
+              animationData={barraTiempoJson}
+              loop
+              autoplay
+              style={{ width: "100%", height: 64 }}
+            />
+            {/* Etiqueta debajo de la barra */}
+            <div className="mt-1 w-full flex items-center justify-center">
+              <span className="text-xs md:text-sm text-white/90">
+                Pregunta 1 / 6
+              </span>
+            </div>
+          </div>
+          <div className="shrink-0 font-semibold text-white text-sm md:text-base tabular-nums">
+            {timeLabel}
+          </div>
+        </div>
+      </header>
+
+      {/* CONTENIDO */}
+      <main className="w-full max-w-6xl mx-auto flex flex-col items-center justify-start py-8 px-4">
+        {/* Enunciado */}
+        <section className="text-center max-w-4xl">
+          <h1 className="text-xl md:text-2xl font-bold leading-tight">
+            Una tienda de ropa va a reorganizar su equipo y necesita estructurar
+            las funciones por áreas (ventas, inventario, atención al cliente).
+          </h1>
+          <p className="text-base md:text-lg font-medium text-white/90 mt-3 leading-snug">
+            Ordena de izquierda a derecha las etapas del proceso administrativo
+            que la tienda debe seguir para reorganizar su equipo.
+          </p>
+        </section>
+
+        {/* Badge de Completado */}
+        <div className="inline-flex items-center gap-2 mt-6 mb-10 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
+          <span className="text-white/80">Completado</span>
+          <span className="font-semibold text-white">
+            {filledCount}/{opcionesTutorial.length}
+          </span>
         </div>
 
-        {/* Paleta de Opciones */}
-        <div
-          id="paleta-opciones-tutorial"
-          className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl"
-        >
+        {/* Slots */}
+        <section className="relative w-full max-w-4xl flex items-center justify-between px-2 md:px-8 mb-12">
+          {Array.from({ length: opcionesTutorial.length }).map((_, idx) => (
+            <SlotCircle
+              key={`slot-${idx}`}
+              idx={idx}
+              item={droppedItems[idx]}
+            />
+          ))}
+        </section>
+
+        {/* Paleta */}
+        <section className="w-full max-w-3xl bg-black/20 p-4 md:p-6 rounded-2xl">
           <p className="text-center text-white/80 mb-4 font-semibold">
             Arrastra los conceptos a la secuencia
           </p>
@@ -304,7 +382,11 @@ const TutorialIntro: React.FC = () => {
                   draggable
                   onDragStart={(e) => handleDragStart(e, op.id)}
                   onDragEnd={handleDragEnd}
+                  onClick={() => handleQuickPlace(op.id)}
                   className="flex flex-col items-center justify-center text-center p-2 w-28 h-28 md:w-32 md:h-32 bg-indigo-900 rounded-xl cursor-grab active:cursor-grabbing transition-all hover:scale-105 hover:bg-indigo-800"
+                  role="button"
+                  aria-label={`Mover ${op.label} al primer espacio libre`}
+                  tabIndex={0}
                 >
                   <IconRegistry
                     name={op.icon}
@@ -316,22 +398,24 @@ const TutorialIntro: React.FC = () => {
                 </div>
               ))}
           </div>
-        </div>
+        </section>
 
-        {/* Botón para avanzar */}
-        {isComplete && tutorialPhase === "interactive" && (
-          <motion.button
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={handleContinue}
-            className="mt-10 bg-green-600 hover:bg-green-700 text-white text-lg font-medium px-10 py-3 rounded-lg shadow-md transition"
-          >
-            ¡Entendido, continuar!
-          </motion.button>
-        )}
-      </div>
+        {/* Botón continuar */}
+        <motion.button
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          onClick={isComplete ? handleContinue : undefined}
+          className={`mt-10 text-white text-lg font-medium px-10 py-3 rounded-lg shadow-md transition ${
+            isComplete
+              ? "bg-green-600 hover:bg-green-700 cursor-pointer"
+              : "bg-white/10 cursor-not-allowed"
+          }`}
+        >
+          {isComplete ? "¡Entendido, continuar!" : "Continuar"}
+        </motion.button>
+      </main>
 
-      {/* --- Overlays del Tutorial --- */}
+      {/* OVERLAYS */}
       <AnimatePresence>
         {tutorialPhase === "video" && (
           <motion.div
@@ -373,12 +457,9 @@ const TutorialIntro: React.FC = () => {
           </motion.div>
         )}
 
-        {/* ----> INICIO DEL CAMBIO <---- */}
-        {/* El código antiguo fue reemplazado por este componente único. */}
         {tutorialPhase === "prompt" && (
           <PromptView handleStartInteraction={handleStartInteraction} />
         )}
-        {/* ----> FIN DEL CAMBIO <---- */}
       </AnimatePresence>
     </div>
   );

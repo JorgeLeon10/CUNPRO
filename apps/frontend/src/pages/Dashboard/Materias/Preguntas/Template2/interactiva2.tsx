@@ -15,8 +15,8 @@ type Opcion = { id: string; label: string; icon?: IconName };
 type Props = {
   enunciado: string;
   contexto: string;
-  opciones: Opcion[];                        // ← ya recibes ids
-  onChange: (value: string | null) => void;  // ← devolvemos SIEMPRE el id seleccionado
+  opciones: Opcion[]; // ← ya recibes ids
+  onChange: (value: string | null) => void; // ← devolvemos SIEMPRE el id seleccionado
   onValidityChange: (ok: boolean) => void;
   /** Pásalo desde el mapper si lo tienes (recomendado) */
   questionId?: number | string;
@@ -53,8 +53,15 @@ export default function InteractivaV2({
       }
     }
 
-    const need = opciones.filter((op) => isPlaceholder(op.icon) || !op.icon).length;
-    const uniqueFromPool = deterministicUniqueIcons(seedKey, need, SAFE_BUSINESS_POOL, avoid);
+    const need = opciones.filter(
+      (op) => isPlaceholder(op.icon) || !op.icon
+    ).length;
+    const uniqueFromPool = deterministicUniqueIcons(
+      seedKey,
+      need,
+      SAFE_BUSINESS_POOL,
+      avoid
+    );
 
     let take = 0;
     return opciones.map((op) => {
@@ -91,7 +98,7 @@ export default function InteractivaV2({
     if (selectedId === id) setSelectedId(null);
     setEliminatedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id); // toggle off
-      if (prev.length >= MAX_ELIMINATED) return prev;             // límite
+      if (prev.length >= MAX_ELIMINATED) return prev; // límite
       return [...prev, id];
     });
   };
@@ -99,7 +106,9 @@ export default function InteractivaV2({
   // 🔔 Comunicar al runner (id seleccionado + validez)
   useEffect(() => {
     onChange(selectedId);
-    onValidityChange(selectedId !== null && eliminatedIds.length === MAX_ELIMINATED);
+    onValidityChange(
+      selectedId !== null && eliminatedIds.length === MAX_ELIMINATED
+    );
   }, [selectedId, eliminatedIds, onChange, onValidityChange]);
 
   /* ---------- UI ---------- */
@@ -113,7 +122,11 @@ export default function InteractivaV2({
         transition={{ duration: 0.5 }}
       >
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <img src={Personaje} alt="Personaje" className="w-20 md:w-24 order-1 sm:order-none" />
+          <img
+            src={Personaje}
+            alt="Personaje"
+            className="w-20 md:w-24 order-1 sm:order-none"
+          />
           <div className="relative bg-white/10 text-white p-4 rounded-lg max-w-md text-center sm:text-left font-semibold text-balance">
             <div
               className="absolute top-0 sm:top-1/2 left-1/2 sm:left-0 -translate-x-1/2 sm:-translate-x-1/2 -translate-y-1/2 sm:-translate-y-1/2 w-5 h-5 bg-white/10 transform rotate-45"
@@ -134,7 +147,9 @@ export default function InteractivaV2({
         <p>{enunciado}</p>
         <div className="inline-flex items-center gap-2 mt-4 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-sm">
           <span className="text-white/80">Eliminaciones</span>
-          <span className="font-semibold text-white">{eliminatedIds.length}/{MAX_ELIMINATED}</span>
+          <span className="font-semibold text-white">
+            {eliminatedIds.length}/{MAX_ELIMINATED}
+          </span>
           <span className="text-white/60">•</span>
           <span className="text-white/80">Pendientes</span>
           <span className="font-semibold text-white">{remaining}</span>
@@ -146,7 +161,10 @@ export default function InteractivaV2({
         {resolvedOptions.map((op, i) => {
           const isSelected = selectedId === op.id;
           const isEliminated = eliminatedIds.includes(op.id);
-          const isDisabled = !isSelected && !isEliminated && eliminatedIds.length >= MAX_ELIMINATED;
+          const isDisabled =
+            !isSelected &&
+            !isEliminated &&
+            eliminatedIds.length >= MAX_ELIMINATED;
 
           return (
             <motion.div
@@ -157,7 +175,10 @@ export default function InteractivaV2({
               className="flex flex-col"
             >
               <motion.div
-                animate={{ opacity: isEliminated ? 0.4 : 1, scale: isEliminated ? 0.95 : 1 }}
+                animate={{
+                  opacity: isEliminated ? 0.4 : 1,
+                  scale: isEliminated ? 0.95 : 1,
+                }}
                 transition={{ duration: 0.3 }}
                 className={`relative bg-slate-900/50 rounded-2xl p-5 flex flex-col items-center justify-between border-2 h-full transition-colors ${
                   isSelected ? "border-green-500" : "border-transparent"
@@ -168,7 +189,10 @@ export default function InteractivaV2({
                     {op.label}
                   </p>
                   <div className="bg-white/10 w-32 h-32 rounded-lg flex items-center justify-center mb-4 mx-auto">
-                    <IconRegistry name={op.icon} className="text-7xl text-white" />
+                    <IconRegistry
+                      name={op.icon}
+                      className="text-7xl text-white"
+                    />
                   </div>
                 </div>
 
@@ -176,13 +200,18 @@ export default function InteractivaV2({
                   <motion.button
                     onClick={() => handleSelect(op.id)}
                     className={`w-14 h-14 rounded-full flex items-center justify-center border-2 transition-all ${
-                      isSelected ? "bg-green-500 border-green-400" : "bg-white/10 border-white/20 hover:bg-green-500/50"
+                      isSelected
+                        ? "bg-green-500 border-green-400"
+                        : "bg-white/10 border-white/20 hover:bg-green-500/50"
                     }`}
                     whileTap={{ scale: 0.9 }}
                     aria-pressed={isSelected}
                     aria-label={`Seleccionar ${op.label}`}
                   >
-                    <IconRegistry name="FaCheck" className="text-2xl text-white" />
+                    <IconRegistry
+                      name="FaCheck"
+                      className="text-2xl text-white"
+                    />
                   </motion.button>
 
                   <motion.button
@@ -197,7 +226,10 @@ export default function InteractivaV2({
                     aria-pressed={isEliminated}
                     aria-label={`Eliminar ${op.label}`}
                   >
-                    <IconRegistry name="FaTimes" className="text-2xl text-white" />
+                    <IconRegistry
+                      name="FaTimes"
+                      className="text-2xl text-white"
+                    />
                   </motion.button>
                 </div>
               </motion.div>
