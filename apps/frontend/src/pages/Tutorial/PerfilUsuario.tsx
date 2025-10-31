@@ -1,7 +1,5 @@
 // src/pages/Dashboard/DashboardTutorial.tsx
-
-// --- IMPORTACIONES ---
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   FiMenu,
@@ -21,7 +19,6 @@ import {
 } from "@rive-app/react-canvas";
 import type { IconType } from "react-icons";
 
-// ASSETS (Asegúrate de que las rutas sean correctas)
 import TrofeoKunAnimado from "@/assets/Rive/RiveTransversal/01_Kun_Animation_trophy.riv";
 import RiveButtonBasic from "@/components/DashboardPrincipal/RiveButton";
 import BtnPADesktop from "@/assets/Rive/Buttons/ProgresoAcademico/ProgresoAcademico_Desktop_Dashboard.riv";
@@ -31,17 +28,15 @@ import BtnECPortatil from "@/assets/Rive/Buttons/EstadisticasCurso/EstadisticasC
 import BtnCMDesktop from "@/assets/Rive/Buttons/CentroMensajes/dashboard_centrodemensajes.riv";
 import BtnPortatil from "@/assets/Rive/Buttons/CentroMensajes/centromensajes_portatil.riv";
 
-// Animaciones para el tutorial
 import Animation_FelizUno from "@/assets/Animations/19_KUN_Animation_FelizUno.json";
 import Animation_Beso from "@/assets/Animations/12_KUN_Animation_Beso.json";
 import Animation_FelizDos from "@/assets/Animations/20_KUN_Animation_FelizDos.json";
 import Animation_Gafas from "@/assets/Animations/10_KUN_Animation_Gafas.json";
 
-// Hooks y componentes de UI
 import { useAudio } from "@/pages/audio/useAudio";
-import Menu from "@/components/Ui/Menu";
+import MenuTutorial from "@/components/Ui/MenuTutorial";
 
-// --- DEFINICIÓN DE TIPOS ---
+/* --------------------------------- Tipos --------------------------------- */
 type BarColor = "red-500" | "gray-500" | "green-500";
 type UISemester = {
   id: number;
@@ -60,12 +55,14 @@ type TutorialStepData = {
     desktop: { top: number; left: number };
     mobile: { top: number; left: number };
   };
+  // controles específicos del paso del menú
+  forceMenuState?: "open" | "close";
+  placeRightOfHighlight?: boolean;
+  rightGap?: number;
 };
 type StepPosition = { top: number; left: number };
 
-// ============================================================================
-// --- COMPONENTES MODULARES PARA LOS MODALES DEL TUTORIAL ---
-// ============================================================================
+/* ---------------- Botón genérico del tutorial ---------------- */
 const ActionButtonTutorial = ({
   onClick,
   children,
@@ -89,6 +86,8 @@ const ActionButtonTutorial = ({
     <span className="relative">{children}</span>
   </motion.button>
 );
+
+/* ---------------- Modal de cada paso del tutorial ---------------- */
 const TutorialStepModal = ({
   step,
   position,
@@ -104,7 +103,13 @@ const TutorialStepModal = ({
     animate={{ opacity: 1, scale: 1, y: 0 }}
     exit={{ opacity: 0, scale: 0.9, y: 20 }}
     transition={{ type: "spring", stiffness: 100, damping: 20 }}
-    style={{ position: "absolute", ...position, maxWidth: "340px", zIndex: 60 }}
+    style={{
+      position: "absolute",
+      ...position,
+      maxWidth: 340,
+      width: "min(340px, calc(100vw - 32px))",
+      zIndex: 90,
+    }}
     className="relative p-8 text-center rounded-3xl bg-slate-900/70 backdrop-blur-xl border border-sky-300/70 shadow-2xl shadow-sky-500/10"
   >
     <motion.div
@@ -113,10 +118,10 @@ const TutorialStepModal = ({
       className="absolute inset-0 rounded-3xl border-2 border-sky-400/80 blur-lg pointer-events-none"
     />
     <div className="relative z-10 flex flex-col items-center">
-      <div className="-mt-24 w-48 h-48 pointer-events-none">
+      <div className="-mt-24 w-40 sm:w-48 h-40 sm:h-48 pointer-events-none">
         <Lottie animationData={step.animation} loop autoplay />
       </div>
-      <p className="text-lg font-medium text-slate-300 mb-8 -mt-4">
+      <p className="text-base sm:text-lg font-medium text-slate-300 mb-8 -mt-4">
         {step.text}
       </p>
       <ActionButtonTutorial onClick={onContinue}>
@@ -125,6 +130,8 @@ const TutorialStepModal = ({
     </div>
   </motion.div>
 );
+
+/* ---------------- Modal final ---------------- */
 const FinalTutorialModal = ({ onConfirm }: { onConfirm: () => void }) => (
   <motion.div
     initial={{ opacity: 0 }}
@@ -176,7 +183,7 @@ const FinalTutorialModal = ({ onConfirm }: { onConfirm: () => void }) => (
   </motion.div>
 );
 
-// --- Componentes del Dashboard (Copiados de tu código original) ---
+/* ---------------- Botones / tarjetas ---------------- */
 type StaticBtnProps = {
   title: string;
   subtitle: string;
@@ -198,6 +205,7 @@ const schemeMap = {
     pillCls: "bg-[rgba(242,181,68,0.10)] ring-1 ring-[rgba(242,181,68,0.35)]",
   },
 } as const;
+
 const StaticDashboardButton: React.FC<StaticBtnProps> = ({
   title,
   subtitle,
@@ -226,6 +234,7 @@ const StaticDashboardButton: React.FC<StaticBtnProps> = ({
     </button>
   );
 };
+
 type ActionButtonProps = {
   label: string;
   subtitle: string;
@@ -243,39 +252,38 @@ const ActionButton: React.FC<ActionButtonProps> = ({
   riveLaptopSrc,
   icon,
   scheme,
-}) => {
-  return (
-    <div className="w-full max-w-[420px] mx-auto">
-      <div className="hidden xl:block">
-        <RiveButtonBasic
-          src={riveDesktopSrc}
-          label={label}
-          className="aspect-[365/75] w-full"
-          onClick={onClick}
-          fit={Fit.Cover}
-        />
-      </div>
-      <div className="hidden lg:block xl:hidden">
-        <RiveButtonBasic
-          src={riveLaptopSrc}
-          label={label}
-          className="aspect-[217/80] w-full"
-          onClick={onClick}
-          fit={Fit.Cover}
-        />
-      </div>
-      <div className="lg:hidden">
-        <StaticDashboardButton
-          title={label}
-          subtitle={subtitle}
-          onClick={onClick}
-          icon={icon}
-          scheme={scheme}
-        />
-      </div>
+}) => (
+  <div className="w-full max-w-[420px] mx-auto">
+    <div className="hidden xl:block">
+      <RiveButtonBasic
+        src={riveDesktopSrc}
+        label={label}
+        className="aspect-[365/75] w-full"
+        onClick={onClick}
+        fit={Fit.Cover}
+      />
     </div>
-  );
-};
+    <div className="hidden lg:block xl:hidden">
+      <RiveButtonBasic
+        src={riveLaptopSrc}
+        label={label}
+        className="aspect-[217/80] w-full"
+        onClick={onClick}
+        fit={Fit.Cover}
+      />
+    </div>
+    <div className="lg:hidden">
+      <StaticDashboardButton
+        title={label}
+        subtitle={subtitle}
+        onClick={onClick}
+        icon={icon}
+        scheme={scheme}
+      />
+    </div>
+  </div>
+);
+
 const ProgressBar: React.FC<{
   completed: number;
   total: number;
@@ -296,33 +304,29 @@ const ProgressBar: React.FC<{
     </div>
   );
 };
-const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => {
-  //const navigate = useNavigate();
-  //const handleClick = () => navigate(`/dashboard/semestre/${semester.id}`);
-  return (
-    <div
-      //onClick={handleClick}
-      className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition"
-    >
-      <div>
-        <p className="text-xs font-semibold leading-snug text-slate-500">
-          {semester.subtitle}
-        </p>
-        <h3 className="text-lg font-semibold">{semester.title}</h3>
-      </div>
-      <div className="mt-2">
-        <ProgressBar
-          completed={semester.completed}
-          total={semester.total}
-          color={semester.color}
-        />
-        <p className="text-right text-sm font-bold text-gray-400 mt-1">
-          {semester.completed}/{semester.total}
-        </p>
-      </div>
+
+const SemesterCard: React.FC<{ semester: UISemester }> = ({ semester }) => (
+  <div className="bg-white text-slate-900 rounded-xl border shadow p-4 flex flex-col justify-between cursor-pointer hover:shadow-md transition">
+    <div>
+      <p className="text-xs font-semibold leading-snug text-slate-500">
+        {semester.subtitle}
+      </p>
+      <h3 className="text-lg font-semibold">{semester.title}</h3>
     </div>
-  );
-};
+    <div className="mt-2">
+      <ProgressBar
+        completed={semester.completed}
+        total={semester.total}
+        color={semester.color}
+      />
+      <p className="text-right text-sm font-bold text-gray-400 mt-1">
+        {semester.completed}/{semester.total}
+      </p>
+    </div>
+  </div>
+);
+
+/* ---------------- Animaciones de página ---------------- */
 const pageFade = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: 0.35 } },
@@ -337,20 +341,18 @@ const stagger = {
 };
 const RIVE_STATE_MACHINE = "State Machine 1";
 
-// ============================================================================
-// --- COMPONENTE PRINCIPAL: TUTORIAL DEL DASHBOARD ---
-// ============================================================================
+/* =============================== Página =============================== */
 const DashboardTutorial: React.FC = () => {
   const navigate = useNavigate();
   const { play } = useAudio();
+
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuReady, setMenuReady] = useState(false); // <- NUEVO
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
-  // --- ESTADO DEL TUTORIAL ---
   const [tutorialStep, setTutorialStep] = useState(0);
   const [showFinalMessage, setShowFinalMessage] = useState(false);
 
-  // --- DATOS MOC (en lugar de useAuth y API) ---
   const mockUser = {
     name: "Nombres",
     lastName: "Apellidos",
@@ -367,7 +369,6 @@ const DashboardTutorial: React.FC = () => {
     color: i % 3 === 0 ? "green-500" : i % 2 === 0 ? "gray-500" : "red-500",
   }));
 
-  // Rive Trofeo
   const { RiveComponent: TrofeoComponent, rive: riveTrofeo } = useRive({
     src: TrofeoKunAnimado,
     stateMachines: RIVE_STATE_MACHINE,
@@ -380,13 +381,15 @@ const DashboardTutorial: React.FC = () => {
     "isHovering"
   );
 
-  // --- LÓGICA DEL TUTORIAL ---
+  const isTabletUp = useMemo(() => window.innerWidth >= 768, []);
+
   useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
+  // Pasos del tutorial (incluye paso específico del menú)
   const tutorialSteps: TutorialStepData[] = [
     {
       id: 0,
@@ -436,46 +439,174 @@ const DashboardTutorial: React.FC = () => {
         mobile: { top: 100, left: 0 },
       },
     },
+    // Paso del menú hamburguesa
+    {
+      id: 6,
+      text: "En el menú lateral encuentras acceso rápido a tu perfil, progreso académico, estadísticas y centro de mensajes. También puedes abrir configuración y cerrar sesión.",
+      highlightId: "menu-panel", // <- Asegúrate que exista en MenuTutorial
+      animation: Animation_Gafas,
+      offset: { desktop: { top: 80, left: 20 }, mobile: { top: 60, left: 0 } },
+      forceMenuState: "open",
+      placeRightOfHighlight: true,
+      rightGap: 24,
+    },
   ];
 
   const currentStep = tutorialSteps[tutorialStep];
   const highlightId = currentStep?.highlightId;
 
-  const getStepPosition = (): StepPosition => {
-    const step = tutorialSteps[tutorialStep];
-    if (!step) return { top: 100, left: 100 }; // Fallback
-    const highlightEl = document.getElementById(step.highlightId ?? "");
-    const offset = isMobile ? step.offset?.mobile : step.offset?.desktop;
+  /* ----------- Forzar apertura/cierre del menú + espera real ----------- */
+  useEffect(() => {
+    if (!currentStep) return;
 
-    if (!highlightEl && step.highlightId === null) {
-      return { top: offset?.top ?? 100, left: window.innerWidth / 2 - 170 };
-    }
-    if (highlightEl) {
-      const rect = highlightEl.getBoundingClientRect();
-      return {
-        top: rect.top + window.scrollY + (offset?.top ?? 0),
-        left:
-          rect.left +
-          window.scrollX +
-          rect.width / 2 -
-          170 +
-          (offset?.left ?? 0),
+    // si el paso exige abrir el menú
+    if (currentStep.forceMenuState === "open") {
+      setIsMenuOpen(true);
+      setMenuReady(false);
+
+      // Espera activa: cuando #menu-panel tenga un ancho real, seguimos.
+      let raf: number | null = null;
+      const start = performance.now();
+      const DEADLINE = 1500; // máx 1.5s para no "perder" el paso
+
+      const tick = () => {
+        const panel = document.getElementById("menu-panel");
+        const now = performance.now();
+
+        if (panel) {
+          const rect = panel.getBoundingClientRect();
+          // umbral mínimo del ancho del panel (ajústalo si tu menú es más angosto)
+          if (rect.width >= 220) {
+            setMenuReady(true);
+            return;
+          }
+        }
+
+        if (now - start > DEADLINE) {
+          // Evita que el paso "desaparezca" si algo falló
+          setMenuReady(true);
+          return;
+        }
+
+        raf = requestAnimationFrame(tick);
+      };
+
+      raf = requestAnimationFrame(tick);
+      return () => {
+        if (raf) cancelAnimationFrame(raf);
       };
     }
-    return { top: 100, left: 100 };
+
+    // si el paso exige cerrar el menú o no lo necesita
+    if (currentStep.forceMenuState === "close") {
+      setIsMenuOpen(false);
+      setMenuReady(false);
+    } else if (!currentStep.forceMenuState) {
+      setMenuReady(false);
+    }
+  }, [currentStep]);
+
+  /* ----------- Cálculo de posición del modal (responsivo) ----------- */
+  const getStepPosition = (): StepPosition => {
+    const MODAL_MAX_W = Math.min(340, window.innerWidth - 32); // margen 16px
+    const step = tutorialSteps[tutorialStep];
+    if (!step) return { top: 100, left: 16 };
+
+    const el = document.getElementById(step.highlightId ?? "");
+    const off = isMobile ? step.offset?.mobile : step.offset?.desktop;
+
+    // Paso sin ancla
+    if (!el && step.highlightId === null) {
+      const left = Math.max(
+        16,
+        window.scrollX + window.innerWidth / 2 - MODAL_MAX_W / 2
+      );
+      const top = window.scrollY + (off?.top ?? 100);
+      return { top, left };
+    }
+
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      const baseTop = rect.top + window.scrollY + (off?.top ?? 0);
+      const top = Math.max(window.scrollY + 16, baseTop);
+
+      // Para el paso del menú: a la derecha del panel, si hay espacio
+      if (step.placeRightOfHighlight && isTabletUp) {
+        const candidate = rect.right + (step.rightGap ?? 20) + window.scrollX;
+        const maxLeft = window.scrollX + window.innerWidth - MODAL_MAX_W - 16;
+
+        const hasSpaceRight =
+          candidate + MODAL_MAX_W + 16 <= window.scrollX + window.innerWidth;
+
+        const left = hasSpaceRight
+          ? Math.min(candidate, maxLeft)
+          : Math.max(
+              16,
+              window.scrollX + window.innerWidth / 2 - MODAL_MAX_W / 2
+            );
+
+        return { top, left };
+      }
+
+      // Por defecto, centrado respecto al highlight
+      const centerLeft =
+        rect.left +
+        window.scrollX +
+        rect.width / 2 -
+        MODAL_MAX_W / 2 +
+        (off?.left ?? 0);
+
+      const clampedLeft = Math.max(
+        16 + window.scrollX,
+        Math.min(
+          centerLeft,
+          window.scrollX + window.innerWidth - MODAL_MAX_W - 16
+        )
+      );
+
+      return { top, left: clampedLeft };
+    }
+
+    return { top: 100, left: 16 };
   };
 
+  /* ----------- Auto-scroll si el modal queda fuera del viewport ----------- */
+  useEffect(() => {
+    const pos = getStepPosition();
+    const approxModalH = isMobile ? 280 : 320;
+    const bottom = pos.top + approxModalH;
+    const viewBottom = window.scrollY + window.innerHeight;
+
+    if (bottom > viewBottom - 24) {
+      window.scrollTo({
+        top: Math.max(0, bottom - window.innerHeight + 24),
+        behavior: "smooth",
+      });
+    }
+    // Recalcular al abrir/cerrar menú o cuando ya está "ready"
+  }, [tutorialStep, isMobile, isMenuOpen, menuReady]); // eslint-disable-line
+
+  /* -------------------- Misc handlers -------------------- */
   const handleEndTutorial = () => navigate("/dashboard");
   const goToProgress = () => console.log("Navegar a Progreso");
   const goToStats = () => console.log("Navegar a Estadísticas");
   const goToMessages = () => console.log("Navegar a Mensajes");
 
+  /* ------------------------------ Render ------------------------------ */
   return (
     <motion.div
       {...pageFade}
       className="relative min-h-screen bg-gradient-to-b from-[#001f4d] via-[#0b0046] to-[#0a1a2f] text-white font-inter p-4 md:p-10"
     >
-      <Menu isMenuOpen={isMenuOpen} setIsMenuOpen={setIsMenuOpen} />
+      {/* Menú tutorial (bloqueado cuando el paso lo exige) */}
+      <MenuTutorial
+        isMenuOpen={isMenuOpen}
+        setIsMenuOpen={setIsMenuOpen}
+        user={mockUser}
+        lockClose={currentStep?.forceMenuState === "open"}
+      />
+
+      {/* Header */}
       <motion.header
         id="header-perfil"
         variants={fadeUp}
@@ -489,11 +620,13 @@ const DashboardTutorial: React.FC = () => {
               mockUser.fullName
             )}`}
             alt="Perfil"
-            className="w-20 h-20 rounded-full bg-white"
+            className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-white"
           />
           <div>
-            <h1 className="text-2xl font-bold">{mockUser.name}</h1>
-            <p className="text-lg font-medium">{mockUser.lastName}</p>
+            <h1 className="text-xl sm:text-2xl font-bold">{mockUser.name}</h1>
+            <p className="text-base sm:text-lg font-medium">
+              {mockUser.lastName}
+            </p>
           </div>
         </div>
         <button
@@ -508,7 +641,7 @@ const DashboardTutorial: React.FC = () => {
         variants={fadeUp}
         initial="hidden"
         animate="show"
-        className="text-4xl font-semibold mb-5"
+        className="text-3xl sm:text-4xl font-semibold mb-5"
       >
         {mockUser.school ? `Escuela de ${mockUser.school}` : "Escuela"}
       </motion.h2>
@@ -523,7 +656,7 @@ const DashboardTutorial: React.FC = () => {
           <motion.div
             id="panel-superior"
             variants={fadeUp}
-            className="relative bg-white text-slate-950 p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[280px]"
+            className="relative bg-white text-slate-950 p-5 sm:p-8 rounded-xl shadow-md flex flex-col justify-between min-h-[240px] sm:min-h-[280px]"
           >
             <div
               onMouseEnter={() =>
@@ -532,20 +665,20 @@ const DashboardTutorial: React.FC = () => {
               onMouseLeave={() =>
                 trofeoHoveringInput && (trofeoHoveringInput.value = false)
               }
-              className="absolute right-2 top-24 sm:-top-6 md:-top-10 lg:-top-5 w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-64 lg:h-64 z-10 pointer-events-none md:pointer-events-auto drop-shadow-[0_6px_5px_rgba(51,73,244,0.6)]"
+              className="absolute right-2 top-24 sm:-top-6 md:-top-10 lg:-top-5 w-24 h-24 sm:w-36 sm:h-36 md:w-44 md:h-44 lg:w-64 lg:h-64 z-10 pointer-events-none md:pointer-events-auto drop-shadow-[0_6px_5px_rgba(51,73,244,0.6)]"
             >
               <TrofeoComponent className="w-full h-full" />
             </div>
             <div>
-              <p className="text-xl font-semibold">
+              <p className="text-lg sm:text-xl font-semibold">
                 {mockUser.school ? mockUser.school.split(" ")[0] : "Programa"}
               </p>
-              <h3 className="text-3xl font-bold">
+              <h3 className="text-2xl sm:text-3xl font-bold">
                 {mockUser.program || "Programa"}
               </h3>
             </div>
             <div className="mt-4">
-              <p className="text-sm font-semibold text-gray-400 mb-1">
+              <p className="text-xs sm:text-sm font-semibold text-gray-400 mb-1">
                 Avance 50%
               </p>
               <div className="w-full h-2 bg-indigo-100 rounded-full overflow-hidden">
@@ -556,6 +689,7 @@ const DashboardTutorial: React.FC = () => {
               </div>
             </div>
           </motion.div>
+
           <div id="action-buttons" className="grid gap-3">
             <ActionButton
               label="Progreso Académico"
@@ -586,7 +720,6 @@ const DashboardTutorial: React.FC = () => {
             />
           </div>
 
-          {/* --- AJUSTE PARA ELIMINAR ERRORES DE VIDEO --- */}
           <div
             id="video-slider"
             className="relative rounded-2xl overflow-hidden border border-white/40 bg-slate-800/50 backdrop-blur-sm shadow-lg aspect-video w-full flex items-center justify-center"
@@ -615,7 +748,7 @@ const DashboardTutorial: React.FC = () => {
         ))}
       </motion.div>
 
-      {/* --- LÓGICA DEL TUTORIAL --- */}
+      {/* Lógica del tutorial */}
       {tutorialStep >= tutorialSteps.length && !showFinalMessage && (
         <div className="flex justify-center mt-10">
           <button
@@ -623,7 +756,7 @@ const DashboardTutorial: React.FC = () => {
               play("ui.click");
               setShowFinalMessage(true);
             }}
-            className="bg-green-600 hover:bg-green-700 text-white px-10 py-3 rounded-md text-xl font-semibold transition shadow"
+            className="bg-green-600 hover:bg-green-700 text-white px-8 sm:px-10 py-3 rounded-md text-lg sm:text-xl font-semibold transition shadow"
           >
             Finalizar Tutorial
           </button>
@@ -634,18 +767,24 @@ const DashboardTutorial: React.FC = () => {
           <FinalTutorialModal onConfirm={handleEndTutorial} />
         )}
       </AnimatePresence>
+
       {tutorialStep < tutorialSteps.length && (
         <>
-          <div className="fixed inset-0 bg-black/60 z-40" />
+          {/* Overlay: NO se muestra cuando el paso exige el menú abierto */}
+          {currentStep?.forceMenuState !== "open" && (
+            <div className="fixed inset-0 bg-black/60 z-[40]" />
+          )}
+
+          {/* Highlight: omitido en el paso del menú para no cubrirlo */}
           <AnimatePresence>
-            {highlightId && (
+            {highlightId && currentStep?.forceMenuState !== "open" && (
               <motion.div
                 key={highlightId + tutorialStep}
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.3 }}
-                className="absolute z-50 pointer-events-none"
+                className="absolute z-[85] pointer-events-none"
                 style={{
                   top:
                     (document.getElementById(highlightId)?.offsetTop ?? 0) - 12,
@@ -664,17 +803,21 @@ const DashboardTutorial: React.FC = () => {
               </motion.div>
             )}
           </AnimatePresence>
+
           <AnimatePresence mode="wait">
-            {currentStep && (
-              <TutorialStepModal
-                step={currentStep}
-                position={getStepPosition()}
-                onContinue={() => {
-                  play("ui.click", { volume: 0.9 });
-                  setTutorialStep(tutorialStep + 1);
-                }}
-              />
-            )}
+            {currentStep &&
+              (currentStep?.forceMenuState !== "open" || menuReady) && (
+                <TutorialStepModal
+                  step={currentStep}
+                  position={getStepPosition()}
+                  onContinue={() => {
+                    // En el paso del menú cerramos el panel al continuar
+                    if (currentStep.id === 6) setIsMenuOpen(false);
+                    play("ui.click", { volume: 0.9 });
+                    setTutorialStep((s) => s + 1);
+                  }}
+                />
+              )}
           </AnimatePresence>
         </>
       )}
